@@ -1,0 +1,2 @@
+name,city,country,latitude,longitude,source,source_reference,verification_status,notes
+Mosquée Centrale,Cotonou,Bénin,6.3623695,2.4564147,OpenStreetMap,https://www.openstreetmap.org/way/532935209,a_verifier,"Candidate issue de Nominatim ; vérifier le lieu, le nom et l'accessibilité avant publication"
