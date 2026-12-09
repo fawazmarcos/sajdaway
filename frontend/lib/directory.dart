@@ -116,12 +116,24 @@ class DirectoryResults extends ChangeNotifier {
   bool loading = false;
   String? error;
 
-  void replace(DirectoryQuery query) {
+  // Invalidate in-flight requests as soon as the text changes, before debounce.
+  void _reset() {
     _generation++;
-    _query = query;
     _next = null;
     _items = <Mosque>[];
     _ids.clear();
+    loading = true;
+    error = null;
+  }
+
+  void invalidate() {
+    _reset();
+    notifyListeners();
+  }
+
+  void replace(DirectoryQuery query) {
+    _query = query;
+    _reset();
     unawaited(_load());
   }
 

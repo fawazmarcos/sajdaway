@@ -136,3 +136,19 @@ Recette M03-B exécutée par Codex. L’iPhone 17 Pro Max simulé a utilisé une
 Les tests de widgets couvrent le déplacement puis la confirmation de la zone, la carte vide, le changement de ville, l’ouverture de deux fiches superposées, la reprise après erreur, le double chargement et la réponse tardive. Les tests Laravel couvrent les villes homonymes, la publication, les limites géographiques, les curseurs invalides, les distances égales et la suppression d’une ligne avant le curseur.
 
 Pour la clôture M03-C, vérifier sur iOS et Android physiques les gestes de carte, le clavier et le retour de détail, puis les autorisations GPS et le passage hors ligne pendant le chargement. Confirmer la précision sur place avec des fiches vérifiées.
+
+## T04 · Revue de clôture M03-C · 9 décembre 2026
+
+Sur l’iPhone 17 Pro Max simulé sous iOS 26, l’autorisation de localisation était absente (`denied`). Depuis le [choix du rayon](recette/m03/m3c-sheet.png), l’action « Continuer sans GPS » a permis de consulter la [carte des trois fiches de démonstration](recette/m03/m3c-map.png). Les captures proviennent d’un parcours Flutter instrumenté sur l’API locale. L’application standard a ensuite été relancée.
+
+La pagination par lots d’une fiche a reproduit la liste dans le même ordre, sans doublon. La recherche « Zongo » a renvoyé une fiche et une recherche sans correspondance a renvoyé une liste vide. La zone englobant la ville a donné trois résultats. Pour le point fictif (6,37° N, 2,42° E) et un rayon de 5 km, les distances renvoyées étaient de 1,31 km, 3,18 km et 3,90 km. Dix lectures successives de la liste de Cotonou sur la boucle locale ont pris 8,6 ms en médiane et 45,9 ms au maximum. Ce relevé sur trois fiches ne mesure ni le réseau mobile ni la fluidité d’affichage.
+
+Six tests Flutter couvrent les réponses tardives pendant la frappe, les suggestions de ville obsolètes, le cadrage après un aller-retour carte/liste, le rechargement du fond de carte sans nouvelle recherche, la reprise après coupure pendant la pagination et le retour de fiche sur un écran de 320 × 568 avec texte à 160 % et clavier simulé. Les pannes sont injectées.
+
+### Contrôles terrain en attente
+
+Sur un iPhone et un Android à Cotonou, consigner le modèle, la version système, le résultat et toute anomalie pour chaque essai.
+
+1. Refuser la localisation, poursuivre sans GPS puis l’autoriser dans les réglages et actualiser. Vérifier le classement depuis deux entrées de mosquées confirmées sur place. Comparer les distances à vol d’oiseau et relever la précision annoncée.
+2. Déplacer et zoomer la carte, passer en liste, revenir et confirmer la zone. Ouvrir une fiche, revenir puis saisir un quartier avec le clavier ouvert. Vérifier le cadrage, la lisibilité et la fluidité.
+3. Couper le réseau pendant le chargement d’une page puis pendant celui du fond de carte. Rétablir la connexion et réessayer. Vérifier que les fiches déjà chargées restent accessibles sans doublon.

@@ -26,6 +26,7 @@ class _MosqueSearchPageState extends State<MosqueSearchPage> {
   City _city = pilotCity;
   int _cityVersion = 0;
   MapCamera? _window;
+  final _draftWindow = ValueNotifier<MapCamera?>(null);
   late final _api = MosqueApi(client: _client);
   late final _results = DirectoryResults((query, cursor) async {
     if (widget.loadMosques case final load?) {
@@ -35,6 +36,7 @@ class _MosqueSearchPageState extends State<MosqueSearchPage> {
   });
 
   void _load() {
+    _draftWindow.value = null;
     _results.replace((
       city: _city,
       text: _query,
@@ -76,6 +78,7 @@ class _MosqueSearchPageState extends State<MosqueSearchPage> {
   @override
   void dispose() {
     _debounce?.cancel();
+    _draftWindow.dispose();
     _results.dispose();
     _search.dispose();
     if (widget.client == null) _client.close();
@@ -83,9 +86,11 @@ class _MosqueSearchPageState extends State<MosqueSearchPage> {
   }
 
   void _submit(String value, {bool refresh = false}) {
+    final pending = _debounce != null;
     _debounce?.cancel();
+    _debounce = null;
     final query = value.trim();
-    if (!refresh && query == _query) return;
+    if (!refresh && !pending && query == _query) return;
     setState(() {
       _query = query;
       _load();
@@ -94,6 +99,8 @@ class _MosqueSearchPageState extends State<MosqueSearchPage> {
 
   void _onChanged(String value) {
     _debounce?.cancel();
+    if (_debounce == null && value.trim() == _query) return;
+    _results.invalidate();
     _debounce = Timer(const Duration(milliseconds: 350), () => _submit(value));
   }
 
@@ -155,6 +162,7 @@ class _MosqueSearchPageState extends State<MosqueSearchPage> {
                     mosques: items,
                     origin: _area?.center,
                     window: _window,
+                    draft: _draftWindow,
                     onSearch: _searchWindow,
                   ),
                 if (waiting && items.isEmpty)

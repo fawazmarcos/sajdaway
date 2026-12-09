@@ -100,3 +100,9 @@ M03-01 couvre la recherche de proximité sur demande à Cotonou. La [recette T04
 M03-02 est livré pour la recherche par ville et par cadre de carte, le chargement progressif et la reprise réseau. La [recette](TEST_PLAN.md#t04--recherche-par-ville-et-zone--9-décembre-2026) couvre les données fictives en environnement isolé. Les 36 tests Laravel (243 assertions) et les 34 tests Flutter passent localement. Le contrat est documenté dans le [jalon de recherche](MILESTONE_02_SEARCH.md).
 
 M03 reste ouvert. Proposer M03-C, recette complète de la recherche et revue de clôture, avant tout démarrage de M04.
+
+## SC-03 · M03-C · 9 décembre 2026
+
+La [revue de clôture](TEST_PLAN.md#t04--revue-de-clôture-m03-c--9-décembre-2026) couvre l’API locale, le simulateur iOS et les tests automatisés. La recherche écarte les anciennes réponses dès la frappe, conserve le cadrage entre carte et liste et permet de recharger séparément le fond de carte. Les 40 tests Flutter et les 36 tests Laravel (243 assertions) passent en local.
+
+M03 reste ouvert pour les essais physiques iOS et Android à Cotonou et la validation du porteur. Après acceptation, proposer M04-01 pour actualiser les fiches à l’ouverture, présenter la date connue et les médias validés et gérer le retrait d’une fiche.

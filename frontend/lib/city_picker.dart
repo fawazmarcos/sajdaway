@@ -14,7 +14,10 @@ class _CityPickerState extends State<_CityPicker> {
   String _prefix = '';
   void _load() {
     _timer?.cancel();
-    setState(() => _cities = widget.api.cities(_prefix)..ignore());
+    setState(() {
+      _timer = null;
+      _cities = widget.api.cities(_prefix)..ignore();
+    });
   }
 
   @override
@@ -57,7 +60,10 @@ class _CityPickerState extends State<_CityPicker> {
               onChanged: (v) {
                 _prefix = v.trim();
                 _timer?.cancel();
-                _timer = Timer(const Duration(milliseconds: 350), _load);
+                setState(
+                  () =>
+                      _timer = Timer(const Duration(milliseconds: 350), _load),
+                );
               },
               onSubmitted: (_) => _load(),
             ),
@@ -65,7 +71,8 @@ class _CityPickerState extends State<_CityPicker> {
             FutureBuilder<List<City>>(
               future: _cities,
               builder: (context, snapshot) {
-                if (snapshot.connectionState != ConnectionState.done) {
+                if (_timer != null ||
+                    snapshot.connectionState != ConnectionState.done) {
                   return const LinearProgressIndicator(
                     semanticsLabel: 'Recherche des villes',
                   );
