@@ -1,0 +1,55 @@
+main a { color:#006254; font-weight:600; text-underline-offset:4px }
+main a:hover { color:#844905 }
+.filters,.pager,.ticket,.review,.evidence { display:grid; align-items:center; gap:16px }
+.filters { grid-template-columns: minmax(0,2fr) minmax(180px,1fr) auto auto; align-items:end; margin-bottom:22px }
+.filters label { margin:0 }
+.filters a { padding:12px 0 }
+.filters input,select,.apply,textarea { display:block; width:100%; font:400 16px/1.4 system-ui; border:1px solid #c7d6ce; border-radius:12px; background:white; padding:12px; color:#143c35; margin-top:7px; min-width:0 }
+.filters input,select,.apply { height:50px }
+.apply { background:var(--pine); color:white; font-weight:650; padding-inline:20px }
+.ticket { grid-template-columns:68px minmax(0,2fr) 150px 150px 20px; font-size:14px; text-decoration:none; padding:18px 0 }
+.ticket+.ticket,.candidate { border-top:1px solid var(--line) }
+.ticket strong { font-size:17px }
+.ticket small,.review small { display:block; font-weight:400 }
+.ticket b,.number { font-size:13px }
+.number { background:#edf4ed; padding:6px; border-radius:10px; text-align:center }
+.pager { display:flex; flex-wrap:wrap; justify-content:center; margin-top:24px }
+.review { grid-template-columns:minmax(0,1.4fr) minmax(320px,1fr); align-items:start }
+.review section { margin-bottom:16px }
+.review h2,.inbox h2 { margin-bottom:12px }
+.case-title { margin:24px 0; max-width:850px }
+.case-title h1 { font-size:clamp(26px,3vw,40px) }
+.review small { margin:6px 0 }
+.review p { margin:6px 0 14px; white-space:pre-line }
+.review iframe { width:100%; height:310px; border:none; margin-top:14px }
+.review fieldset { min-width:0; margin:0; border:none; padding:0 }
+.review legend { font-size:14px; color:#536963 }
+.review input:not([type=hidden]) { width:18px; height:18px; flex-shrink:0; accent-color:var(--pine); margin:0 }
+.review label:has(input) { display:flex; gap:10px; align-items:center; cursor:pointer; padding:12px; margin:10px 0; border:1px solid #d7e0d7; border-radius:12px }
+.review label:has(:checked) { background:#e6f5ed; border-color:#007363 }
+.review label:has(:disabled) { opacity:.65 }
+.review textarea { resize:vertical }
+.review button { justify-content:center }
+.candidate { padding-top:16px; margin-top:16px }
+.evidence { grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr)); font-size:14px }
+.evidence img { display:block; max-height:260px; width:100%; object-fit:contain; border-radius:12px; background:#f5f6f1; margin-bottom:8px }
+@media(max-width:1120px) {
+ .ticket { grid-template-columns:64px minmax(0,1fr) 148px }
+ .ticket>span:nth-child(4) { grid-column:2 }
+ .ticket>span:last-child { display:none }
+}
+@media(max-width:760px) {
+ .filters,.review { grid-template-columns:100%; gap:10px }
+ .ticket { grid-template-columns: 1fr; gap:7px }
+ .ticket>span:nth-child(4) { grid-column:1 }
+ .number { justify-self:start }
+ .ticket small { display:inline; margin-left:6px }
+ .ticket strong { display:block }
+ .ticket strong+small { margin-left:0 }
+}
+#confirmation { max-width:min(460px,92vw); border:0; color:#143c35; border-radius:22px; padding:26px; overflow-wrap:anywhere }
+#confirmation::backdrop { background:#052e29a8 }
+#confirmation h2 { margin:16px 0 }
+#confirmation p:not(:empty) { background:#f5f6ef; padding:14px; white-space:pre-wrap; max-height:30vh; overflow:auto }
+.confirm-actions { display:flex; flex-wrap:wrap; gap:10px; margin-top:20px }
+.confirm-actions button { margin:0; width:auto; flex:1; padding:12px }

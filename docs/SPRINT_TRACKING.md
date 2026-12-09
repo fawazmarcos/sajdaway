@@ -180,3 +180,9 @@ Sur accord du porteur, M07-B ajoutera les indicateurs de file et d’ancienneté
 Tableau de bord livré sur la route web protégée. Les 69 tests Laravel passent avec 661 assertions sur SQLite et PostgreSQL. Pint et les contrôles Chrome de la [recette T09](TEST_PLAN.md#t09--tableau-de-bord-m07-b--9-décembre-2026) passent. Aucun changement du client mobile ou du schéma.
 
 Étape suivante sur accord, M07-C pour examiner les propositions dans une file paginée, consulter les preuves privées, contrôler les doublons et enregistrer une décision motivée avec gestion des conflits.
+
+## SC-07 · M07-C · 9 décembre 2026
+
+La file et les décisions sur les propositions sont disponibles sur le web. La [recette T09](TEST_PLAN.md#t09--propositions-m07-c--9-décembre-2026) couvre le conflit entre opérateurs et la reprise après correction. Les 76 tests Laravel passent avec 736 assertions sur SQLite et sur PostgreSQL. Composer et Pint passent.
+
+Étape suivante soumise au porteur, M07-D pour examiner les signalements de fiches et de photos, séparer la note interne de la réponse et contrôler les retraits ciblés.

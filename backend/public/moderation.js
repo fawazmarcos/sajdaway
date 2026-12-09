@@ -10,10 +10,11 @@ if (toggle) {
 }
 
 for (const form of document.forms) {
-    form.addEventListener('submit', () => {
+    form.addEventListener('submit', event => {
+        if (event.defaultPrevented) return;
         const button = form.querySelector('[type=submit]');
         button.disabled = true;
-        button.textContent = form.closest('header') ? 'Déconnexion…' : 'Connexion…';
+        button.textContent = button.dataset.busy || (form.closest('header') ? 'Déconnexion…' : 'Connexion…');
     });
 }
 

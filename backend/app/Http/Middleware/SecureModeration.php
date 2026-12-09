@@ -21,7 +21,8 @@ class SecureModeration
 
         $response = $next($request);
         $response->headers->set('Cache-Control', 'no-store, private');
-        $response->headers->set('Content-Security-Policy', "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'");
+        $frames = $request->routeIs('proposals.show') ? 'https://www.openstreetmap.org' : "'none'";
+        $response->headers->set('Content-Security-Policy', "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'; frame-src $frames");
         $response->headers->set('Referrer-Policy', 'no-referrer');
         $response->headers->set('X-Content-Type-Options', 'nosniff');
 

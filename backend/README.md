@@ -73,3 +73,18 @@ GET `/moderation` calcule les indicateurs à chaque consultation. Le bouton Actu
 Les publications suivent la visibilité publique. Les deux compteurs de travail retiennent uniquement le statut `pending`. Le délai d’attente d’une proposition corrigée commence au dernier renvoi. Le graphique représente les premiers dépôts, tous statuts confondus, pour les six jours précédents et la journée en cours au Bénin. Le tableau associé restitue les nombres exacts. Les cinq dossiers les plus anciens et les six dernières mises à jour sont bornés en SQL. L’activité montre un état par dossier. Elle ne remplace pas le journal des décisions prévu en M07-E.
 
 Si une requête d’indicateurs échoue, le serveur retourne 503 avec une option de reprise. Les informations de session, les notes et les coordonnées des contributeurs ne font pas partie des agrégats.
+
+### Examen des propositions M07-C
+
+Les routes exigent une session web et la capacité `moderate`.
+
+| Méthode et chemin | Contrat |
+|---|---|
+| GET /moderation/propositions | 15 demandes en attente par page, par dépôt initial croissant. Recherche littérale q sur nom, ville ou adresse (100 caractères). Le paramètre filter accepte initial, corrected ou photos. |
+| GET /moderation/propositions/{id} | Version, demande précédente, coordonnées et fiches publiées similaires. |
+| GET /moderation/propositions/{id}/photos/{photo} | JPEG privé sans EXIF. Dossier ou photo hors périmètre en 404. |
+| POST /moderation/propositions/{id}/decision | Formulaire CSRF avec revision et status obligatoires. Succès par redirection vers la file. |
+
+Une publication (`published`) exige dans `distinct_from[]` la liste exacte des fiches confirmées distinctes. Vérifier la proximité à 100 m et les correspondances de nom ou d’adresse. Une demande de correction (`needs_correction`) ou un refus (`rejected`) exige une justification dans `moderator_note`, limitée à 2 000 caractères et communiquée au contributeur. Les erreurs de validation redirigent vers le formulaire. Réponse 409 sur version périmée, décision concurrente ou comparaison obsolète. Une photo manquante à la publication annule la transaction avec réponse 503.
+
+La carte transmet les coordonnées à OpenStreetMap sur action du modérateur. Les coordonnées restent lisibles sans carte. La notification après validation nécessite un worker Laravel actif et un transport mail configuré.
