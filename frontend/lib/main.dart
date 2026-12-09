@@ -7,6 +7,8 @@ import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
 import 'package:latlong2/latlong.dart';
 
+import 'moderation_page.dart';
+
 void main() => runApp(const SajdaWayApp());
 
 class SajdaWayApp extends StatelessWidget {
@@ -60,6 +62,15 @@ class _MosqueSearchPageState extends State<MosqueSearchPage> {
       appBar: AppBar(
         title: const Text('SajdaWay - Cotonou'),
         actions: [
+          IconButton(
+            tooltip: 'Modération',
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const ModeratorLoginPage(),
+              ),
+            ),
+            icon: const Icon(Icons.admin_panel_settings_outlined),
+          ),
           IconButton(
             tooltip: 'Ajouter une mosquée',
             onPressed: () => Navigator.of(

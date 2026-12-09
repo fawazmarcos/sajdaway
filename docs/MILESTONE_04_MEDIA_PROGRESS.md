@@ -17,7 +17,9 @@ La géolocalisation réelle et le marqueur ajustable sont également disponibles
 - formatage Laravel et Dart réussi ;
 - permissions Android et iOS configurées.
 
-## Point restant du jalon
+## Interface mobile de modération
 
-L'interface mobile de modération reste à finaliser. Les endpoints protégés de modération sont déjà disponibles et testés côté API. La validation des données réelles de Cotonou devra être effectuée avec des sources ou des responsables locaux ; les données de démonstration ne sont pas présentées comme officielles.
+Une interface mobile séparée permet à un modérateur de se connecter, consulter les contributions en attente et choisir entre publication, demande de correction et rejet. L'accès est refusé par l'API aux comptes qui ne disposent pas du rôle requis.
+
+La validation des données réelles de Cotonou devra être effectuée avec des sources ou des responsables locaux ; les données de démonstration ne sont pas présentées comme officielles.
 
