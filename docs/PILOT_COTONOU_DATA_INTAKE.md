@@ -2,11 +2,11 @@
 
 ## Première collecte
 
-Une première candidate a été identifiée dans OpenStreetMap par une recherche Nominatim : « Mosquée Centrale », située dans le secteur Fifadji-Houto, à Cotonou.
+Seize candidates ont été identifiées dans OpenStreetMap par une recherche Nominatim. Elles couvrent notamment les secteurs Zongo, Agontikon, Sainte Rita, Zogbohouè, Avotrou, Cadjèhoun, Dantokpa et Segbeya.
 
 Cette candidate est conservée dans `docs/data/cotonou_candidates.csv` avec ses coordonnées, sa référence OpenStreetMap et le statut `a_verifier`.
 
-Elle n'est pas encore injectée dans le seeder public et n'apparaît pas dans l'application. Cette décision protège la qualité du pilote : une présence dans une source cartographique ne remplace pas une vérification de terrain ou une confirmation par un responsable local.
+Elles ne sont pas encore injectées dans le seeder public et n'apparaissent pas dans l'application. Cette décision protège la qualité du pilote : une présence dans une source cartographique ne remplace pas une vérification de terrain ou une confirmation par un responsable local.
 
 ## Procédure avant publication
 
