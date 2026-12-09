@@ -186,3 +186,9 @@ Tableau de bord livré sur la route web protégée. Les 69 tests Laravel passent
 La file et les décisions sur les propositions sont disponibles sur le web. La [recette T09](TEST_PLAN.md#t09--propositions-m07-c--9-décembre-2026) couvre le conflit entre opérateurs et la reprise après correction. Les 76 tests Laravel passent avec 736 assertions sur SQLite et sur PostgreSQL. Composer et Pint passent.
 
 Étape suivante soumise au porteur, M07-D pour examiner les signalements de fiches et de photos, séparer la note interne de la réponse et contrôler les retraits ciblés.
+
+## SC-07 · M07-D · 9 décembre 2026
+
+Le portail traite les signalements en attente et permet le retrait motivé de leur cible. La [recette T09](TEST_PLAN.md#t09--signalements-m07-d--9-décembre-2026) confirme les contrôles de concurrence et la relecture mobile. Les 82 tests Laravel et 810 assertions passent sur chacun des moteurs SQLite et PostgreSQL. La migration locale conserve les trois lieux du pilote. Aucun envoi externe pendant la recette.
+
+Prochaine étape sur accord du porteur, M07-E pour journaliser les décisions et les retraits, préserver les événements successifs et fournir un historique filtrable aux opérateurs autorisés.

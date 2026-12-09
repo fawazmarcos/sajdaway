@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\ModerationDashboardController;
 use App\Http\Controllers\ModerationProposalController;
+use App\Http\Controllers\ModerationReportController;
 use App\Http\Controllers\ModerationSessionController;
 use App\Http\Middleware\SecureModeration;
 use Illuminate\Support\Facades\Route;
@@ -21,6 +22,12 @@ Route::middleware(SecureModeration::class)->prefix('moderation')->group(function
                 Route::get('/{id}', 'show')->name('show');
                 Route::get('/{id}/photos/{photo}', 'photo')->middleware('throttle:120,1,private-photo')->name('photo');
                 Route::post('/{id}/decision', 'decide')->middleware('throttle:30,1,proposal-decision')->name('decide');
+            });
+        Route::prefix('signalements')->name('reports.')->controller(ModerationReportController::class)
+            ->where(['id' => '[1-9][0-9]{0,17}'])->group(function (): void {
+                Route::get('/', 'index')->name('index');
+                Route::get('/{id}', 'show')->name('show');
+                Route::post('/{id}/decision', 'decide')->middleware('throttle:30,1,report-decision')->name('decide');
             });
         Route::post('/deconnexion', [ModerationSessionController::class, 'destroy'])->name('moderation.logout');
     });

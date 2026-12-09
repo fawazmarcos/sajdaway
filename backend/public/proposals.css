@@ -53,3 +53,21 @@ main a:hover { color:#844905 }
 #confirmation p:not(:empty) { background:#f5f6ef; padding:14px; white-space:pre-wrap; max-height:30vh; overflow:auto }
 .confirm-actions { display:flex; flex-wrap:wrap; gap:10px; margin-top:20px }
 .confirm-actions button { margin:0; width:auto; flex:1; padding:12px }
+.report-filters { grid-template-columns:minmax(190px,2fr) minmax(110px,1fr) minmax(190px,1.5fr) auto }
+.report-ticket b { border-radius:7px; color:#704210; background:#fff1d8; display:inline-block; padding:2px 8px; margin-bottom:4px }
+.review .eyebrow+h2 { margin-top:8px }
+#removal label:has(:checked),#impact { border-color:#a04119; color:#833411; background:#fff0e7 }
+#note[aria-describedby=private] { background:#fffaf0; border-color:#d8bc88 }
+#summary { white-space:pre-wrap }
+@media(max-width:900px) {
+ .report-filters { grid-template-columns:1fr 1fr }
+}
+@media(max-width:570px) {
+ .report-filters { grid-template-columns:100% }
+}
+.confirm-actions button { height:auto; min-height:50px; flex:1 1 120px }
+.confirm-actions .apply { flex-grow:2 }
+#confirmation:has(#impact:not([hidden])) .apply { background:#923c1b }
+@media(max-width:480px) {
+ .confirm-actions button { flex-basis:100% }
+}

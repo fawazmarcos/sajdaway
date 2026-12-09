@@ -29,7 +29,7 @@ class ContributionController extends Controller
     {
         $items = request()->user()->contributions()->select(['id', 'user_id', 'name', 'address', 'description', 'city', 'country', 'latitude', 'longitude', 'visibility', 'status', 'moderator_note', 'revision', 'created_at', 'updated_at'])
             ->addSelect(['publication' => Mosque::query()->select('publication_status')->whereColumn('mosque_contribution_id', 'mosque_contributions.id')->limit(1)])
-            ->withCount('photos')->orderByDesc('id')->simplePaginate(20);
+            ->withCount(['photos' => fn ($query) => $query->where('status', '!=', 'archived')])->orderByDesc('id')->simplePaginate(20);
 
         foreach ($items as $item) {
             if ($item->publication === 'archived') {

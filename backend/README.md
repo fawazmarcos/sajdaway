@@ -88,3 +88,17 @@ Les routes exigent une session web et la capacité `moderate`.
 Une publication (`published`) exige dans `distinct_from[]` la liste exacte des fiches confirmées distinctes. Vérifier la proximité à 100 m et les correspondances de nom ou d’adresse. Une demande de correction (`needs_correction`) ou un refus (`rejected`) exige une justification dans `moderator_note`, limitée à 2 000 caractères et communiquée au contributeur. Les erreurs de validation redirigent vers le formulaire. Réponse 409 sur version périmée, décision concurrente ou comparaison obsolète. Une photo manquante à la publication annule la transaction avec réponse 503.
 
 La carte transmet les coordonnées à OpenStreetMap sur action du modérateur. Les coordonnées restent lisibles sans carte. La notification après validation nécessite un worker Laravel actif et un transport mail configuré.
+
+### Traitement des signalements M07-D
+
+Appliquer la migration `2026_12_09_234000_add_withdrawal_to_mosque_reports`. La colonne nullable `withdrawal` distingue le retrait de photo ou de fiche des résolutions simples. Avant tout retour arrière, sauvegarder ce champ. Supprimer la colonne ne restaure aucun contenu archivé.
+
+| Route web protégée | Comportement |
+|---|---|
+| GET /moderation/signalements | File en attente, 15 par page, plus anciens en premier. Recherche q par nom ou numéro, filtres target (photo ou mosque) et reason (motif du dépôt). |
+| GET /moderation/signalements/{id} | Motif, précisions, état du contenu et aperçu de la cible publiée. Une cible retirée peut encore faire l’objet d’une réponse. |
+| POST /moderation/signalements/{id}/decision | Session web, capacité moderate, CSRF et limite de 30 par minute. Succès par redirection vers la file, erreur de validation par retour au formulaire, conflit 409 si le dossier ou la cible a changé. |
+
+Le formulaire exige status (resolved ou dismissed) et moderator_note (interne). Seul reporter_reply, facultatif, est partagé avec le déclarant. Limite de 2 000 caractères pour chacun des textes. Le retrait facultatif exige resolved, withdrawal (photo ou mosque) et confirm=1. La cible est liée au signalement. Le navigateur ne peut pas fournir de photo_id ni de mosque_id.
+
+Une photo retirée disparaît de la galerie et du décompte des contributions. La fiche et ses autres images restent publiques. Le retrait de la fiche archive aussi les photos associées. Aucun fichier n’est supprimé. Les autres dossiers liés restent à traiter. En cas de conflit, la transaction annule la décision et le retrait. Le worker envoie la notification au déclarant après validation. Le mobile relit les changements à la prochaine consultation ou actualisation. L’API de décision existante conserve son comportement sans retrait automatique.

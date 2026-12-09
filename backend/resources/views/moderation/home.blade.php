@@ -28,7 +28,7 @@
                     @if($item['label'] === 'Proposition')
                         <a href="{{ route('proposals.show', $item['id']) }}">Proposition n° {{ $item['id'] }}</a>
                     @else
-                        <span>{{ $item['label'] }} n° {{ $item['id'] }}</span>
+                        <a href="{{ route('reports.show', $item['id']) }}">Signalement n° {{ $item['id'] }}</a>
                     @endif
                     <time title="{{ $item['date']->format('d/m/Y H:i') }}" datetime="{{ $item['date']->toIso8601String() }}">
                         {{ $item['date']->locale('fr')->diffForHumans($now, \Carbon\CarbonInterface::DIFF_ABSOLUTE, true, 2) }}

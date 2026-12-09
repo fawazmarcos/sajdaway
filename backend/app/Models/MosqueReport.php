@@ -9,12 +9,26 @@ use Illuminate\Support\Facades\DB;
 
 class MosqueReport extends Model
 {
+    public const REASONS = [
+        'closed' => 'Lieu fermé',
+        'duplicate' => 'Doublon',
+        'wrong_location' => 'Position incorrecte',
+        'incorrect_information' => 'Information incorrecte',
+        'inappropriate_content' => 'Contenu inapproprié',
+        'other' => 'Autre motif',
+    ];
+
+    public function reasonLabel(): string
+    {
+        return self::REASONS[$this->reason] ?? 'Autre motif';
+    }
+
     protected $fillable = [
         'user_id', 'mosque_id', 'photo_id', 'reason', 'details', 'status',
         'moderator_note', 'reviewed_by', 'reviewed_at',
     ];
 
-    protected $hidden = ['moderator_note', 'reviewed_by', 'user_id', 'reporter_reply'];
+    protected $hidden = ['withdrawal', 'moderator_note', 'reviewed_by', 'user_id', 'reporter_reply'];
 
     public function decide(User $moderator, string $status, string $note, ?string $reply): void
     {
