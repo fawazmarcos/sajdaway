@@ -33,7 +33,7 @@ flutter test --no-pub -r expanded
 | T07 | Tester les trois visibilités, deux lieux proches, un homonyme, une correction et son renvoi. Contrôler mine et la fiche publique depuis un autre compte. | Identité conforme, doublon signalé, historique limité au propriétaire, publication après décision seulement. | M05-C automatisé. Recette croisée sur appareils ouverte. |
 | T08 | Ouvrir puis annuler le panneau, changer le motif, envoyer les six valeurs, dépasser 2 000 caractères, tenter une fiche cachée et deux décisions. | Saisie conservée, 202 valide, 422 invalide, 404 cachée, 403 sans droit de revue, 409 au second traitement. | Dépôt et ciblage vérifiés en M06-A. Suivi personnel vérifié en M06-B. M06-C validée localement. Réception externe à confirmer. |
 | T09 | Accéder directement aux pages et actions sans droit, avec session expirée, puis comme modérateur. Parcourir plusieurs pages sur téléphone et ordinateur. | Session web et CSRF vérifiés, accès refusés, décisions motivées, historique lisible. | Accès vérifié en M07-A. Indicateurs validés en M07-B. Propositions vérifiées en M07-C. Signalements vérifiés en M07-D. Journal vérifié en M07-E. Recette intégrée locale validée en M07-F. |
-| T10 | Exécuter la file sur un serveur de courrier de test, provoquer une erreur puis relancer le worker. | Destinataires et contenu exacts, un avis par événement, échec traçable, reprise observable. | Huit courriels reçus en SMTP local sur le parcours M07-F. Panne et reprise à tester en M08. |
+| T10 | Exécuter la file sur un serveur de courrier de test, provoquer une erreur puis relancer le worker. | Destinataires et contenu exacts, un avis par événement, échec traçable, reprise observable. | M08-A validé sur SMTP local avec deux workers. Panne et reprise à tester en M08-B. |
 | T11 | Retirer un rôle, changer de territoire, tester une URL directe avec un autre compte. | Aucun privilège résiduel ni modification hors périmètre. | En attente de M09. |
 | T12 | Suivre le [protocole terrain](PILOT_COTONOU_RUNBOOK.md), vérifier le registre, les droits photo et la restauration d’une sauvegarde isolée. | Chaque lieu ouvert dispose d’une preuve et aucune démonstration n’est confondue avec un lieu réel. Décision de lancement consignée. | Aucun candidat marqué verified dans le CSV audité. |
 
@@ -319,3 +319,25 @@ Le scénario a réussi. La [capture du journal](recette/m07/m07f-history.png) mo
 Le worker a remis huit courriels au collecteur SMTP local sans échec. Quatre alertes sont destinées au modérateur, deux décisions au contributeur et deux avis à l’auteur des signalements. Les parties texte et HTML contiennent les notes attendues pour le contributeur et excluent les marqueurs privés des signalements. La livraison externe, les pannes et la reprise restent à qualifier en T10.
 
 Les 92 tests Laravel et 930 assertions passent sur chacun des moteurs SQLite et PostgreSQL. Les 75 tests Flutter, l’analyse Dart, le formatage, Pint et la validation Composer passent également. Le parcours intégré utilise le client Flutter en test, sans manipulation sur téléphone physique.
+
+## T10 · Notifications M08-A · 9 décembre 2026
+
+| Événement | Destinataire | Contenu attendu |
+|---|---|---|
+| Dépôt ou correction | Chaque modérateur et administrateur encore habilité | Type, numéro et révision de la proposition |
+| Signalement de fiche ou de photo | Même équipe, un envoi individuel par compte | Type de cible et numéro du signalement |
+| Publication, correction demandée, refus ou archivage | Auteur de la proposition | Lieu, décision et éventuelle note destinée à l’auteur |
+| Résolution ou classement sans suite | Auteur du signalement | Numéro et décision. La réponse privée reste dans l’application |
+| Récupération du compte | Titulaire du compte | Code encore valide, durée et consigne de sécurité |
+
+La recette ponctuelle a utilisé une base SQLite séparée, deux workers Laravel, un cache partagé en base et un collecteur SMTP sans relais. Elle a injecté les notifications en file pour isoler le transport. Les tests métier et la recette M07-F couvrent les déclencheurs.
+
+Sur 31 tâches, le collecteur a reçu les 15 messages attendus. Les quatre alertes ont atteint chacun des deux membres habilités. Le contributeur a reçu quatre décisions et un seul code valide. Deux décisions ont atteint l’auteur des signalements. Les onze doublons, quatre alertes destinées à un compte rétrogradé avant traitement et un code remplacé ont été écartés. Aucun échec enregistré. Les deux parties MIME et les destinataires ont été contrôlés. [Aperçu du message de correction dans Chrome à 350 px](recette/m08/correction.png).
+
+Pour rejouer les contrôles automatisés depuis backend, lancer `php artisan test --compact --filter='NotificationDeliveryTest|ContributionMailTest|ReportLifecycleTest|AccountTest'`. Ces tests utilisent un transport en mémoire ou des notifications simulées. Ils ne nécessitent aucun accès SMTP externe.
+
+### Conditions d’exploitation
+
+Les workers doivent partager le cache et la clé de chiffrement Laravel. Redémarrer les workers après mise à jour. Chaque avis est identifié par sa famille, son événement et le compte destinataire. Un verrou de 120 secondes écarte les traitements simultanés. Après acceptation du message par le transport, une empreinte est conservée sept jours. Une nouvelle révision possède sa propre clé.
+
+Un cache vidé, une reprise tardive ou une interruption entre acceptation SMTP et écriture de l’empreinte peuvent permettre un nouvel envoi. La reprise et le suivi des pannes relèvent de M08-B. Le test local ne démontre ni la livraison en boîte externe ni le rendu dans tous les clients de messagerie.

@@ -3,15 +3,10 @@
 namespace App\Notifications;
 
 use App\Models\MosqueContribution;
-use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
-use Illuminate\Notifications\Notification;
 
-class ContributionStatusChanged extends Notification implements ShouldQueue
+class ContributionStatusChanged extends QueuedMail
 {
-    use Queueable;
-
     private readonly string $status;
 
     private readonly ?string $note;
@@ -21,14 +16,10 @@ class ContributionStatusChanged extends Notification implements ShouldQueue
     public function __construct(MosqueContribution $contribution)
     {
         // A correction may arrive before the queued mail is delivered.
+        $this->eventKey = $contribution->id.'|'.$contribution->revision;
         $this->status = $contribution->status;
         $this->note = $contribution->moderator_note;
         $this->name = $contribution->name;
-    }
-
-    public function via(object $notifiable): array
-    {
-        return ['mail'];
     }
 
     public function toMail(object $notifiable): MailMessage
@@ -41,8 +32,13 @@ class ContributionStatusChanged extends Notification implements ShouldQueue
             default => 'Le statut de votre contribution a changé.',
         };
 
-        return (new MailMessage)
-            ->view(['mail.contribution', 'mail.contribution-plain'])
+        return $this->message('Mes contributions', match ($this->status) {
+            'published' => 'Votre fiche est en ligne',
+            'needs_correction' => 'Une précision est nécessaire',
+            'rejected' => 'Proposition refusée',
+            'archived' => 'Proposition archivée',
+            default => 'Suivi de votre proposition',
+        })
             ->subject('SajdaWay - Mise à jour de votre contribution')
             ->greeting('Bonjour '.$notifiable->name)
             ->line($this->name)

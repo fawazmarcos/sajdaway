@@ -2,28 +2,26 @@
 
 namespace App\Notifications;
 
-use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
-use Illuminate\Notifications\Notification;
 
-class NewModerationItem extends Notification implements ShouldQueue
+class NewModerationItem extends QueuedMail
 {
-    use Queueable;
-
-    public function __construct(private readonly string $subjectLabel) {}
-
-    public function via(object $notifiable): array
+    public function __construct(private readonly string $subjectLabel, ?string $event = null)
     {
-        return ['mail'];
+        $this->eventKey = $event;
+    }
+
+    public function shouldSend(object $notifiable, string $channel): bool
+    {
+        return $notifiable->isModerator() && parent::shouldSend($notifiable, $channel);
     }
 
     public function toMail(object $notifiable): MailMessage
     {
-        return (new MailMessage)
-            ->view(['mail.contribution', 'mail.contribution-plain'])
+        return $this->message('Modération', 'Un dossier à examiner')
             ->subject('SajdaWay - Élément à modérer')
             ->greeting('Bonjour '.$notifiable->name)
-            ->line('Un nouvel élément nécessite votre attention : '.$this->subjectLabel);
+            ->line('Un nouvel élément nécessite votre attention : '.$this->subjectLabel)
+            ->line('Ouvrez le portail web SajdaWay pour examiner ce dossier.');
     }
 }

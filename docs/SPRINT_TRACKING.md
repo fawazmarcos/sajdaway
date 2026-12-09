@@ -204,3 +204,9 @@ M07 reste ouvert. Sur accord du porteur, M07-F réunira la recette des accès, d
 La [recette T09](TEST_PLAN.md#t09--recette-intégrée-m07-f--9-décembre-2026) clôt le volet technique local de M07. Les files API sont bornées, les réponses des propositions excluent les données personnelles superflues et les chemins refusent les identifiants mal formés avant interrogation SQL. Aucun changement de schéma. La validation par le porteur sur appareil réel reste à confirmer.
 
 Prochaine étape proposée sur accord du porteur, M08-A. Vérifier pour chaque événement les destinataires, le contenu, la confidentialité et le nombre d’avis remis. M08-B couvrira les pannes, la surveillance et la reprise sans doublon.
+
+## M08-A · Communications du 9 décembre 2026
+
+La [recette T10](TEST_PLAN.md#t10--notifications-m08-a--9-décembre-2026) valide localement les destinataires, le contenu et la suppression des doublons sur les quatre familles de notifications. Les messages partagent une présentation HTML et texte en français. Le rôle de modération et la validité du code sont contrôlés au départ du courriel.
+
+M08 reste ouvert. Sur accord du porteur, M08-B couvrira les pannes SMTP, la visibilité des échecs et la reprise des travaux interrompus.

@@ -17,7 +17,7 @@ Le [cadrage produit](PRODUCT_REQUIREMENTS.md) reste la référence fonctionnelle
 | M05 | Contribution | Position et photos implémentées en partie | Dépôt sans doublon, choix d’identité, suivi et correction possibles. |
 | M06 | Signalement | Formulaire et API présents | Un problème transmis reste traçable et une seule décision est retenue. |
 | M07 | Modération web | Recette technique locale validée en M07-F | Un modérateur traite les deux files sur le web avec historique et droits vérifiés. |
-| M08 | Communications | Premier parcours SMTP local réussi, reprise à vérifier | Chaque événement attendu est livré au bon destinataire ou repris après échec. |
+| M08 | Communications | M08-A validé sur SMTP local, reprise à vérifier en M08-B | Chaque événement attendu est livré au bon destinataire ou repris après échec. |
 | M09 | Administration et territoires | Cotonou codée en dur | Rôles administrables, territoires configurables et accès cloisonnés. |
 | M10 | Pilote | 16 candidats à vérifier | Recette terrain documentée, données fiables et décision de lancement explicite. |
 

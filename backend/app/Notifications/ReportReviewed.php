@@ -2,23 +2,14 @@
 
 namespace App\Notifications;
 
-use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
-use Illuminate\Notifications\Notification;
 
-final class ReportReviewed extends Notification implements ShouldQueue
+final class ReportReviewed extends QueuedMail
 {
-    use Queueable;
-
     public function __construct(private readonly int $reportId, private readonly string $status)
     {
+        $this->eventKey = (string) $reportId;
         $this->afterCommit();
-    }
-
-    public function via(object $notifiable): array
-    {
-        return ['mail'];
     }
 
     public function toMail(object $notifiable): MailMessage
@@ -28,8 +19,7 @@ final class ReportReviewed extends Notification implements ShouldQueue
             'dismissed' => 'classé sans suite',
         };
 
-        return (new MailMessage)
-            ->view(['mail.contribution', 'mail.contribution-plain'])
+        return $this->message('Mes signalements', 'Signalement '.$decision)
             ->subject('SajdaWay · Votre signalement a été examiné')
             ->greeting('Bonjour,')
             ->line("Votre signalement n° {$this->reportId} a été {$decision}.")

@@ -60,7 +60,7 @@ class AccountTest extends TestCase
         $this->postJson(self::FORGOT, $email)->assertAccepted();
         Notification::assertSentToTimes($user, RecoveryCode::class, 1);
         $notice = Notification::sent($user, RecoveryCode::class)->sole();
-        $this->assertStringContainsString($notice->token, $notice->toMail($user)->render()->toHtml());
+        $this->assertStringContainsString($notice->token, $notice->toMail($user)->render());
         $data = $email + self::PASSWORD + ['token' => $notice->token];
         $this->postJson(self::RESET, ['token' => str_repeat('a', 64)] + $data)->assertUnprocessable();
         $this->assertSame(1, $user->tokens()->count());

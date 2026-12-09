@@ -16,7 +16,7 @@ class ContributionMailTest extends TestCase
     {
         config(['mail.default' => 'array']);
         $author = new User(['name' => 'Nom & prénom', 'email' => 'a@example.org']);
-        $moderator = new User(['name' => 'Équipe', 'email' => 'm@example.org']);
+        $moderator = new User(['role' => 'moderator', 'name' => 'Équipe', 'email' => 'm@example.org']);
         $item = new MosqueContribution([
             'status' => 'needs_correction',
             'name' => 'Lieu <img src="https://example.org/pixel">',

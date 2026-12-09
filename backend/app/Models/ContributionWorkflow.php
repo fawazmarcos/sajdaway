@@ -41,9 +41,11 @@ final class ContributionWorkflow
             foreach ($photos as $file) {
                 $this->storePhoto($item, $file);
             }
-            DB::afterCommit(static function () use ($id): void {
+            DB::afterCommit(static function () use ($id, $item): void {
+                $label = $id !== null ? 'Proposition corrigée' : 'Nouvelle contribution de mosquée';
+                $revision = $item->revision ?? 1;
                 $moderators = User::query()->whereIn('role', ['moderator', 'admin'])->get();
-                Notification::send($moderators, new NewModerationItem($id !== null ? 'Proposition corrigée' : 'Nouvelle contribution de mosquée'));
+                Notification::send($moderators, new NewModerationItem($label." n° {$item->id} · v{$revision}", "proposal:{$item->id}:{$revision}"));
             });
 
             return $item;
