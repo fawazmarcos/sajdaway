@@ -1,9 +1,9 @@
 part of 'main.dart';
 
 class _PlaceMarkers extends StatefulWidget {
-  const _PlaceMarkers({required this.mosques, required this.openDetails});
+  const _PlaceMarkers({required this.mosques, required this.onOpen});
   final List<Mosque> mosques;
-  final bool openDetails;
+  final ValueChanged<Mosque>? onOpen;
   @override
   State<_PlaceMarkers> createState() => _PlaceMarkersState();
 }
@@ -95,10 +95,7 @@ class _PlaceMarkersState extends State<_PlaceMarkers> {
             ),
           );
     if (!mounted || place == null) return;
-    await Navigator.push(
-      context,
-      MaterialPageRoute<void>(builder: (_) => MosqueDetailsPage(mosque: place)),
-    );
+    widget.onOpen?.call(place);
   }
 
   @override
@@ -121,7 +118,7 @@ class _PlaceMarkersState extends State<_PlaceMarkers> {
                 side: BorderSide(color: Colors.white, width: 2),
               ),
               elevation: 3,
-              child: !widget.openDetails
+              child: widget.onOpen == null
                   ? const Icon(Icons.mosque_outlined, color: Colors.white)
                   : IconButton(
                       tooltip: group.length == 1

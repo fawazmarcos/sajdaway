@@ -11,6 +11,11 @@ class StoreContributionRequest extends FormRequest
         return $this->user() !== null;
     }
 
+    public function messages(): array
+    {
+        return ['photos.*.dimensions' => 'Chaque photo doit mesurer au maximum 4 096 pixels par côté.'];
+    }
+
     public function rules(): array
     {
         return [
@@ -23,7 +28,7 @@ class StoreContributionRequest extends FormRequest
             'longitude' => ['required', 'numeric', 'between:-180,180'],
             'visibility' => ['required', 'in:anonymous,pseudonym,public'],
             'photos' => ['nullable', 'array', 'max:5'],
-            'photos.*' => ['file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+            'photos.*' => ['file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120', 'dimensions:max_width=4096,max_height=4096'],
         ];
     }
 }

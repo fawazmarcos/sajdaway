@@ -152,3 +152,13 @@ Sur un iPhone et un Android à Cotonou, consigner le modèle, la version systèm
 1. Refuser la localisation, poursuivre sans GPS puis l’autoriser dans les réglages et actualiser. Vérifier le classement depuis deux entrées de mosquées confirmées sur place. Comparer les distances à vol d’oiseau et relever la précision annoncée.
 2. Déplacer et zoomer la carte, passer en liste, revenir et confirmer la zone. Ouvrir une fiche, revenir puis saisir un quartier avec le clavier ouvert. Vérifier le cadrage, la lisibilité et la fluidité.
 3. Couper le réseau pendant le chargement d’une page puis pendant celui du fond de carte. Rétablir la connexion et réessayer. Vérifier que les fiches déjà chargées restent accessibles sans doublon.
+
+## T05 · Consultation M04-A · 9 décembre 2026
+
+Sur l’iPhone 17 Pro Max simulé, le parcours instrumenté a ouvert la [fiche de démonstration d’Akpakpa](recette/m04/m04a-akpakpa.png) depuis la liste de l’API locale. L’image porte la mention « Illustration ».
+
+Une seconde exécution a utilisé une base SQLite et un stockage privés temporaires, avec les notifications simulées. Le flux Laravel a publié une contribution fictive signée « Soleil » avec deux illustrations WebP du projet. Le simulateur a affiché les JPEG de la [première vue](recette/m04/gallery1.png), puis de la [seconde vue](recette/m04/gallery2.png) après activation du bouton suivant. Aucun lieu de test supplémentaire n’a été publié dans le pilote.
+
+Les tests Flutter couvrent la réouverture après révocation de la signature, le retrait et le retour à la recherche, la perte du réseau, une réponse portant un autre identifiant, la fermeture en cours de chargement, le changement de coordonnées et la reprise d’une photo en erreur. Les tests Laravel vérifient notamment la confidentialité des originaux, les références étrangères, les statuts de publication, le retrait après mise en cache, les dimensions et le réencodage.
+
+Sur téléphone physique, vérifier encore le zoom tactile, les photos portrait issues de la caméra, le réseau mobile et le retour depuis l’application de navigation. Les essais d’itinéraire appartiennent à M04-B.

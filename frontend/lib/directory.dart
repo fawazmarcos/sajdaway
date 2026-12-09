@@ -137,6 +137,13 @@ class DirectoryResults extends ChangeNotifier {
     unawaited(_load());
   }
 
+  void remove(int id) {
+    if (!_items.any((place) => place.id == id)) return;
+    _items = _items.where((place) => place.id != id).toList();
+    notifyListeners();
+    if (_items.isEmpty && hasMore) more();
+  }
+
   void more() {
     if (!loading && hasMore) unawaited(_load());
   }

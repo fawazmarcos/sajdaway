@@ -1,25 +1,48 @@
-# Jalon 4 - Pilote et médias
+# Consultation d’une mosquée et de ses photos
 
-## Avancement réalisé
+## Ouverture depuis la carte ou la liste
 
-Le parcours de contribution accepte maintenant une photo facultative depuis la galerie mobile. Le fichier est envoyé en multipart, validé par Laravel sur son type, son format, sa taille et son nombre maximal.
+L’application demande la fiche à chaque ouverture. Pendant la vérification, elle masque les données du résultat de recherche et les actions associées. Une erreur de réseau permet de réessayer. Si le lieu a été retiré, il disparaît aussi des résultats au retour. L’application conserve la distance à vol d’oiseau uniquement si les coordonnées sont identiques.
 
-Les photos sont stockées dans un espace séparé avec un statut pending. Elles ne sont pas exposées au public pendant la modération. Lorsqu'une contribution est publiée, les fichiers sont déplacés vers l'espace prévu pour les mosquées publiées et leur statut devient published.
+La fiche indique la dernière date de vérification connue. La signature dépend de l’accord donné lors de la contribution et des préférences actuelles du compte. Une signature absente reste masquée. Une illustration explicitement identifiée remplace la galerie en l’absence de photo publiée.
 
-La géolocalisation réelle et le marqueur ajustable sont également disponibles dans le formulaire de contribution.
+## Publication des médias
 
-## Vérifications
+Le formulaire mobile prépare jusqu’à cinq images de 2 048 pixels par côté. L’API accepte les fichiers JPEG, PNG et WebP de 5 Mo au maximum et limite chaque dimension à 4 096 pixels pour borner la mémoire nécessaire au décodage. Un dépassement renvoie le code 422. Le serveur conserve les originaux en stockage privé.
 
-- 9 tests Laravel réussis ;
-- test d'upload image avec stockage simulé ;
-- analyse Flutter sans erreur ;
-- tests Flutter réussis ;
-- formatage Laravel et Dart réussi ;
-- permissions Android et iOS configurées.
+La décision de publication porte aujourd’hui sur la contribution entière, photos comprises. Le contrôle visuel par le modérateur reste indispensable, notamment pour les visages et les informations personnelles. L’espace web de modération avec examen des pièces privées relève de M07. La modération ne fait pas partie de l’application mobile.
 
-## Interface mobile de modération
+## Contrat public de l’API v1
 
-Une interface mobile séparée permet à un modérateur de se connecter, consulter les contributions en attente et choisir entre publication, demande de correction et rejet. L'accès est refusé par l'API aux comptes qui ne disposent pas du rôle requis.
+Les deux routes sont accessibles sans jeton et partagent la limite de 60 requêtes par minute des recherches. Le code 429 indique un dépassement. Les réponses de détail et d’image portent la directive HTTP `private, no-store`.
 
-La validation des données réelles de Cotonou devra être effectuée avec des sources ou des responsables locaux ; les données de démonstration ne sont pas présentées comme officielles.
+### GET /api/v1/mosques/{mosque}
 
+Le code 200 renvoie une fiche dans `data`. Exemple fictif abrégé aux champs utiles au rendu.
+
+```json
+{
+  "data": {
+    "id": 7,
+    "name": "Mosquée test",
+    "city": "Cotonou",
+    "country": "Bénin",
+    "coordinates": {"latitude": 6.37, "longitude": 2.42},
+    "last_verified_at": "2026-12-09T08:40:32+00:00",
+    "signature": "Soleil",
+    "photo_ids": [12, 13]
+  }
+}
+```
+
+Les champs `signature` et `last_verified_at` peuvent être nuls. La collection `photo_ids` est ordonnée et peut être vide. Les réponses de recherche ne la chargent pas. Une fiche absente ou retirée renvoie 404.
+
+### GET /api/v1/mosques/{mosque}/photos/{photo}
+
+Le mobile construit le chemin à partir des deux identifiants sur le serveur configuré. À chaque lecture, Laravel vérifie la publication de la fiche, de la contribution et de la photo ainsi que leur rattachement. Une référence étrangère, un retrait ou un original manquant renvoie 404. Une erreur d’encodage peut renvoyer 503. Le mobile permet de recharger le seul cliché en échec.
+
+Le code 200 fournit une image JPEG de 1 600 pixels au maximum sur son grand côté. GD réencode les pixels sans les métadonnées de l’original. Les copies restent dans le répertoire privé `previews/v1`, indexées par empreinte du contenu. Elles peuvent être supprimées et seront régénérées à la demande. Le retrait interdit les lectures suivantes, sans effacer les fichiers privés ni rappeler une image déjà affichée.
+
+## Validation du pilote
+
+Les données de démonstration ne permettent pas de confirmer l’emplacement réel des entrées à Cotonou. Les essais d’itinéraire relèvent de M04-B.

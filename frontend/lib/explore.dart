@@ -35,6 +35,22 @@ class _MosqueSearchPageState extends State<MosqueSearchPage> {
     return _api.searchPage(query, cursor);
   });
 
+  void _openPlace(Mosque mosque) {
+    FocusScope.of(context).unfocus();
+    Navigator.push(
+      context,
+      MaterialPageRoute<void>(
+        builder: (_) => MosqueDetailsPage(
+          mosque: mosque,
+          api: _api,
+          onRemoved: () {
+            if (mounted) _results.remove(mosque.id);
+          },
+        ),
+      ),
+    );
+  }
+
   void _load() {
     _draftWindow.value = null;
     _results.replace((
@@ -159,6 +175,7 @@ class _MosqueSearchPageState extends State<MosqueSearchPage> {
                 ),
                 if (_showMap && (items.isNotEmpty || _window != null))
                   _SearchMap(
+                    onOpen: _openPlace,
                     mosques: items,
                     origin: _area?.center,
                     window: _window,
@@ -198,7 +215,8 @@ class _MosqueSearchPageState extends State<MosqueSearchPage> {
           if (!_showMap)
             SliverList.builder(
               itemCount: items.length,
-              itemBuilder: (context, i) => MosqueTile(mosque: items[i]),
+              itemBuilder: (context, i) =>
+                  MosqueTile(mosque: items[i], onOpen: _openPlace),
             ),
           SliverToBoxAdapter(
             child: Column(
@@ -487,22 +505,15 @@ class _Cover extends StatelessWidget {
 }
 
 class MosqueTile extends StatelessWidget {
-  const MosqueTile({required this.mosque, super.key});
+  const MosqueTile({required this.mosque, required this.onOpen, super.key});
+  final ValueChanged<Mosque> onOpen;
   final Mosque mosque;
   @override
   Widget build(BuildContext context) {
     final title = _placeTitle(mosque);
     return InkWell(
       borderRadius: BorderRadius.circular(16),
-      onTap: () {
-        FocusScope.of(context).unfocus();
-        Navigator.push(
-          context,
-          MaterialPageRoute<void>(
-            builder: (_) => MosqueDetailsPage(mosque: mosque),
-          ),
-        );
-      },
+      onTap: () => onOpen(mosque),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 10),
         child: Row(

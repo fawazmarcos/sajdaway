@@ -106,3 +106,9 @@ M03 reste ouvert. Proposer M03-C, recette complète de la recherche et revue de 
 La [revue de clôture](TEST_PLAN.md#t04--revue-de-clôture-m03-c--9-décembre-2026) couvre l’API locale, le simulateur iOS et les tests automatisés. La recherche écarte les anciennes réponses dès la frappe, conserve le cadrage entre carte et liste et permet de recharger séparément le fond de carte. Les 40 tests Flutter et les 36 tests Laravel (243 assertions) passent en local.
 
 M03 reste ouvert pour les essais physiques iOS et Android à Cotonou et la validation du porteur. Après acceptation, proposer M04-01 pour actualiser les fiches à l’ouverture, présenter la date connue et les médias validés et gérer le retrait d’une fiche.
+
+## SC-04 · M04-A · 9 décembre 2026
+
+Le feu vert du porteur ouvre M04. Les contrôles terrain de M03 restent consignés dans T04. La fiche relit les informations publiques à chaque ouverture depuis la liste ou la carte. Le [contrat des médias](MILESTONE_04_MEDIA_PROGRESS.md) et la [recette de consultation](TEST_PLAN.md#t05--consultation-m04-a--9-décembre-2026) décrivent le périmètre et les preuves. Les 45 tests Flutter et 38 tests Laravel (271 assertions) passent en local.
+
+M04 reste actif. Sur accord du porteur, poursuivre avec M04-B pour contrôler la destination, gérer l’absence d’application de navigation et réaliser la recette de l’itinéraire sur iOS et Android.

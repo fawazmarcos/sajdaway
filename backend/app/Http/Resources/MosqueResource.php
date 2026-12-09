@@ -14,6 +14,7 @@ class MosqueResource extends JsonResource
         $signed = $source?->signed_by_author && $source->status === 'published' && $author?->contributor_visibility === $source->visibility;
 
         return [
+            'photo_ids' => $this->when($request->routeIs('mosques.show'), fn () => $source?->status === 'published' ? $source->photos->modelKeys() : []),
             'signature' => $signed ? match ($source->visibility) {
                 'public' => $author->name,
                 'pseudonym' => $author->pseudonym,

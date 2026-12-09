@@ -4,7 +4,7 @@ class _MosqueMap extends StatefulWidget {
   const _MosqueMap({
     required this.mosques,
     required this.height,
-    this.openDetails = false,
+    this.onOpen,
     this.origin,
     this.window,
     this.onMove,
@@ -12,7 +12,7 @@ class _MosqueMap extends StatefulWidget {
 
   final List<Mosque> mosques;
   final double height;
-  final bool openDetails;
+  final ValueChanged<Mosque>? onOpen;
   final LatLng? origin;
   final MapCamera? window;
   final ValueChanged<MapCamera>? onMove;
@@ -103,10 +103,7 @@ class _MosqueMapState extends State<_MosqueMap> {
                       ),
                   ],
                 ),
-                _PlaceMarkers(
-                  mosques: mosques,
-                  openDetails: widget.openDetails,
-                ),
+                _PlaceMarkers(mosques: mosques, onOpen: widget.onOpen),
                 Positioned(
                   right: 5,
                   bottom: 5,
@@ -160,11 +157,13 @@ class _SearchMap extends StatelessWidget {
     required this.window,
     required this.onSearch,
     required this.draft,
+    required this.onOpen,
   });
   final List<Mosque> mosques;
   final LatLng? origin;
   final MapCamera? window;
   final ValueChanged<MapCamera> onSearch;
+  final ValueChanged<Mosque> onOpen;
   final ValueNotifier<MapCamera?> draft;
 
   @override
@@ -177,7 +176,7 @@ class _SearchMap extends StatelessWidget {
         window: draft.value ?? window,
         onMove: (camera) => draft.value = camera,
         height: 320,
-        openDetails: true,
+        onOpen: onOpen,
       ),
       ValueListenableBuilder(
         valueListenable: draft,

@@ -26,3 +26,6 @@ Future<void> tap(WidgetTester t, String label) async {
   await t.tap(target);
   await t.pumpAndSettle();
 }
+
+http.Response detail(Map<String, Object?> record) =>
+    http.Response.bytes(utf8.encode(jsonEncode({'data': record})), 200);

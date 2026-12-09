@@ -17,7 +17,9 @@ Route::prefix('v1')->group(function (): void {
         Route::post('/mosques/area', [MosqueController::class, 'index'])->name('mosques.area');
         Route::post('/mosques/nearby', [MosqueController::class, 'index']);
         Route::get('/mosques', [MosqueController::class, 'index']);
-        Route::get('/mosques/{mosque}', [MosqueController::class, 'show']);
+        Route::get('/mosques/{mosque}', [MosqueController::class, 'show'])->whereNumber('mosque')->name('mosques.show');
+        Route::get('/mosques/{mosque}/photos/{photo}', [MosqueController::class, 'photo'])
+            ->whereNumber(['mosque', 'photo']);
     });
 
     Route::middleware('auth:sanctum')->group(function (): void {

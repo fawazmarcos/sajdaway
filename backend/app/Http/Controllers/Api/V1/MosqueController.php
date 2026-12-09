@@ -8,8 +8,10 @@ use App\Http\Requests\ListMosquesRequest;
 use App\Http\Resources\MosqueResource;
 use App\Models\Mosque;
 use App\Models\MosqueSearch;
+use App\Models\PublishedPhoto;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Http\Response;
 
 class MosqueController extends Controller
 {
@@ -32,10 +34,28 @@ class MosqueController extends Controller
         ]);
     }
 
-    public function show(Mosque $mosque): MosqueResource
+    public function show(Mosque $mosque): JsonResponse
     {
         abort_unless($mosque->publication_status === 'published', 404);
 
-        return MosqueResource::make($mosque->load('source.contributor'));
+        $mosque->load([
+            'source.contributor',
+            'source.photos' => fn ($query) => $query->where('status', 'published')->orderBy('id'),
+        ]);
+
+        return MosqueResource::make($mosque)->response()->header('Cache-Control', 'private, no-store');
+    }
+
+    public function photo(Mosque $mosque, string $photo, PublishedPhoto $renderer): Response
+    {
+        abort_unless($mosque->publication_status === 'published', 404);
+        $source = $mosque->source()->where('status', 'published')->firstOrFail();
+        $image = $source->photos()->where('status', 'published')->findOrFail($photo);
+
+        return response($renderer->jpeg($image), 200, [
+            'Content-Type' => 'image/jpeg',
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, no-store',
+        ]);
     }
 }

@@ -114,6 +114,9 @@ void main() {
       addTearDown(t.view.resetViewInsets);
       final queries = <String>[];
       final client = MockClient((r) async {
+        if (r.url.path.endsWith('/mosques/3')) {
+          return detail(place(3, 'Mosquée de démonstration - Akpakpa'));
+        }
         queries.add(r.url.queryParameters['search'] ?? '');
         return page([place(3, 'Mosquée de démonstration - Akpakpa')]);
       });
@@ -153,6 +156,7 @@ void main() {
   ) async {
     var calls = 0;
     final client = MockClient((r) async {
+      if (r.url.path.endsWith('/mosques/2')) return detail(place(2, 'Zongo'));
       calls++;
       if (calls == 1) return page([place(1, 'Centre')], 'second');
       if (calls == 2) throw const SocketException('offline');

@@ -3,10 +3,16 @@ part of 'main.dart';
 String _placeTitle(Mosque mosque) =>
     mosque.name.replaceFirst(RegExp(r'^Mosquée de démonstration - '), '');
 
-class MosqueDetailsPage extends StatelessWidget {
-  const MosqueDetailsPage({required this.mosque, super.key});
+class _PublishedPlace extends StatelessWidget {
+  const _PublishedPlace({
+    required this.mosque,
+    required this.photos,
+    required this.api,
+  });
 
   final Mosque mosque;
+  final List<int> photos;
+  final MosqueApi api;
 
   Future<void> _openDirections(BuildContext context) async {
     final point = mosque.position;
@@ -35,19 +41,13 @@ class MosqueDetailsPage extends StatelessWidget {
         children: [
           Stack(
             children: [
-              Hero(
-                tag: 'place-${mosque.id}',
-                child: Image.asset(
-                  _art(mosque),
-                  width: double.infinity,
-                  height: (MediaQuery.sizeOf(context).width * .75).clamp(
-                    240,
-                    380,
-                  ),
-                  fit: BoxFit.cover,
-                  alignment: const Alignment(0, -.45),
-                  semanticLabel: 'Illustration',
+              SizedBox(
+                height: (MediaQuery.sizeOf(context).width * .75).clamp(
+                  240,
+                  380,
                 ),
+                width: double.infinity,
+                child: _PlaceGallery(mosque: mosque, photos: photos, api: api),
               ),
               SafeArea(
                 child: Padding(
@@ -127,27 +127,28 @@ class MosqueDetailsPage extends StatelessWidget {
                   ),
                 if (demo)
                   const Text(
-                    'Fiche de démonstration. Le lieu et son illustration sont fictifs.',
+                    'Fiche de démonstration. Ce lieu est fictif.',
                     style: TextStyle(color: Color(0xff80511c), height: 1.45),
                   )
-                else ...[
-                  if (mosque.description case final String description)
-                    Text(
-                      description,
-                      style: const TextStyle(fontSize: 16, height: 1.5),
-                    ),
-                  if (mosque.signature case final String signature)
-                    Text(
-                      'Proposé par $signature',
-                      style: const TextStyle(
-                        color: pine,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  Text('Dernière vérification · ${mosque.lastVerifiedLabel}'),
-                ],
+                else if (mosque.description case final String description)
+                  Text(
+                    description,
+                    style: const TextStyle(fontSize: 16, height: 1.5),
+                  ),
                 const SizedBox(height: 18),
                 _MosqueMap(mosques: [mosque], height: 190),
+                const SizedBox(height: 18),
+                _SourceLine(
+                  icon: Icons.event_available_outlined,
+                  text: mosque.lastVerifiedAt == null
+                      ? 'Date de vérification inconnue'
+                      : 'Vérification le ${mosque.lastVerifiedLabel}',
+                ),
+                if (mosque.signature case final String signature)
+                  _SourceLine(
+                    icon: Icons.person_outline,
+                    text: 'Proposé par $signature',
+                  ),
                 const SizedBox(height: 8),
                 TextButton.icon(
                   onPressed: () => _openForm(context, mosque: mosque),
@@ -177,3 +178,25 @@ String _art(Mosque mosque) => switch (mosque.name) {
   'Mosquée de démonstration - Zongo' => 'assets/places/place2.webp',
   _ => 'assets/places/cotonou.webp',
 };
+
+class _SourceLine extends StatelessWidget {
+  const _SourceLine({required this.icon, required this.text});
+  final IconData icon;
+  final String text;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 8),
+    child: Row(
+      children: [
+        Icon(icon, color: pine, size: 19),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            text,
+            style: const TextStyle(color: pine, fontWeight: FontWeight.w600),
+          ),
+        ),
+      ],
+    ),
+  );
+}

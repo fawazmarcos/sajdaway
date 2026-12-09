@@ -30,6 +30,8 @@ part 'directory.dart';
 part 'city_picker.dart';
 part 'nearby.dart';
 part 'place.dart';
+part 'place_detail.dart';
+part 'place_gallery.dart';
 part 'place_map.dart';
 part 'place_markers.dart';
 

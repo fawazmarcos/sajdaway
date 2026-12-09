@@ -1,3 +1,4 @@
+import 'directory_fixtures.dart' as fixtures;
 import 'package:http/testing.dart';
 import 'package:http/http.dart' as http;
 import 'package:flutter/services.dart';
@@ -51,7 +52,14 @@ void main() {
       await mobileSession.restore();
 
       await t.pumpWidget(
-        MaterialApp(home: MosqueSearchPage(loadMosques: (_) async => [place])),
+        MaterialApp(
+          home: MosqueSearchPage(
+            loadMosques: (_) async => [place],
+            client: MockClient(
+              (_) async => fixtures.detail(fixtures.place(3, 'Akpakpa')),
+            ),
+          ),
+        ),
       );
       await t.pumpAndSettle();
       expect(find.text('Modération'), findsNothing);

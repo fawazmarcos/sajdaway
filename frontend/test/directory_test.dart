@@ -68,6 +68,9 @@ void main() {
     t,
   ) async {
     final client = MockClient((r) async {
+      if (r.url.path.endsWith('/mosques/4')) {
+        return detail({...place(4, 'Du marché'), 'city': 'Porto-Novo'});
+      }
       if (r.url.path.endsWith('/cities')) {
         return page([
           {'city': 'Porto-Novo', 'country': 'Bénin'},
@@ -135,7 +138,9 @@ void main() {
       MaterialApp(
         home: MosqueSearchPage(
           client: MockClient(
-            (r) async => page([place(1, 'Zongo'), place(2, 'Autre entrée')]),
+            (r) async => r.url.path.endsWith('/mosques/2')
+                ? detail(place(2, 'Autre entrée'))
+                : page([place(1, 'Zongo'), place(2, 'Autre entrée')]),
           ),
         ),
       ),
