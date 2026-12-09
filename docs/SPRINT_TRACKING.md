@@ -112,3 +112,9 @@ M03 reste ouvert pour les essais physiques iOS et Android à Cotonou et la valid
 Le feu vert du porteur ouvre M04. Les contrôles terrain de M03 restent consignés dans T04. La fiche relit les informations publiques à chaque ouverture depuis la liste ou la carte. Le [contrat des médias](MILESTONE_04_MEDIA_PROGRESS.md) et la [recette de consultation](TEST_PLAN.md#t05--consultation-m04-a--9-décembre-2026) décrivent le périmètre et les preuves. Les 45 tests Flutter et 38 tests Laravel (271 assertions) passent en local.
 
 M04 reste actif. Sur accord du porteur, poursuivre avec M04-B pour contrôler la destination, gérer l’absence d’application de navigation et réaliser la recette de l’itinéraire sur iOS et Android.
+
+## SC-04 · M04-B · 9 décembre 2026
+
+La [recette d’itinéraire](TEST_PLAN.md#t05--itinéraire-m04-b--9-décembre-2026) couvre le choix de navigation, le secours par copie, le contrôle de destination et le retour à la fiche. Les 52 tests Flutter et 38 tests Laravel (271 assertions) passent en local. Le simulateur iOS a ouvert Plans. L’émulateur Android a confirmé la destination dans Google Maps.
+
+La clôture terrain de M04 attend les essais physiques et l’acceptation du porteur. Prochaine étape proposée après accord, M05-01 pour confirmer l’entrée au dépôt d’une mosquée, vérifier la précision, gérer la reprise des permissions et prévenir les doublons proches.

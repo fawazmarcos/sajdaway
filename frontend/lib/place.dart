@@ -14,23 +14,6 @@ class _PublishedPlace extends StatelessWidget {
   final List<int> photos;
   final MosqueApi api;
 
-  Future<void> _openDirections(BuildContext context) async {
-    final point = mosque.position;
-    final uri = Uri.https('www.google.com', '/maps/dir/', {
-      'api': '1',
-      'destination': '${point.latitude},${point.longitude}',
-    });
-    try {
-      if (await launchUrl(uri, mode: LaunchMode.externalApplication)) return;
-    } on Exception {
-      // Some devices have no handler for external links.
-    }
-    if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Impossible d’ouvrir l’itinéraire.')),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final title = _placeTitle(mosque);
@@ -163,7 +146,13 @@ class _PublishedPlace extends StatelessWidget {
       bottomNavigationBar: SafeArea(
         minimum: const EdgeInsets.fromLTRB(20, 8, 20, 12),
         child: FilledButton.icon(
-          onPressed: () => _openDirections(context),
+          onPressed: () => showModalBottomSheet<void>(
+            context: context,
+            useSafeArea: true,
+            isScrollControlled: true,
+            showDragHandle: true,
+            builder: (_) => DirectionsSheet(mosque: mosque),
+          ),
           icon: const Icon(Icons.near_me_outlined),
           label: const Text('Ouvrir l’itinéraire'),
         ),

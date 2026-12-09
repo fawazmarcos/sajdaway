@@ -46,3 +46,11 @@ Le code 200 fournit une image JPEG de 1 600 pixels au maximum sur son grand côt
 ## Validation du pilote
 
 Les données de démonstration ne permettent pas de confirmer l’emplacement réel des entrées à Cotonou. Les essais d’itinéraire relèvent de M04-B.
+
+## Itinéraire depuis la fiche
+
+Le panneau présente la destination de la fiche chargée, son adresse et ses coordonnées dans l’ordre latitude, longitude. Il signale explicitement les fiches de démonstration. Sur iOS, on peut choisir Plans ou Google Maps. Android propose Google Maps. Le système ouvre le lien HTTPS dans une application compatible ou un navigateur. Une ouverture acceptée ne garantit ni le calcul du parcours ni l’exactitude de l’entrée.
+
+SajdaWay transmet uniquement la destination au service choisi. Aucun point de départ, jeton, nom de contributeur ou identifiant de fiche ne figure dans le lien. L’application de navigation gère elle-même le départ et les éventuelles demandes de localisation. La copie des coordonnées exige une action explicite.
+
+Un seul lancement est possible à la fois. Si le système refuse ou ne répond pas sous dix secondes, le panneau reste ouvert pour réessayer ou copier les coordonnées. Après une ouverture acceptée, la fermeture du panneau laisse la fiche dans la pile de navigation. Si le système tue le processus en arrière-plan, la reprise sur cette fiche n’est pas garantie.
