@@ -211,8 +211,9 @@ class MosqueApi {
     String token,
     int id,
     ReportReason reason,
-    String details,
-  ) async {
+    String details, {
+    int? photoId,
+  }) async {
     final response = await _client
         .post(
           Uri.parse('$baseUrl/mosques/$id/reports'),
@@ -221,14 +222,23 @@ class MosqueApi {
             'Accept': 'application/json',
             'Content-Type': 'application/json',
           },
-          body: jsonEncode({'reason': reason.code, 'details': details}),
+          body: jsonEncode({
+            'reason': reason.code,
+            'details': details,
+            'photo_id': ?photoId,
+          }),
         )
         .timeout(const Duration(seconds: 15));
     if (response.statusCode == 401) throw SessionExpired();
     if (response.statusCode != 202) {
-      throw FormFailure(switch (response.statusCode) {
+      throw _ReportFailure(response.statusCode, switch (response.statusCode) {
         429 => 'Trop de demandes. Réessayez dans une minute.',
-        404 => 'Cette fiche est indisponible.',
+        404 =>
+          photoId == null
+              ? 'Cette fiche est indisponible.'
+              : 'Cette photo n’est plus disponible. Revenez à la fiche.',
+        409 =>
+          'Vous avez déjà signalé ce problème. Notre équipe examine votre demande.',
         422 => 'Vérifiez le motif et vos précisions.',
         _ => 'Impossible d’envoyer le signalement. Réessayez.',
       });

@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class MosqueReport extends Model
 {
     protected $fillable = [
-        'user_id', 'mosque_id', 'reason', 'details', 'status',
+        'user_id', 'mosque_id', 'photo_id', 'reason', 'details', 'status',
         'moderator_note', 'reviewed_by', 'reviewed_at',
     ];
 

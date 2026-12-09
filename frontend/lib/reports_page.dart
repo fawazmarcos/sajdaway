@@ -1,5 +1,10 @@
 part of 'main.dart';
 
+class _ReportFailure extends FormFailure {
+  const _ReportFailure(this.status, super.message);
+  final int status;
+}
+
 enum ReportReason {
   closed(
     'Lieu fermé',
@@ -35,6 +40,30 @@ enum ReportReason {
   const ReportReason(this.label, this.icon, this.hint);
   final String label, hint;
   final IconData icon;
+  static const photoReasons = [
+    inappropriateContent,
+    incorrectInformation,
+    duplicate,
+    other,
+  ];
+
+  String title(bool photo) => !photo
+      ? label
+      : switch (this) {
+          incorrectInformation => 'Mauvais lieu',
+          duplicate => 'Photo en double',
+          _ => label,
+        };
+  String prompt(bool photo) => !photo
+      ? hint
+      : switch (this) {
+          incorrectInformation => 'Quel lieu cette photo montre-t-elle ?',
+          duplicate => 'Quelle autre photo est identique ?',
+          inappropriateContent =>
+            'Que doit vérifier notre équipe sur cette photo ?',
+          _ => hint,
+        };
+
   String get code => switch (this) {
     wrongLocation => 'wrong_location',
     incorrectInformation => 'incorrect_information',
@@ -43,24 +72,32 @@ enum ReportReason {
   };
 }
 
+typedef ReportPhoto = ({int id, int number, int total, Uint8List bytes});
+
 class ReportsPage extends StatefulWidget {
-  const ReportsPage({required this.mosque, super.key});
+  const ReportsPage({required this.mosque, this.photo, this.api, super.key});
   final Mosque mosque;
+  final ReportPhoto? photo;
+  final MosqueApi? api;
   @override
   State<ReportsPage> createState() => _ReportsPageState();
 }
 
 class _ReportsPageState extends State<ReportsPage> {
   final _details = TextEditingController();
-  final _client = http.Client();
+  late final _api = widget.api ?? MosqueApi();
   final _owner = mobileSession.userId;
   ReportReason? _reason;
   bool _busy = false;
+  bool _unavailable = false;
+  final _pending = <ReportReason>{};
+  bool get _canSend =>
+      !_busy && !_unavailable && _reason != null && !_pending.contains(_reason);
   String? _error;
   @override
   void dispose() {
     _details.dispose();
-    _client.close();
+    if (widget.api == null) _api._client.close();
     super.dispose();
   }
 
@@ -75,17 +112,20 @@ class _ReportsPageState extends State<ReportsPage> {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
-      builder: (_) => _ReasonSheet(selected: _reason),
+      builder: (_) =>
+          _ReasonSheet(selected: _reason, photo: widget.photo != null),
     );
     if (!mounted || choice == null || choice == _reason) return;
     setState(() {
       _reason = choice;
-      _error = null;
+      _error = _pending.contains(choice)
+          ? 'Ce problème est déjà en cours de vérification.'
+          : null;
     });
   }
 
   Future<void> _send() async {
-    if (_busy || _reason == null) return;
+    if (!_canSend) return;
     FocusScope.of(context).unfocus();
     setState(() {
       _busy = true;
@@ -94,16 +134,34 @@ class _ReportsPageState extends State<ReportsPage> {
     final token = mobileSession.token;
     try {
       if (token == null) throw SessionExpired();
-      await MosqueApi(
-        client: _client,
-      ).report(token, widget.mosque.id, _reason!, _details.text.trim());
+      if (_owner == null || mobileSession.userId != _owner) {
+        throw const FormFailure(
+          'Compte modifié. Rouvrez le signalement depuis la fiche.',
+        );
+      }
+      if (_details.text.trim().runes.length > 2000) {
+        throw const FormFailure('Limitez vos précisions à 2 000 caractères.');
+      }
+      await _api.report(
+        token,
+        widget.mosque.id,
+        _reason!,
+        _details.text.trim(),
+        photoId: widget.photo?.id,
+      );
       if (!mounted) return;
       _finish(
         context,
-        'Signalement reçu. Merci de nous aider à vérifier cette fiche.',
+        widget.photo == null
+            ? 'Signalement reçu. Merci de nous aider à vérifier cette fiche.'
+            : 'Photo signalée. Merci pour votre aide.',
       );
     } on SessionExpired {
       if (mounted) _error = await _recover(context, token, _owner);
+    } on _ReportFailure catch (e) {
+      if (e.status == 409) _pending.add(_reason!);
+      if (e.status == 404) _unavailable = true;
+      _error = e.message;
     } on Exception catch (e) {
       _error = e is FormFailure
           ? e.message
@@ -116,66 +174,23 @@ class _ReportsPageState extends State<ReportsPage> {
   @override
   Widget build(BuildContext context) {
     final place = widget.mosque;
+    final photo = widget.photo;
     return _Editor(
-      title: 'Signaler une fiche',
+      title: photo == null ? 'Signaler une fiche' : 'Signaler une photo',
       busy: _busy,
       error: _error,
-      action: SendAction(
-        'Envoyer le signalement',
-        _busy,
-        _reason == null ? null : _send,
-      ),
+      action: _unavailable
+          ? FilledButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Fermer'),
+            )
+          : SendAction(
+              'Envoyer le signalement',
+              _busy,
+              _canSend ? _send : null,
+            ),
       children: [
-        Container(
-          decoration: BoxDecoration(
-            color: pine,
-            borderRadius: BorderRadius.circular(21),
-          ),
-          padding: const EdgeInsets.all(12),
-          child: Row(
-            children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(13),
-                child: Image.asset(
-                  _art(place),
-                  width: 76,
-                  height: 76,
-                  fit: BoxFit.cover,
-                ),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'FICHE CONCERNÉE',
-                      style: TextStyle(
-                        color: Color(0xffffda96),
-                        fontSize: 11,
-                        letterSpacing: 1.2,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    Text(
-                      _placeTitle(place),
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontFamily: 'Georgia',
-                        fontSize: 22,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    Text(
-                      place.address ?? place.city,
-                      style: const TextStyle(color: Colors.white70),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
+        _ReportTarget(place: place, photo: photo),
         const _Section('Quel est le problème ?'),
         Material(
           color: Colors.white,
@@ -187,10 +202,10 @@ class _ReportsPageState extends State<ReportsPage> {
           ),
           clipBehavior: Clip.antiAlias,
           child: ListTile(
-            enabled: !_busy,
+            enabled: !_busy && !_unavailable,
             leading: Icon(_reason?.icon ?? Icons.flag_outlined, color: pine),
             title: Text(
-              _reason?.label ?? 'Choisir un motif',
+              _reason?.title(photo != null) ?? 'Choisir un motif',
               style: TextStyle(
                 color: _reason == null ? const Color(0xff526a63) : pine,
                 fontWeight: FontWeight.w500,
@@ -206,13 +221,14 @@ class _ReportsPageState extends State<ReportsPage> {
         const _Section('Précisions', optional: true),
         TextField(
           controller: _details,
-          enabled: !_busy,
+          enabled: !_busy && !_unavailable,
           maxLength: 2000,
           minLines: 2,
           maxLines: 5,
           decoration: InputDecoration(
             hintText:
-                _reason?.hint ?? 'Ajoutez un détail utile à la vérification.',
+                _reason?.prompt(photo != null) ??
+                'Ajoutez un détail utile à la vérification.',
           ),
         ),
         const Text(
@@ -224,8 +240,93 @@ class _ReportsPageState extends State<ReportsPage> {
   }
 }
 
+class _ReportTarget extends StatelessWidget {
+  const _ReportTarget({required this.place, required this.photo});
+  final Mosque place;
+  final ReportPhoto? photo;
+
+  @override
+  Widget build(BuildContext context) {
+    final target = photo;
+    return Material(
+      color: pine,
+      clipBehavior: Clip.antiAlias,
+      borderRadius: BorderRadius.circular(22),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (target != null)
+            ColoredBox(
+              color: const Color(0xff123631),
+              child: Image.memory(
+                target.bytes,
+                height: 176,
+                fit: BoxFit.contain,
+                semanticLabel: 'Photo à signaler',
+              ),
+            ),
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              children: [
+                if (target == null) ...[
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(14),
+                    child: Image.asset(
+                      _art(place),
+                      width: 66,
+                      height: 72,
+                      fit: BoxFit.cover,
+                      excludeFromSemantics: true,
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                ],
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        target == null
+                            ? 'FICHE CONCERNÉE'
+                            : 'PHOTO ${target.number} SUR ${target.total}',
+                        style: const TextStyle(
+                          color: Color(0xffffda96),
+                          fontSize: 11,
+                          letterSpacing: 1.2,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        _placeTitle(place),
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontFamily: 'Georgia',
+                          fontSize: 22,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        place.address ?? place.city,
+                        style: const TextStyle(color: Colors.white70),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _ReasonSheet extends StatelessWidget {
-  const _ReasonSheet({required this.selected});
+  const _ReasonSheet({required this.selected, required this.photo});
+  final bool photo;
   final ReportReason? selected;
 
   @override
@@ -265,8 +366,10 @@ class _ReasonSheet extends StatelessWidget {
             clipBehavior: Clip.antiAlias,
             child: Column(
               children: [
-                for (final reason in ReportReason.values) ...[
-                  if (reason.index != 0)
+                for (final (index, reason)
+                    in (photo ? ReportReason.photoReasons : ReportReason.values)
+                        .indexed) ...[
+                  if (index != 0)
                     const Divider(
                       height: 1,
                       indent: 66,
@@ -295,7 +398,7 @@ class _ReasonSheet extends StatelessWidget {
                       ),
                     ),
                     title: Text(
-                      reason.label,
+                      reason.title(photo),
                       style: TextStyle(
                         fontSize: 15,
                         fontWeight: reason == selected

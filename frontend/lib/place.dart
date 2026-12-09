@@ -134,7 +134,7 @@ class _PublishedPlace extends StatelessWidget {
                   ),
                 const SizedBox(height: 8),
                 TextButton.icon(
-                  onPressed: () => _openForm(context, mosque: mosque),
+                  onPressed: () => _openForm(context, mosque: mosque, api: api),
                   icon: const Icon(Icons.flag_outlined, size: 19),
                   label: const Text('Signaler cette fiche'),
                 ),

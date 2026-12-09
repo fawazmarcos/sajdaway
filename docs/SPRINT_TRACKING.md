@@ -148,3 +148,9 @@ M05 reste en recette terrain. Clôture après vérification physique, réception
 Le [contrôle des homonymes](MILESTONE_03_CONTRIBUTION_MODERATION.md#m05-e--distinguer-un-homonyme-dun-doublon) est disponible par API de modération. La migration locale conserve les trois fiches de démonstration. Les [essais T07](TEST_PLAN.md#t07--homonymes-et-doublons-m05-e--9-décembre-2026) incluent la concurrence PostgreSQL et la sélection mobile par adresse. Résultats locaux de 67 tests Flutter et de 49 tests Laravel (420 assertions) sur chacune des deux bases.
 
 Le développement M05 est terminé. L’acceptation reste ouverte pour la recette terrain T06, la réception externe autorisée et la décision du porteur. Aucun démarrage de M06 sans accord.
+
+## SC-06 · M06-A · 9 décembre 2026
+
+Le feu vert du porteur ouvre M06. Les contrôles terrain de M05 restent inscrits au plan. Le [signalement authentifié](MILESTONE_03_CONTRIBUTION_MODERATION.md#m06-a--signalement-dune-fiche-ou-dune-photo) distingue fiche et photo. La [recette T08](TEST_PLAN.md#t08--signalements-m06-a--9-décembre-2026) confirme les deux dépôts. Résultats locaux de 70 tests Flutter et 53 tests Laravel (484 assertions) sur SQLite et PostgreSQL. La migration locale conserve les trois lieux de démonstration.
+
+Prochaine étape sur accord du porteur, M06-B pour le suivi personnel, la décision et les notifications destinées à l’auteur. M06-C clôturera la recette intégrée.

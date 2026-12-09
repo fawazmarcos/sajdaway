@@ -163,3 +163,37 @@ La fiche conserve les identifiants confirmés en interne. Le lien unique avec la
 Appliquer la migration 220000 pendant une pause des écritures. Elle indexe les anciennes fiches et retire l’unicité du triplet nom, ville et pays. Passer par le modèle Mosque pour maintenir les clés. Une modification SQL directe des noms ou adresses contournerait ce calcul. Sur PostgreSQL, les publications sont sérialisées par un verrou de table pendant la vérification et l’écriture. Les lectures publiques restent possibles. Cette stratégie simple vise le volume du pilote. Sur SQLite, la mise à jour conditionnelle de la contribution acquiert le verrou d’écriture.
 
 Avant retour arrière, rechercher les groupes de même nom, ville et pays, archives comprises. La migration refuse de restaurer l’unicité si un tel groupe existe. Conserver une sauvegarde et arbitrer les cas manuellement. Le retour arrière supprime les nouvelles colonnes, y compris les références de comparaison.
+
+## M06-A · Signalement d’une fiche ou d’une photo
+
+La fiche propose six motifs dans un panneau de sélection. Le drapeau sur une image chargée et le bouton de la vue agrandie ciblent cette image. Une illustration de remplacement ne peut pas être signalée comme photo publiée. Fermer le panneau ou changer de motif conserve les précisions. Le formulaire affiche la photo concernée et sa position dans la galerie. Seul son identifiant persistant est transmis.
+
+### Contrat API
+
+Une session Sanctum est nécessaire pour `POST /api/v1/mosques/{mosque}/reports`. Le corps JSON contient un motif obligatoire, des précisions facultatives de 2 000 caractères maximum et, pour une image, un entier positif `photo_id`. Omettre ce champ ou transmettre null pour la fiche.
+
+| Code | Fiche | Photo |
+| --- | --- | --- |
+| closed | Lieu fermé | Sans objet |
+| wrong_location | Position incorrecte | Sans objet |
+| duplicate | Doublon | Photo en double |
+| incorrect_information | Information incorrecte | Mauvais lieu |
+| inappropriate_content | Contenu inapproprié | Contenu inapproprié |
+| other | Autre motif | Autre motif |
+
+Exemple de signalement sur une image de la galerie.
+
+```json
+{"reason":"incorrect_information","photo_id":58,"details":"La photo montre un autre lieu."}
+```
+
+Le serveur renvoie 202 avec `data` contenant id, mosque_id, photo_id, reason, status et created_at. Le statut initial est pending. L’identité vient de la session. La modération reçoit une alerte après validation de la transaction. La file `GET /api/v1/moderation/reports` indique la cible sans exposer le chemin de stockage ni l’identifiant de l’auteur. Le signalement seul ne retire aucun contenu.
+
+- 401 indique une session absente ou expirée. Après reconnexion au même compte, l’utilisateur confirme lui-même le renvoi.
+- 404 indique une fiche indisponible ou une photo absente, non publiée ou étrangère à la fiche. Aucun transfert automatique du signalement vers la fiche.
+- 409 indique une demande en attente du même compte pour cette cible et ce motif. Un changement de texte ne crée pas un nouveau dossier. Une décision libère la possibilité de signaler à nouveau.
+- 422 indique un motif, une photo ou des précisions invalides. Le code 429 limite les tentatives à dix par minute et par compte, y compris les répétitions.
+
+### Migration
+
+SQLite et PostgreSQL utilisent deux index uniques partiels pour les dossiers en attente. Traiter les éventuels doublons historiques avant la migration 230000. Le retour arrière est bloqué si une photo a déjà été ciblée, afin de ne pas convertir silencieusement son signalement en signalement de fiche.

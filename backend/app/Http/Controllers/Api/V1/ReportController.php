@@ -7,38 +7,30 @@ use App\Http\Requests\ReviewReportRequest;
 use App\Http\Requests\StoreReportRequest;
 use App\Models\Mosque;
 use App\Models\MosqueReport;
-use App\Models\User;
-use App\Notifications\NewModerationItem;
+use App\Models\SubmitReport;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Facades\Notification;
 
 class ReportController extends Controller
 {
-    public function store(StoreReportRequest $request, Mosque $mosque): JsonResponse
+    public function store(StoreReportRequest $request, Mosque $mosque, SubmitReport $submit): JsonResponse
     {
-        abort_unless($mosque->publication_status === 'published', 404);
+        $report = $submit->handle(
+            $request->user(), $mosque, $request->validated('reason'),
+            $request->validated('details'), $request->validated('photo_id'),
+        );
 
-        $report = MosqueReport::create([
-            ...$request->validated(),
-            'user_id' => $request->user()->id,
-            'mosque_id' => $mosque->id,
-            'status' => 'pending',
-        ]);
-
-        $moderators = User::query()->whereIn('role', ['moderator', 'admin'])->get();
-        Notification::send($moderators, new NewModerationItem('Nouveau signalement sur '.$mosque->name));
-
-        return response()->json(['data' => $report], 202);
+        return response()->json(['data' => $report->only(['id', 'mosque_id', 'photo_id', 'reason', 'status', 'created_at'])], 202)
+            ->header('Cache-Control', 'private, no-store');
     }
 
     public function pending(): JsonResponse
     {
         return response()->json(MosqueReport::query()
-            ->select(['id', 'mosque_id', 'reason', 'details'])
+            ->select(['id', 'mosque_id', 'photo_id', 'reason', 'details'])
             ->with('mosque:id,name')
             ->where('status', 'pending')
             ->orderBy('id')
-            ->simplePaginate(25));
+            ->simplePaginate(25))->header('Cache-Control', 'private, no-store');
     }
 
     public function review(ReviewReportRequest $request, MosqueReport $report): JsonResponse

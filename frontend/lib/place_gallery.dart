@@ -24,8 +24,22 @@ class _PlaceGalleryState extends State<_PlaceGallery> {
     super.dispose();
   }
 
-  void _zoom(Uint8List bytes, int index) {
-    showDialog<void>(
+  void _report(BuildContext route, Uint8List bytes, int index) {
+    _openForm(
+      route,
+      mosque: widget.mosque,
+      api: widget.api,
+      photo: (
+        id: widget.photos[index],
+        number: index + 1,
+        total: widget.photos.length,
+        bytes: bytes,
+      ),
+    );
+  }
+
+  Future<void> _zoom(Uint8List bytes, int index) async {
+    final report = await showDialog<bool>(
       context: context,
       useSafeArea: false,
       builder: (ctx) => Dialog.fullscreen(
@@ -43,6 +57,23 @@ class _PlaceGalleryState extends State<_PlaceGallery> {
             ),
             SafeArea(
               child: Align(
+                alignment: Alignment.bottomCenter,
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: TextButton.icon(
+                    style: TextButton.styleFrom(
+                      foregroundColor: Colors.white,
+                      backgroundColor: const Color(0xd016342e),
+                    ),
+                    icon: const Icon(Icons.flag_outlined),
+                    label: const Text('Signaler cette photo'),
+                    onPressed: () => Navigator.pop(ctx, true),
+                  ),
+                ),
+              ),
+            ),
+            SafeArea(
+              child: Align(
                 alignment: Alignment.topRight,
                 child: CloseButton(
                   color: Colors.white,
@@ -54,6 +85,7 @@ class _PlaceGalleryState extends State<_PlaceGallery> {
         ),
       ),
     );
+    if (mounted && report == true) _report(context, bytes, index);
   }
 
   Widget _retry(int id) => Center(
@@ -90,13 +122,32 @@ class _PlaceGalleryState extends State<_PlaceGallery> {
           errorBuilder: (_, _, _) => _retry(id),
           frameBuilder: (context, child, frame, _) => frame == null
               ? const Center(child: CircularProgressIndicator())
-              : Semantics(
-                  button: true,
-                  label: 'Agrandir la photo ${index + 1}',
-                  child: GestureDetector(
-                    onTap: () => _zoom(bytes, index),
-                    child: child,
-                  ),
+              : Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    Semantics(
+                      button: true,
+                      label: 'Agrandir la photo ${index + 1}',
+                      child: GestureDetector(
+                        onTap: () => _zoom(bytes, index),
+                        child: child,
+                      ),
+                    ),
+                    Positioned(
+                      bottom: 36,
+                      left: 16,
+                      child: IconButton.filled(
+                        style: IconButton.styleFrom(
+                          backgroundColor: const Color(0xd016342e),
+                          foregroundColor: Colors.white,
+                          minimumSize: const Size.square(48),
+                        ),
+                        tooltip: 'Signaler cette photo',
+                        icon: const Icon(Icons.flag_outlined),
+                        onPressed: () => _report(context, bytes, index),
+                      ),
+                    ),
+                  ],
                 ),
         );
       },
@@ -131,7 +182,7 @@ class _PlaceGalleryState extends State<_PlaceGallery> {
           Positioned(
             bottom: 36,
             right: 16,
-            left: 16,
+            left: count == 0 ? 16 : 72,
             child: Align(
               alignment: Alignment.centerRight,
               child: Material(
