@@ -1,16 +1,18 @@
 part of 'main.dart';
 
-enum _Task { gps, photo, send }
+enum _Task { photo, send }
 
 class ContributionPage extends StatefulWidget {
-  const ContributionPage({super.key});
+  const ContributionPage({super.key, this.client, this.locate = _currentFix});
+  final http.Client? client;
+  final Future<LocationFix> Function() locate;
   @override
   State<ContributionPage> createState() => _ContributionPageState();
 }
 
 class _ContributionPageState extends State<ContributionPage> {
   final _name = TextEditingController(), _address = TextEditingController();
-  final _client = http.Client();
+  late final _client = widget.client ?? http.Client();
   final _owner = mobileSession.userId;
   Signature _signature = Signature.anonymous;
   String? _credit;
@@ -40,11 +42,10 @@ class _ContributionPageState extends State<ContributionPage> {
     }
   }
 
-  final _map = MapController();
+  final _entranceKey = GlobalKey();
   final _form = GlobalKey<FormState>();
   final _photos = <XFile>[];
-  LatLng? _point;
-  int? _accuracy;
+  LatLng? _confirmed;
   _Task? _task;
   String? _error;
   Future<bool> Function()? _settings;
@@ -53,8 +54,7 @@ class _ContributionPageState extends State<ContributionPage> {
   void dispose() {
     _name.dispose();
     _address.dispose();
-    _client.close();
-    _map.dispose();
+    if (widget.client == null) _client.close();
     super.dispose();
   }
 
@@ -71,42 +71,26 @@ class _ContributionPageState extends State<ContributionPage> {
       await work();
     } on SessionExpired {
       if (mounted) _error = await _recover(context, token, _owner);
-    } on LocationIssue catch (e) {
-      _settings = e.settings;
-      _error = '${e.message} Touchez la carte pour placer le repère.';
     } on FormFailure catch (e) {
       _error = e.message;
     } on TimeoutException {
-      _error = task == _Task.gps
-          ? 'Aucun signal GPS. Réessayez dehors ou touchez la carte.'
-          : 'Envoi non confirmé. Vérifiez votre connexion avant de réessayer.';
+      _error =
+          'Envoi non confirmé. Vérifiez votre connexion avant de réessayer.';
     } on PlatformException catch (e) {
       if (e.code.contains('denied') || e.code.contains('restricted')) {
         _settings = Geolocator.openAppSettings;
         _error = 'Accès refusé. Vérifiez les autorisations de SajdaWay.';
       } else {
-        _error = task == _Task.gps
-            ? 'Position indisponible. Placez le repère sur la carte.'
-            : 'Source indisponible. Essayez une autre photo.';
+        _error = 'Source indisponible. Essayez une autre photo.';
       }
     } on Exception {
       _error = switch (task) {
-        _Task.gps =>
-          'Position indisponible. Touchez la carte pour placer le repère.',
         _Task.photo => 'Impossible de lire la photo. Essayez une autre image.',
         _Task.send => 'Envoi non confirmé. Vérifiez votre connexion.',
       };
     } finally {
       if (mounted) setState(() => _task = null);
     }
-  }
-
-  Future<void> _locate() async {
-    final fix = await _currentFix();
-    if (!mounted) return;
-    _point = fix.point;
-    _accuracy = fix.accuracy;
-    _map.move(_point!, 17);
   }
 
   Future<void> _choose() async {
@@ -123,10 +107,14 @@ class _ContributionPageState extends State<ContributionPage> {
     if (!_form.currentState!.validate()) {
       throw const FormFailure('Vérifiez les informations de la mosquée.');
     }
-    final point = _point;
+    final point = _confirmed;
     if (point == null) {
+      await Scrollable.ensureVisible(
+        _entranceKey.currentContext!,
+        duration: const Duration(milliseconds: 250),
+      );
       throw const FormFailure(
-        'Choisissez l’emplacement de la mosquée sur la carte.',
+        'Choisissez l’emplacement puis confirmez l’entrée.',
       );
     }
     final token = mobileSession.token;
@@ -181,18 +169,17 @@ class _ContributionPageState extends State<ContributionPage> {
         ),
       ),
       const _Section('Où se trouve l’entrée ?'),
-      _locationMap(),
-      const SizedBox(height: 9),
-      Semantics(
-        liveRegion: true,
-        child: Text(
-          _point == null
-              ? 'Sur place ? Utilisez le GPS ou touchez la carte pour indiquer l’entrée.'
-              : _accuracy == null
-              ? 'Repère placé à la main. Touchez la carte pour le déplacer.'
-              : 'Précision GPS ± $_accuracy m. Ajustez le repère si nécessaire.',
-          style: const TextStyle(color: Color(0xff456158), height: 1.4),
-        ),
+      _EntrancePicker(
+        key: _entranceKey,
+        api: MosqueApi(client: _client),
+        locate: widget.locate,
+        enabled: !_busy,
+        confirmed: _confirmed,
+        onChange: (point) => setState(() {
+          _confirmed = point;
+          _error = null;
+          _settings = null;
+        }),
       ),
       const _Section('Le lieu de prière'),
       Form(
@@ -265,97 +252,5 @@ class _ContributionPageState extends State<ContributionPage> {
         style: const TextStyle(color: pine, height: 1.4),
       ),
     ],
-  );
-
-  Widget _locationMap() => ClipRRect(
-    borderRadius: BorderRadius.circular(22),
-    child: SizedBox(
-      height: 220,
-      child: Stack(
-        children: [
-          Positioned.fill(
-            child: FlutterMap(
-              mapController: _map,
-              options: MapOptions(
-                initialCenter: const LatLng(6.3703, 2.3912),
-                initialZoom: 14,
-                onTap: (_, point) {
-                  if (_busy) return;
-                  setState(() {
-                    _point = point;
-                    _accuracy = null;
-                    _error = null;
-                    _settings = null;
-                  });
-                },
-              ),
-              children: [
-                TileLayer(
-                  urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                  userAgentPackageName: 'com.sajdaway.app',
-                ),
-                if (_point case final point?)
-                  MarkerLayer(
-                    markers: [
-                      Marker(
-                        point: point,
-                        width: 44,
-                        height: 44,
-                        alignment: Alignment.topCenter,
-                        child: const Icon(
-                          Icons.location_on,
-                          size: 44,
-                          color: pine,
-                          shadows: [Shadow(color: Colors.white, blurRadius: 5)],
-                        ),
-                      ),
-                    ],
-                  ),
-              ],
-            ),
-          ),
-          Positioned(
-            left: 10,
-            top: 10,
-            child: FilledButton.icon(
-              style: FilledButton.styleFrom(
-                minimumSize: const Size(44, 44),
-                backgroundColor: Colors.white,
-                foregroundColor: pine,
-                disabledBackgroundColor: Colors.white,
-                disabledForegroundColor: pine,
-                elevation: 2,
-              ),
-              onPressed: _busy ? null : () => _run(_Task.gps, _locate),
-              icon: _task == _Task.gps
-                  ? const SizedBox.square(
-                      dimension: 17,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.my_location, size: 18),
-              label: Text(_task == _Task.gps ? 'Localisation…' : 'Ma position'),
-            ),
-          ),
-          Positioned(
-            right: 6,
-            bottom: 6,
-            child: Material(
-              color: Colors.white,
-              child: InkWell(
-                onTap: () =>
-                    launchUrl(Uri.https('www.openstreetmap.org', '/copyright')),
-                child: const Padding(
-                  padding: EdgeInsets.all(5),
-                  child: Text(
-                    '© OpenStreetMap',
-                    style: TextStyle(fontSize: 11),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    ),
   );
 }

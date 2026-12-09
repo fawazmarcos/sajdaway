@@ -46,6 +46,23 @@ class MosqueApiTest extends TestCase
             ->assertJsonPath('data.0.distance_km', 0.11)->assertJsonPath('data.1.distance_km', 0.89);
     }
 
+    public function test_entrance_review_filters_before_rounding_without_exposing_private_candidates(): void
+    {
+        $origin = ['latitude' => 6.37, 'longitude' => 2.42];
+        foreach (['pending', 'archived'] as $status) {
+            Mosque::factory()->create($origin + ['publication_status' => $status]);
+        }
+        // About 101 m. Rounding to 0.10 km before filtering would include it.
+        Mosque::factory()->create(['latitude' => 6.37091, 'longitude' => 2.42]);
+        $params = $origin + ['radius_km' => 0.1, 'per_page' => 5];
+        $this->postJson('/api/v1/mosques/nearby', $params)->assertOk()->assertJsonCount(0, 'data');
+        $near = Mosque::factory()->create(['latitude' => 6.37089, 'longitude' => 2.42]);
+        $exact = Mosque::factory()->create($origin);
+        $this->postJson('/api/v1/mosques/nearby', $params)->assertOk()
+            ->assertJsonCount(2, 'data')->assertJsonPath('data.0.id', $exact->id)
+            ->assertJsonPath('data.1.id', $near->id);
+    }
+
     public function test_nearby_requires_a_valid_position_and_radius(): void
     {
         foreach ([[], ['latitude' => 0], ['longitude' => 0], ['latitude' => 91, 'longitude' => 0], ['latitude' => 0, 'longitude' => 181], ['latitude' => 0, 'longitude' => 0, 'radius_km' => 51]] as $input) {

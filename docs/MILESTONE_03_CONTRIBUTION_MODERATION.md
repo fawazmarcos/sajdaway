@@ -80,3 +80,25 @@ La capture GPS réelle et le déplacement interactif du marqueur feront partie d
 - workflow de migrations vérifié ;
 - aucun secret ajouté au dépôt.
 
+
+## M05-A · Confirmer l’entrée avant le dépôt
+
+L’utilisateur touche la carte au niveau de la porte accessible ou demande sa position sur place. Le centre initial de la carte ne vaut jamais sélection. Après une mesure GPS, le formulaire affiche la précision fournie par le téléphone. Dès que le contributeur ajuste le repère à la main, cette précision disparaît. Une ancienne mesure qui arrive plus tard ne remplace pas le point choisi.
+
+Un refus ou un service désactivé laisse la carte utilisable. Le retour des réglages relance la localisation une fois si l’utilisateur a demandé cette action. Un nouvel appui manuel annule cette reprise. Le délai global de localisation est de 30 secondes.
+
+### Contrôle de proximité
+
+« Confirmer l’entrée » interroge la route publique existante `POST /api/v1/mosques/nearby`. Le corps JSON contient uniquement le point choisi, le rayon en kilomètres et la taille de la page.
+
+```json
+{"latitude":6.3608,"longitude":2.4541,"radius_km":0.1,"per_page":5}
+```
+
+Le mobile affiche jusqu’à cinq fiches publiées dans un rayon de 100 mètres, les plus proches en premier. Le contrôle s’effectue sans filtre de nom ni de ville pour éviter de manquer une fiche mal orthographiée ou rattachée à un quartier voisin. Le contributeur peut consulter une fiche, revenir au brouillon ou confirmer que le lieu est distinct. La proximité seule ne justifie ni fusion ni rejet. L’absence de résultat ne garantit pas l’absence de doublon, notamment parmi les propositions privées ou simultanées.
+
+Le contrôle porte sur le repère courant. En cas de panne, le brouillon est conservé et la confirmation doit être relancée. Changer de repère oblige à vérifier le nouveau point. La confirmation ne crée aucune contribution. Seul le bouton de soumission déclenche le dépôt authentifié en modération. La vérification de proximité accompagne le parcours mobile et ne constitue pas une contrainte d’unicité serveur.
+
+### Limite du pilote
+
+La ville de dépôt reste Cotonou. En l’absence de périmètre administratif validé, un avertissement apparaît au-delà de 20 km du centre initial de la carte (6,3703° N, 2,3912° E), avant l’envoi du point à la recherche de proximité. Ce seuil provisoire sert à repérer une erreur grossière, par exemple une localisation de simulateur à l’étranger. Le contributeur peut corriger le repère ou poursuivre explicitement. La modération doit vérifier la commune et l’entrée réelle.

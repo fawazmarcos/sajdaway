@@ -176,3 +176,11 @@ La fiche fictive d’Akpakpa a servi de référence sur l’API locale. Elle ind
 ### Validation à Cotonou
 
 Choisir une fiche publiée dont un responsable local a confirmé l’entrée. Depuis un iPhone puis un Android, comparer le point proposé à la porte accessible, vérifier l’arrivée à pied et revenir à la fiche. Tester aussi Google Maps sur iPhone et le passage par le navigateur sans application dédiée. Consigner le modèle, le système, l’application, la date et l’écart observé sans enregistrer le point de départ personnel. En cas d’écart, signaler la position incorrecte et reprendre l’essai après correction.
+
+## T06 · Position de l’entrée et doublons M05-A · 9 décembre 2026
+
+Sur l’iPhone 17 Pro Max simulé, une mesure injectée à Akpakpa avec une précision de 7 m a permis de vérifier [le placement](recette/m05/m5-pin.png), [la suggestion issue de l’API locale](recette/m05/m5-review.png) puis [la confirmation](recette/m05/m5-ok.png). La recherche a utilisé la fiche fictive publiée. Aucun dépôt dans la base du pilote.
+
+Les tests Flutter couvrent le refus du GPS, la reprise après les réglages, le placement manuel prioritaire, le double appui, la reprise réseau, la réponse obsolète, la confirmation après modification, les délais GPS et réseau, la correction hors zone et cinq suggestions sur un écran de 320 × 568. Le parcours de dépôt utilise une réponse 202 simulée. Le test Laravel de proximité contrôle le seuil avant arrondi et exclut les lieux en attente ou archivés.
+
+Sur un iPhone et un Android physiques à Cotonou, relever la précision devant une entrée vérifiée et corriger le point. Refuser la localisation puis revenir des réglages. Vérifier la proposition sur une rue comportant deux lieux distincts, puis couper le réseau avant la confirmation. Contrôler que le brouillon est conservé et que seule l’entrée confirmée est déposée. Évaluer les seuils de 100 m et 20 km avec le responsable du pilote.

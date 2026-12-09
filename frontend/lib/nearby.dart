@@ -33,7 +33,15 @@ Future<LocationFix> _currentFix() async {
       timeLimit: Duration(seconds: 20),
     ),
   );
-  return (point: LatLng(p.latitude, p.longitude), accuracy: p.accuracy.round());
+  if (!p.latitude.isFinite ||
+      !p.longitude.isFinite ||
+      p.latitude.abs() > 90 ||
+      p.longitude.abs() > 180 ||
+      !p.accuracy.isFinite ||
+      p.accuracy < 0) {
+    throw const LocationIssue('Mesure GPS invalide.');
+  }
+  return (point: LatLng(p.latitude, p.longitude), accuracy: p.accuracy.ceil());
 }
 
 class _NearbyControl extends StatefulWidget {

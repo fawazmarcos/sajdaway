@@ -118,3 +118,9 @@ M04 reste actif. Sur accord du porteur, poursuivre avec M04-B pour contrôler la
 La [recette d’itinéraire](TEST_PLAN.md#t05--itinéraire-m04-b--9-décembre-2026) couvre le choix de navigation, le secours par copie, le contrôle de destination et le retour à la fiche. Les 52 tests Flutter et 38 tests Laravel (271 assertions) passent en local. Le simulateur iOS a ouvert Plans. L’émulateur Android a confirmé la destination dans Google Maps.
 
 La clôture terrain de M04 attend les essais physiques et l’acceptation du porteur. Prochaine étape proposée après accord, M05-01 pour confirmer l’entrée au dépôt d’une mosquée, vérifier la précision, gérer la reprise des permissions et prévenir les doublons proches.
+
+## SC-05 · M05-A · 9 décembre 2026
+
+Le feu vert du porteur ouvre le module de contribution. Les essais physiques T05 restent inscrits au plan de recette. M05-01 permet de corriger et confirmer l’entrée, de reprendre la localisation après les réglages et de consulter les fiches proches avant dépôt. Les [choix de proximité](MILESTONE_03_CONTRIBUTION_MODERATION.md#m05-a--confirmer-lentrée-avant-le-dépôt) sont provisoires. La [recette T06](TEST_PLAN.md#t06--position-de-lentrée-et-doublons-m05-a--9-décembre-2026) distingue mesure simulée et contrôles terrain. Les 59 tests Flutter et les 39 tests Laravel (277 assertions) passent en local.
+
+M05 reste actif. Prochaine étape sur accord du porteur, M05-B pour terminer le parcours photo, les permissions, la reprise après interruption et la vérification de la réception privée côté Laravel.
