@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
 import 'main.dart';
+import 'reports_page.dart';
 
 class ModeratorLoginPage extends StatefulWidget {
   const ModeratorLoginPage({super.key});
@@ -134,7 +135,23 @@ class _ModerationPageState extends State<ModerationPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Modération')),
+      appBar: AppBar(
+        title: const Text('Modération'),
+        actions: [
+          IconButton(
+            tooltip: 'Signalements',
+            icon: const Icon(Icons.flag_outlined),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => ReportsPage(
+                  baseUrl: MosqueApi.baseUrl,
+                  token: widget.token,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
       body: FutureBuilder<List<ModerationContribution>>(
         future: _pending,
         builder: (context, snapshot) {

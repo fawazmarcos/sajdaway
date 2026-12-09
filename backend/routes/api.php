@@ -18,10 +18,12 @@ Route::prefix('v1')->group(function (): void {
         Route::post('/auth/logout', [AuthController::class, 'logout']);
         Route::post('/contributions', [ContributionController::class, 'store']);
         Route::get('/contributions/mine', [ContributionController::class, 'mine']);
-        Route::post('/mosques/{mosque}/reports', [ReportController::class, 'store']);
+        Route::post('/mosques/{mosque}/reports', [ReportController::class, 'store'])->middleware('throttle:10,1');
 
         Route::middleware('can:moderate')->prefix('moderation')->group(function (): void {
             Route::get('/contributions', [ContributionController::class, 'pending']);
+            Route::get('/reports', [ReportController::class, 'pending']);
+            Route::patch('/reports/{report}', [ReportController::class, 'review']);
             Route::patch('/contributions/{contribution}', [ContributionController::class, 'review']);
         });
     });

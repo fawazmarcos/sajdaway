@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Mosque;
 use App\Models\MosqueContribution;
+use App\Models\MosqueReport;
 use App\Models\User;
 use App\Notifications\ContributionStatusChanged;
 use App\Notifications\NewModerationItem;
@@ -141,6 +142,23 @@ class ContributionWorkflowTest extends TestCase
             'status' => 'pending',
         ]);
         Notification::assertSentTo($moderator, NewModerationItem::class);
+        $report = MosqueReport::query()->sole();
+        $queue = '/api/v1/moderation/reports';
+        $decision = ['status' => 'resolved', 'moderator_note' => 'Position contrôlée.'];
+
+        $this->getJson($queue)->assertForbidden();
+        $this->patchJson($queue.'/'.$report->id, $decision)->assertForbidden();
+
+        Sanctum::actingAs($moderator);
+        $this->getJson($queue)->assertOk()->assertJsonPath('data.0.mosque.name', $mosque->name);
+        $this->patchJson($queue.'/'.$report->id, ['status' => 'resolved'])->assertUnprocessable();
+        $this->patchJson($queue.'/'.$report->id, $decision)->assertOk();
+        $this->patchJson($queue.'/'.$report->id, $decision)->assertConflict();
+        $this->getJson($queue)->assertOk()->assertJsonCount(0, 'data');
+        $this->assertDatabaseHas('mosque_reports', $decision + [
+            'id' => $report->id,
+            'reviewed_by' => $moderator->id,
+        ]);
     }
 
     public function test_contribution_photo_is_stored_as_pending(): void

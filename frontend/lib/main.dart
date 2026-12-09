@@ -9,6 +9,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'moderation_page.dart';
+import 'reports_page.dart';
 
 void main() => runApp(const SajdaWayApp());
 
@@ -205,6 +206,15 @@ class MosqueDetailsPage extends StatelessWidget {
           ],
           const SizedBox(height: 16),
           Text('Dernière vérification : ${mosque.lastVerifiedLabel}'),
+          TextButton.icon(
+            icon: const Icon(Icons.flag_outlined),
+            label: const Text('Signaler cette fiche'),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => AuthPage(reportMosqueId: mosque.id),
+              ),
+            ),
+          ),
           const SizedBox(height: 16),
           FilledButton.icon(
             icon: const Icon(Icons.directions_outlined),
@@ -349,7 +359,9 @@ class MosqueApi {
 }
 
 class AuthPage extends StatefulWidget {
-  const AuthPage({super.key});
+  const AuthPage({this.reportMosqueId, super.key});
+
+  final int? reportMosqueId;
 
   @override
   State<AuthPage> createState() => _AuthPageState();
@@ -380,7 +392,15 @@ class _AuthPageState extends State<AuthPage> {
       );
       if (!mounted) return;
       await Navigator.of(context).push(
-        MaterialPageRoute<void>(builder: (_) => ContributionPage(token: token)),
+        MaterialPageRoute<void>(
+          builder: (_) => widget.reportMosqueId == null
+              ? ContributionPage(token: token)
+              : ReportsPage(
+                  baseUrl: MosqueApi.baseUrl,
+                  token: token,
+                  mosqueId: widget.reportMosqueId,
+                ),
+        ),
       );
     } catch (_) {
       if (mounted) {
