@@ -6,7 +6,7 @@ void main() {
   testWidgets('affiche la promesse produit', (WidgetTester tester) async {
     await tester.pumpWidget(const SajdaWayApp());
 
-    expect(find.text('Trouvez un lieu de prière'), findsOneWidget);
-    expect(find.textContaining('SajdaWay vous aidera bientôt'), findsOneWidget);
+    expect(find.text('SajdaWay - Cotonou'), findsOneWidget);
+    expect(find.text('Rechercher une mosquée'), findsOneWidget);
   });
 }

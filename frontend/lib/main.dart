@@ -1,4 +1,9 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:http/http.dart' as http;
+import 'package:latlong2/latlong.dart';
 
 void main() => runApp(const SajdaWayApp());
 
@@ -13,44 +18,261 @@ class SajdaWayApp extends StatelessWidget {
         colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF176B5B)),
         useMaterial3: true,
       ),
-      home: const WelcomePage(),
+      home: const MosqueSearchPage(),
     );
   }
 }
 
-class WelcomePage extends StatelessWidget {
-  const WelcomePage({super.key});
+class MosqueSearchPage extends StatefulWidget {
+  const MosqueSearchPage({super.key});
+
+  @override
+  State<MosqueSearchPage> createState() => _MosqueSearchPageState();
+}
+
+class _MosqueSearchPageState extends State<MosqueSearchPage> {
+  final _searchController = TextEditingController();
+  late Future<List<Mosque>> _mosquesFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _mosquesFuture = MosqueApi().list(city: 'Cotonou');
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  void _submitSearch(String value) {
+    setState(() {
+      _mosquesFuture = MosqueApi().list(city: 'Cotonou', search: value.trim());
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('SajdaWay')),
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                Icons.mosque,
-                size: 72,
-                color: Theme.of(context).colorScheme.primary,
+      appBar: AppBar(title: const Text('SajdaWay - Cotonou')),
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: TextField(
+              controller: _searchController,
+              onSubmitted: _submitSearch,
+              decoration: const InputDecoration(
+                labelText: 'Rechercher une mosquée',
+                prefixIcon: Icon(Icons.search),
+                border: OutlineInputBorder(),
               ),
-              const SizedBox(height: 20),
-              Text(
-                'Trouvez un lieu de prière',
-                style: Theme.of(context).textTheme.headlineSmall,
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 12),
-              const Text(
-                'SajdaWay vous aidera bientôt à trouver et à recenser les mosquées autour de vous.',
-                textAlign: TextAlign.center,
-              ),
-            ],
+            ),
+          ),
+          Expanded(
+            child: FutureBuilder<List<Mosque>>(
+              future: _mosquesFuture,
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+                if (snapshot.hasError) {
+                  return _ErrorState(
+                    onRetry: () => _submitSearch(_searchController.text),
+                  );
+                }
+
+                final mosques = snapshot.data ?? const <Mosque>[];
+                if (mosques.isEmpty) {
+                  return const Center(child: Text('Aucune mosquée trouvée.'));
+                }
+
+                return ListView.separated(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                  itemCount: mosques.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 8),
+                  itemBuilder: (context, index) =>
+                      MosqueTile(mosque: mosques[index]),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class MosqueTile extends StatelessWidget {
+  const MosqueTile({required this.mosque, super.key});
+
+  final Mosque mosque;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      child: ListTile(
+        leading: CircleAvatar(
+          backgroundColor: Theme.of(context).colorScheme.primaryContainer,
+          child: const Icon(Icons.mosque),
+        ),
+        title: Text(mosque.name),
+        subtitle: Text(mosque.address ?? 'Adresse non renseignée'),
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => MosqueDetailsPage(mosque: mosque),
           ),
         ),
       ),
     );
+  }
+}
+
+class MosqueDetailsPage extends StatelessWidget {
+  const MosqueDetailsPage({required this.mosque, super.key});
+
+  final Mosque mosque;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text(mosque.name)),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          SizedBox(
+            height: 240,
+            child: FlutterMap(
+              options: MapOptions(
+                initialCenter: mosque.position,
+                initialZoom: 14,
+              ),
+              children: [
+                TileLayer(
+                  urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                  userAgentPackageName: 'com.sajdaway.app',
+                ),
+                MarkerLayer(
+                  markers: [
+                    Marker(
+                      point: mosque.position,
+                      width: 48,
+                      height: 48,
+                      child: const Icon(
+                        Icons.location_on,
+                        size: 42,
+                        color: Colors.red,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          Text(mosque.name, style: Theme.of(context).textTheme.headlineSmall),
+          const SizedBox(height: 8),
+          Text(mosque.address ?? 'Adresse non renseignée'),
+          if (mosque.description != null) ...[
+            const SizedBox(height: 16),
+            Text(mosque.description!),
+          ],
+          const SizedBox(height: 16),
+          Text('Dernière vérification : ${mosque.lastVerifiedLabel}'),
+        ],
+      ),
+    );
+  }
+}
+
+class _ErrorState extends StatelessWidget {
+  const _ErrorState({required this.onRetry});
+
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Text('Impossible de charger les mosquées.'),
+          const SizedBox(height: 8),
+          FilledButton(onPressed: onRetry, child: const Text('Réessayer')),
+        ],
+      ),
+    );
+  }
+}
+
+class MosqueApi {
+  MosqueApi({http.Client? client}) : _client = client ?? http.Client();
+
+  final http.Client _client;
+  static const baseUrl = String.fromEnvironment(
+    'SAJDAWAY_API_URL',
+    defaultValue: 'http://10.0.2.2:8000/api/v1',
+  );
+
+  Future<List<Mosque>> list({String? city, String? search}) async {
+    final query = <String, String>{
+      if (city != null && city.isNotEmpty) 'city': city,
+      if (search != null && search.isNotEmpty) 'search': search,
+    };
+    final uri = Uri.parse('$baseUrl/mosques').replace(queryParameters: query);
+    final response = await _client.get(uri);
+    if (response.statusCode != 200) {
+      throw Exception('La recherche des mosquées a échoué.');
+    }
+
+    final json = jsonDecode(response.body) as Map<String, dynamic>;
+    final data = json['data'] as List<dynamic>;
+
+    return data
+        .map((item) => Mosque.fromJson(item as Map<String, dynamic>))
+        .toList(growable: false);
+  }
+}
+
+class Mosque {
+  const Mosque({
+    required this.id,
+    required this.name,
+    required this.address,
+    required this.description,
+    required this.position,
+    required this.lastVerifiedAt,
+  });
+
+  factory Mosque.fromJson(Map<String, dynamic> json) {
+    final coordinates = json['coordinates'] as Map<String, dynamic>;
+    return Mosque(
+      id: json['id'] as int,
+      name: json['name'] as String,
+      address: json['address'] as String?,
+      description: json['description'] as String?,
+      position: LatLng(
+        (coordinates['latitude'] as num).toDouble(),
+        (coordinates['longitude'] as num).toDouble(),
+      ),
+      lastVerifiedAt: DateTime.tryParse(
+        json['last_verified_at'] as String? ?? '',
+      ),
+    );
+  }
+
+  final int id;
+  final String name;
+  final String? address;
+  final String? description;
+  final LatLng position;
+  final DateTime? lastVerifiedAt;
+
+  String get lastVerifiedLabel {
+    if (lastVerifiedAt == null) return 'non disponible';
+    return '${lastVerifiedAt!.day.toString().padLeft(2, '0')}/'
+        '${lastVerifiedAt!.month.toString().padLeft(2, '0')}/'
+        '${lastVerifiedAt!.year}';
   }
 }
