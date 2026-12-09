@@ -1,0 +1,46 @@
+# Registre des sprints
+
+## SC-00 · Audit de consolidation · 9 décembre 2026
+
+**État actuel — revue produit attendue.** Le travail d’audit est réalisé. Aucun module fonctionnel n’est en développement. Le prochain démarrage proposé est M01, sur feu vert du porteur du projet.
+
+L’objectif était de déterminer ce qui existe réellement, de vérifier les contrôles disponibles et d’ordonner le travail restant. L’audit couvre les exigences, les documents historiques, les routes et traitements Laravel, les migrations, les parcours et tests Flutter, les notifications, le workflow CI, les données candidates et le statut Git. Il ne constitue ni un audit de sécurité exhaustif ni une validation sur le terrain.
+
+### Résultats observés
+
+| Contrôle | Environnement et résultat | Interprétation |
+|---|---|---|
+| Référence Git avant rédaction | HEAD et dépôt distant main à 96930bb | Les modifications Flutter locales ne figurent pas toutes dans cette référence. |
+| Composer et Pint | PHP 8.4.8, Composer 2.8.1, validation stricte et formatage réussis | Le workflow prévoit PHP 8.3. Aucune équivalence de CI revendiquée. |
+| Laravel sur poste configuré | SQLite en mémoire, courrier simulé, 11 tests réussis et 53 assertions | Les tests nominaux passent dans le contexte local. |
+| Laravel sur extraction Git | 10 sur 11 puis 11 sur 11 après préparation manuelle | D01 reste ouvert. |
+| Flutter local | Flutter 3.44.4, 15 fichiers déjà formatés, analyse sans anomalie, 12 tests réussis | Le client local couvre davantage de scénarios que la version distante. |
+| Publication et archivage | 200, 200 puis 500 sur une même proposition isolée | D03 reproduit. La fiche reste publique après archivage. |
+| Candidats de Cotonou | 16 lignes a_verifier dans le CSV, aucune verified | Ce décompte ne mesure pas la couverture réelle de la ville. |
+
+Aucune écriture métier dans la base du pilote, aucun envoi de courrier externe, aucune migration de production. Les essais de publication ont été réalisés en mémoire. Le contrôle terrain, les appareils réels, le transport SMTP, les tests de charge et la CI distante restent distincts de ces résultats.
+
+### Livrables de revue
+
+- [Feuille de route](PROJECT_ROADMAP.md) et [backlog priorisé](PRODUCT_BACKLOG.md)
+- [Définition de terminé](DEFINITION_OF_DONE.md) et présent registre
+- [Anomalies et risques](TECHNICAL_DEBT.md) et [plan de tests](TEST_PLAN.md)
+
+### Rétrospective
+
+Le précédent découpage a permis de rendre des écrans visibles sans prouver les transitions entre modules. Les tests de session ont été ajoutés après découverte d’une reconnexion inutile. Les tests de publication couvraient surtout le cas nominal. Désormais chaque revue exige un parcours transversal, un refus et une reprise après échec, avec les preuves de la version effectivement livrée.
+
+## SC-01 · M01 Fondations · Proposé, non démarré
+
+**Objectif de sprint.** Rendre le socle reproductible et protéger la publication contre les rejouements et les échecs partiels. Responsable technique chargé de l’exécution et de la preuve. Arbitrage et validation par le porteur du produit.
+
+| Étape groupée | Périmètre | Démonstration de fin d’étape | État |
+|---|---|---|---|
+| A · Installation et référence Git | M01-01, M01-02, M01-05 | Depuis un répertoire neuf, démarrer le client et l’API sans secret du poste. Fournir le commit distant et le résultat CI. | En attente du feu vert |
+| B · Intégrité des décisions | M01-03, M01-04 | Montrer la régression D03 corrigée, le refus du rejeu et la récupération après panne du stockage. | Après revue A et arbitrage sur le retrait |
+
+M01 restera actif jusqu’à validation de T01, T02 et de la définition de terminé. La prochaine étape après A est B, sans démarrage automatique. M02 à M10 restent en attente, y compris l’interface web.
+
+## Format des prochains bilans
+
+Inscrire l’objectif, les identifiants retenus, les preuves datées, le commit livré, les écarts et leur responsable, puis la décision de revue. Conserver les anciens bilans. Signaler explicitement le prochain résultat démontrable et attendre l’accord avant de le commencer.

@@ -2,6 +2,10 @@
 
 SajdaWay est une application mobile gratuite qui aide les utilisateurs à trouver une mosquée ou une salle de prière à proximité, dans leur ville ou lors d'un déplacement.
 
+## Pilotage du développement
+
+Consulter la [feuille de route actuelle](docs/PROJECT_ROADMAP.md) et le [registre des sprints](docs/SPRINT_TRACKING.md) pour connaître les résultats vérifiés, les blocages et la prochaine étape.
+
 ## Vision
 
 Construire progressivement un service communautaire fiable, simple et respectueux de la vie privée pour recenser les lieux de prière.

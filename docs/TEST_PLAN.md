@@ -1,0 +1,61 @@
+# Plan de recette et de non-régression
+
+Chaque essai est associé au [backlog](PRODUCT_BACKLOG.md). Utiliser des comptes fictifs distincts, des images de test autorisées et un transport de courrier isolé. Ne jamais exécuter les scénarios destructifs sur la base du pilote. Aucun secret, jeton ou historique GPS dans les preuves. Consigner date, commit, environnement, résultat attendu, observation et anomalie.
+
+## Contrôles exécutables
+
+Dans backend avec les dépendances installées et une clé de test éphémère, sur une copie isolée sans cache de configuration, lancer les commandes suivantes.
+
+```sh
+composer validate --strict --no-check-publish
+vendor/bin/pint --test
+APP_ENV=testing DB_CONNECTION=sqlite DB_DATABASE=:memory: DB_URL='' MAIL_MAILER=array QUEUE_CONNECTION=sync CACHE_STORE=array SESSION_DRIVER=array php artisan test
+```
+
+Dans frontend après installation des dépendances, exécuter la même séquence que le contrôle mobile local.
+
+```sh
+dart format --output=none --set-exit-if-changed .
+flutter analyze --no-pub
+flutter test --no-pub -r expanded
+```
+
+## Matrice de recette
+
+| ID | Préparation et action | Résultat attendu | État de preuve au 9 décembre |
+|---|---|---|---|
+| T01 | Extraire le commit dans un dossier vide, installer les dépendances, lancer les deux suites puis démarrer l’API et le mobile. Refaire sur la CI. | Même résultat sans fichier privé ni dossier préparé à la main. | Échec sur extraction Laravel. Mobile testé uniquement sur copie de travail. |
+| T02 | Créer un dépôt pending avec deux fichiers. Tester deux décisions concurrentes, un rejeu, un retrait et une panne du stockage. | Une seule décision valide, conflit explicite, aucune écriture partielle, avis unique après succès. | Défaut reproduit en séquence D03. Concurrence et panne à tester. |
+| T03 | Deux comptes A et B. Inscription, connexion A, relance, ajout puis signalement. Expirer le jeton pendant la saisie. Couper le réseau à la déconnexion et tester un accès de B aux données de A. | Reprise sans saisie inutile, brouillon conservé, consentement avant renvoi, accès privé protégé, révocation contrôlée. | Restauration et erreurs en tests Flutter. Recette complète à faire. |
+| T04 | Autoriser puis refuser la position. Chercher un quartier et une autre zone, inverser l’ordre de réponse, simuler lenteur et absence de résultat. | Distance et ordre exacts, liste et carte cohérentes, dernière recherche retenue, relance possible sans GPS. | Rayon testé côté API. Recherche temporisée et réponse tardive testées sur mobile. |
+| T05 | Ouvrir une fiche, la retirer côté serveur, rouvrir. Comparer photos validées, absentes et privées. Tester un itinéraire sans application compatible. | Seule la fiche publiée à jour apparaît. L’itinéraire conduit à l’entrée ou une aide s’affiche. | Protection API sur fiche non publiée testée. Parcours réel à compléter. |
+| T06 | Sur iOS et Android, refuser puis autoriser GPS et caméra. Corriger le point. Choisir puis retirer une photo. Tester 0, 1, 5 et 6 fichiers, une image de plus de 5 Mo, un faux JPEG et des coordonnées hors pilote. | Dépôt valide en 202 et privé, aucun envoi sans choix du point. Côté API, fichiers invalides rejetés en 422 et requête trop volumineuse gérée. | GPS et multipart simulés. Stockage Laravel simulé. Appareils physiques à vérifier. |
+| T07 | Tester les trois visibilités, deux lieux proches, un homonyme, une correction et son renvoi. Contrôler mine et la fiche publique depuis un autre compte. | Identité conforme, doublon signalé, historique limité au propriétaire, publication après décision seulement. | Dépôt et publication nominale couverts. Suite ouverte. |
+| T08 | Ouvrir puis annuler le panneau, changer le motif, envoyer les six valeurs, dépasser 2 000 caractères, tenter une fiche cachée et deux décisions. | Saisie conservée, 202 valide, 422 invalide, 404 cachée, 403 sans droit de revue, 409 au second traitement. | Sélecteur et cas de décision couverts en partie. Photo ciblée et limites à vérifier. |
+| T09 | Accéder directement aux pages et actions sans droit, avec session expirée, puis comme modérateur. Parcourir plusieurs pages sur téléphone et ordinateur. | Session web et CSRF vérifiés, accès refusés, décisions motivées, historique lisible. | En attente de M07. |
+| T10 | Exécuter la file sur un serveur de courrier de test, provoquer une erreur puis relancer le worker. | Destinataires et contenu exacts, un avis par événement, échec traçable, reprise observable. | Notifications simulées uniquement. |
+| T11 | Retirer un rôle, changer de territoire, tester une URL directe avec un autre compte. | Aucun privilège résiduel ni modification hors périmètre. | En attente de M09. |
+| T12 | Suivre le [protocole terrain](PILOT_COTONOU_RUNBOOK.md), vérifier le registre, les droits photo et la restauration d’une sauvegarde isolée. | Chaque lieu ouvert dispose d’une preuve et aucune démonstration n’est confondue avec un lieu réel. Décision de lancement consignée. | Aucun candidat marqué verified dans le CSV audité. |
+
+## Reproduire les deux blocages de M01
+
+**T01.** À la racine, créer un dossier temporaire neuf. Les commandes ci-dessous reproduisent la situation de départ sur le commit audité. Les éventuelles variables privées du poste doivent rester hors du processus. Pour tester le correctif futur, remplacer le commit de référence par le nouveau commit et suivre les instructions livrées.
+
+```sh
+audit_dir=$(mktemp -d)
+git archive 96930bb backend docs/data | tar -x -C "$audit_dir"
+cd "$audit_dir/backend"
+composer install --no-interaction --prefer-dist --no-progress
+export APP_ENV=testing DB_CONNECTION=sqlite DB_DATABASE=:memory: DB_URL='' MAIL_MAILER=array
+php artisan test
+export APP_KEY="base64:$(openssl rand -base64 32)"
+php artisan test
+mkdir -p storage/framework/views storage/framework/sessions storage/framework/cache/data
+php artisan test
+```
+
+Résultat observé sur les trois essais successifs de la copie isolée, 10 tests sur 11 puis 10 sur 11 puis 11 sur 11. Le premier échec concerne la clé, le deuxième le chemin du cache des vues. Le dernier essai explique le défaut et ne corrige pas le dépôt.
+
+**T02.** Dans un test Laravel avec SQLite en mémoire et notifications simulées, créer un contributeur, une proposition en attente et un modérateur. Envoyer sur la même URL PATCH /api/v1/moderation/contributions/{id} les trois statuts published, archived, published, avec une note à chaque fois. Relire le statut et compter les fiches publiques après chaque requête. Comparer au [constat D03](TECHNICAL_DEBT.md). Tester séparément le double clic avec deux opérateurs sur le moteur cible, car la séquence SQLite ne démontre pas la sûreté concurrente.
+
+Pour les parcours visuels, joindre une capture anonymisée du succès et d’un échec sur petit écran, vérifier le retour arrière, le clavier, le lecteur d’écran et le texte agrandi. Un simulateur ne valide pas la précision GPS terrain.
