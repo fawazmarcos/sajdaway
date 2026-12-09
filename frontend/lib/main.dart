@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:http/http.dart' as http;
+import 'package:image_picker/image_picker.dart';
 import 'package:latlong2/latlong.dart';
 
 void main() => runApp(const SajdaWayApp());
@@ -279,24 +280,27 @@ class MosqueApi {
     required String address,
     required double latitude,
     required double longitude,
+    String? photoPath,
   }) async {
-    final response = await _client.post(
-      Uri.parse('$baseUrl/contributions'),
-      headers: {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
-        'Authorization': 'Bearer $token',
-      },
-      body: jsonEncode({
-        'name': name,
-        'address': address.isEmpty ? null : address,
-        'city': 'Cotonou',
-        'country': 'Bénin',
-        'latitude': latitude,
-        'longitude': longitude,
-        'visibility': 'anonymous',
-      }),
-    );
+    final request =
+        http.MultipartRequest('POST', Uri.parse('$baseUrl/contributions'))
+          ..headers['Accept'] = 'application/json'
+          ..headers['Authorization'] = 'Bearer $token'
+          ..fields.addAll({
+            'name': name,
+            'address': address,
+            'city': 'Cotonou',
+            'country': 'Bénin',
+            'latitude': latitude.toString(),
+            'longitude': longitude.toString(),
+            'visibility': 'anonymous',
+          });
+    if (photoPath != null) {
+      request.files.add(
+        await http.MultipartFile.fromPath('photos[]', photoPath),
+      );
+    }
+    final response = await request.send();
     if (response.statusCode != 202) {
       throw Exception('La contribution n’a pas pu être envoyée.');
     }
@@ -408,6 +412,7 @@ class _ContributionPageState extends State<ContributionPage> {
   final _latitude = TextEditingController(text: '6.3703');
   final _longitude = TextEditingController(text: '2.3912');
   bool _loading = false;
+  String? _photoPath;
   LatLng _position = const LatLng(6.3703, 2.3912);
 
   Future<void> _useCurrentLocation() async {
@@ -449,6 +454,7 @@ class _ContributionPageState extends State<ContributionPage> {
         address: _address.text.trim(),
         latitude: double.parse(_latitude.text),
         longitude: double.parse(_longitude.text),
+        photoPath: _photoPath,
       );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -464,6 +470,14 @@ class _ContributionPageState extends State<ContributionPage> {
     } finally {
       if (mounted) setState(() => _loading = false);
     }
+  }
+
+  Future<void> _pickPhoto() async {
+    final photo = await ImagePicker().pickImage(
+      source: ImageSource.gallery,
+      imageQuality: 85,
+    );
+    if (photo != null && mounted) setState(() => _photoPath = photo.path);
   }
 
   @override
@@ -530,6 +544,14 @@ class _ContributionPageState extends State<ContributionPage> {
             },
             icon: const Icon(Icons.my_location),
             label: const Text('Utiliser ma position actuelle'),
+          ),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            onPressed: _loading ? null : _pickPhoto,
+            icon: const Icon(Icons.photo_outlined),
+            label: Text(
+              _photoPath == null ? 'Ajouter une photo' : 'Photo sélectionnée',
+            ),
           ),
           const SizedBox(height: 12),
           TextField(

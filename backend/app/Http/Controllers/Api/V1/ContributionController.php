@@ -7,11 +7,13 @@ use App\Http\Requests\ReviewContributionRequest;
 use App\Http\Requests\StoreContributionRequest;
 use App\Models\Mosque;
 use App\Models\MosqueContribution;
+use App\Models\MosqueContributionPhoto;
 use App\Models\User;
 use App\Notifications\ContributionStatusChanged;
 use App\Notifications\NewModerationItem;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Storage;
 
 class ContributionController extends Controller
 {
@@ -22,6 +24,15 @@ class ContributionController extends Controller
             'user_id' => $request->user()->id,
             'status' => 'pending',
         ]);
+
+        foreach ($request->file('photos', []) as $photo) {
+            MosqueContributionPhoto::create([
+                'mosque_contribution_id' => $contribution->id,
+                'path' => $photo->store('contributions/pending'),
+                'mime_type' => $photo->getMimeType(),
+                'size' => $photo->getSize(),
+            ]);
+        }
 
         $this->notifyModerators('Nouvelle contribution de mosquée');
 
@@ -58,6 +69,11 @@ class ContributionController extends Controller
                 'publication_status' => 'published',
                 'last_verified_at' => now(),
             ]);
+            $contribution->photos()->each(function (MosqueContributionPhoto $photo): void {
+                $publishedPath = str_replace('contributions/pending', 'mosques', $photo->path);
+                Storage::move($photo->path, $publishedPath);
+                $photo->update(['path' => $publishedPath, 'status' => 'published']);
+            });
             $contribution->loadMissing('contributor');
             $contribution->contributor->notify(new ContributionStatusChanged($contribution));
         } elseif (in_array($status, ['needs_correction', 'rejected', 'archived'], true)) {

@@ -8,7 +8,9 @@ use App\Models\User;
 use App\Notifications\ContributionStatusChanged;
 use App\Notifications\NewModerationItem;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
@@ -102,5 +104,26 @@ class ContributionWorkflowTest extends TestCase
             'status' => 'pending',
         ]);
         Notification::assertSentTo($moderator, NewModerationItem::class);
+    }
+
+    public function test_contribution_photo_is_stored_as_pending(): void
+    {
+        Storage::fake('local');
+        Notification::fake();
+        $user = User::factory()->create();
+        Sanctum::actingAs($user);
+
+        $response = $this->post('/api/v1/contributions', [
+            'name' => 'Mosquée avec photo',
+            'city' => 'Cotonou',
+            'country' => 'Bénin',
+            'latitude' => 6.37,
+            'longitude' => 2.39,
+            'visibility' => 'anonymous',
+            'photos' => [UploadedFile::fake()->image('mosque.jpg')],
+        ], ['Accept' => 'application/json']);
+
+        $response->assertAccepted();
+        $this->assertDatabaseHas('mosque_contribution_photos', ['status' => 'pending', 'mime_type' => 'image/jpeg']);
     }
 }
