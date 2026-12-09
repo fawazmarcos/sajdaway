@@ -25,7 +25,7 @@
             <ol>
             @forelse($oldest as $item)
                 <li>
-                    @if($item['label'] === 'Proposition')
+                    @if($item['kind'] === 'proposal')
                         <a href="{{ route('proposals.show', $item['id']) }}">Proposition n° {{ $item['id'] }}</a>
                     @else
                         <a href="{{ route('reports.show', $item['id']) }}">Signalement n° {{ $item['id'] }}</a>
@@ -47,7 +47,7 @@
         @forelse($recent as $item)
             <li>
                 <strong>{{ $item['action'] }}</strong>
-                <span>{{ $item['label'] }} n° {{ $item['id'] }}</span>
+                <a href="{{ route('journal.show',[$item['kind'],$item['id']]) }}">{{ $item['label'] }} n° {{ $item['id'] }}</a>
                 <time datetime="{{ $item['date']->toIso8601String() }}">{{ $item['date']->locale('fr')->isoFormat('D MMM YYYY · HH:mm') }}</time>
             </li>
         @empty

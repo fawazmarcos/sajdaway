@@ -16,7 +16,7 @@ Le [cadrage produit](PRODUCT_REQUIREMENTS.md) reste la référence fonctionnelle
 | M04 | Fiche et itinéraire | Fiche issue de la liste, illustrations et lien externe | Fiche à jour, média approuvé ou absence explicite et destination exacte. |
 | M05 | Contribution | Position et photos implémentées en partie | Dépôt sans doublon, choix d’identité, suivi et correction possibles. |
 | M06 | Signalement | Formulaire et API présents | Un problème transmis reste traçable et une seule décision est retenue. |
-| M07 | Modération web | API partielle, aucune interface web métier | Un modérateur traite les deux files sur le web avec historique et droits vérifiés. |
+| M07 | Modération web | Portail et journal livrés localement, recette M07-F à effectuer | Un modérateur traite les deux files sur le web avec historique et droits vérifiés. |
 | M08 | Communications | Notifications en file, réception non établie | Chaque événement attendu est livré au bon destinataire ou repris après échec. |
 | M09 | Administration et territoires | Cotonou codée en dur | Rôles administrables, territoires configurables et accès cloisonnés. |
 | M10 | Pilote | 16 candidats à vérifier | Recette terrain documentée, données fiables et décision de lancement explicite. |

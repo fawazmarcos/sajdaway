@@ -41,6 +41,7 @@ class MosqueReport extends Model
                 'reviewed_at' => now(),
             ]);
             abort_unless($updated === 1, 409, 'Ce signalement a déjà été traité.');
+            ModerationJournal::report($this->refresh());
             DB::afterCommit(function () use ($status): void {
                 User::find($this->user_id)?->notify(new ReportReviewed($this->id, $status));
             });

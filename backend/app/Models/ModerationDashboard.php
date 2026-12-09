@@ -35,7 +35,7 @@ final class ModerationDashboard
         return DB::query()->fromSub($proposals->unionAll($reports), 'd');
     }
 
-    /** @return list<array{label:string, id:int, date:CarbonImmutable, action:string}> */
+    /** @return list<array{kind:string, label:string, id:int, date:CarbonImmutable, action:string}> */
     private function items(bool $pending, CarbonImmutable $now): array
     {
         $corrections = DB::table('contribution_corrections')
@@ -56,6 +56,7 @@ final class ModerationDashboard
             ->orderBy('occurred', $pending ? 'asc' : 'desc')->orderBy('kind')->orderByDesc('id')
             ->limit($pending ? 5 : 6)->get()
             ->map(static fn (object $row): array => [
+                'kind' => $row->kind,
                 'label' => $row->kind === 'proposal' ? 'Proposition' : 'Signalement',
                 'id' => (int) $row->id,
                 'date' => CarbonImmutable::parse($row->occurred, 'UTC')->setTimezone($now->timezone),

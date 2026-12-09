@@ -35,6 +35,9 @@ final class ContributionWorkflow
             $item->status = 'pending';
             $item->signed_by_author = $signed;
             $item->save();
+            if ($id !== null) {
+                ModerationJournal::proposal($item);
+            }
             foreach ($photos as $file) {
                 $this->storePhoto($item, $file);
             }
@@ -115,18 +118,20 @@ final class ContributionWorkflow
             ]);
             abort_unless($updated === 1, 409, 'Cette contribution a déjà été traitée.');
             $item->refresh();
+            $placeId = null;
             if ($status === 'published') {
-                $this->publish($item, $this->matches->verify($item, $distinct));
+                $placeId = $this->publish($item, $this->matches->verify($item, $distinct));
             } else {
                 $item->photos()->update(['status' => $status]);
             }
+            ModerationJournal::proposal($item, $placeId);
             DB::afterCommit(static fn () => $item->contributor()->firstOrFail()->notify(new ContributionStatusChanged($item)));
 
             return $item;
         }, 3);
     }
 
-    private function publish(MosqueContribution $item, array $distinct): void
+    private function publish(MosqueContribution $item, array $distinct): int
     {
         // Private files stay at stable paths. Only the database controls visibility.
         $disk = Storage::disk('local');
@@ -149,11 +154,13 @@ final class ContributionWorkflow
             abort(409, 'Une fiche existe déjà pour cette contribution.');
         }
         $item->photos()->update(['status' => 'published']);
+
+        return $mosque->id;
     }
 
-    public function withdraw(Mosque $mosque, User $actor, string $reason): void
+    public function withdraw(Mosque $mosque, User $actor, string $reason, ?MosqueReport $report = null): void
     {
-        DB::transaction(static function () use ($mosque, $actor, $reason): void {
+        DB::transaction(static function () use ($mosque, $actor, $reason, $report): void {
             $updated = Mosque::query()->whereKey($mosque->id)->published()->update([
                 'publication_status' => 'archived',
                 'withdrawn_by' => $actor->id,
@@ -161,6 +168,10 @@ final class ContributionWorkflow
                 'withdrawal_reason' => $reason,
             ]);
             abort_unless($updated === 1, 409, 'Cette fiche n’est plus publiée.');
+            // A report-driven withdrawal is logged once, with its resolution and reply.
+            if ($report === null) {
+                ModerationJournal::withdrawal($mosque->refresh());
+            }
             if ($mosque->mosque_contribution_id !== null) {
                 MosqueContributionPhoto::query()->where('mosque_contribution_id', $mosque->mosque_contribution_id)->update(['status' => 'archived']);
             }

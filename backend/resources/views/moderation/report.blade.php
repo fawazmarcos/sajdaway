@@ -6,6 +6,7 @@
     <div class="eyebrow">Signalement n° {{ $item->id }} · {{ $item->photo_id ? 'Photo' : 'Fiche' }}</div>
     <h1>{{ $place->name }}</h1>
     <small>Reçu le {{ $item->created_at?->timezone('Africa/Porto-Novo')->format('d/m/Y à H:i') }} · Heure du Bénin</small>
+    <div><a href="{{ route('journal.show',['report',$item->id]) }}">Historique du dossier →</a></div>
 </div>
 @if($errors->any()) <p role="alert">{{ $errors->first() }}</p> @endif
 <div class="review">

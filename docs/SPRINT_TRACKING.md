@@ -192,3 +192,9 @@ La file et les décisions sur les propositions sont disponibles sur le web. La [
 Le portail traite les signalements en attente et permet le retrait motivé de leur cible. La [recette T09](TEST_PLAN.md#t09--signalements-m07-d--9-décembre-2026) confirme les contrôles de concurrence et la relecture mobile. Les 82 tests Laravel et 810 assertions passent sur chacun des moteurs SQLite et PostgreSQL. La migration locale conserve les trois lieux du pilote. Aucun envoi externe pendant la recette.
 
 Prochaine étape sur accord du porteur, M07-E pour journaliser les décisions et les retraits, préserver les événements successifs et fournir un historique filtrable aux opérateurs autorisés.
+
+## SC-07 · M07-E · 9 décembre 2026
+
+Le journal et les chronologies sont livrés localement. Les 89 tests Laravel et 859 assertions passent sur SQLite et PostgreSQL. La [recette T09](TEST_PLAN.md#t09--journal-m07-e--9-décembre-2026) documente la reprise et les protections. La migration locale a conservé les trois lieux et n’a trouvé aucune décision à reprendre.
+
+M07 reste ouvert. Sur accord du porteur, M07-F réunira la recette des accès, du tableau de bord, des deux files, des retraits, du journal et de la synchronisation avec le mobile, puis le bilan de clôture.

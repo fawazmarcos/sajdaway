@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\ModerationDashboardController;
+use App\Http\Controllers\ModerationJournalController;
 use App\Http\Controllers\ModerationProposalController;
 use App\Http\Controllers\ModerationReportController;
 use App\Http\Controllers\ModerationSessionController;
@@ -16,6 +17,9 @@ Route::middleware(SecureModeration::class)->prefix('moderation')->group(function
 
     Route::middleware(['auth:web', 'auth.session', 'can:moderate'])->group(function (): void {
         Route::get('/', ModerationDashboardController::class)->name('moderation.home');
+        Route::get('/journal', [ModerationJournalController::class, 'index'])->name('journal.index');
+        Route::get('/journal/{kind}/{id}', [ModerationJournalController::class, 'show'])
+            ->whereIn('kind', ['proposal', 'report', 'mosque'])->where('id', '[1-9][0-9]{0,17}')->name('journal.show');
         Route::prefix('propositions')->name('proposals.')->controller(ModerationProposalController::class)
             ->where(['id' => '[1-9][0-9]{0,17}', 'photo' => '[1-9][0-9]{0,17}'])->group(function (): void {
                 Route::get('/', 'index')->name('index');

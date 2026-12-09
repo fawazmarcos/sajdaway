@@ -32,7 +32,7 @@ final class ReviewReportedContent
         $place = Mosque::query()->published()->lockForUpdate()->find($report->mosque_id);
         abort_unless($place, 409, 'Cette fiche a déjà été retirée.');
         if ($report->photo_id === null) {
-            $this->workflow->withdraw($place, $actor, $note);
+            $this->workflow->withdraw($place, $actor, $note, $report);
 
             return;
         }
