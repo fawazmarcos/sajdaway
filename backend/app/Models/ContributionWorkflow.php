@@ -16,6 +16,8 @@ use League\Flysystem\FilesystemException;
 
 final class ContributionWorkflow
 {
+    public function __construct(private readonly MosqueMatches $matches) {}
+
     /**
      * @param  array<string,mixed>  $fields
      * @param  array<int,UploadedFile>  $photos
@@ -102,9 +104,9 @@ final class ContributionWorkflow
         $item->photos()->create(['path' => $path, 'mime_type' => $file->getMimeType(), 'size' => $file->getSize()]);
     }
 
-    public function review(MosqueContribution $item, User $actor, string $status, ?string $note, int $revision = 1): MosqueContribution
+    public function review(MosqueContribution $item, User $actor, string $status, ?string $note, int $revision = 1, array $distinct = []): MosqueContribution
     {
-        return DB::transaction(function () use ($item, $actor, $status, $note, $revision): MosqueContribution {
+        return DB::transaction(function () use ($item, $actor, $status, $note, $revision, $distinct): MosqueContribution {
             $updated = MosqueContribution::query()->whereKey($item->id)->where('revision', $revision)->where('status', 'pending')->update([
                 'status' => $status,
                 'moderator_note' => $note,
@@ -114,7 +116,7 @@ final class ContributionWorkflow
             abort_unless($updated === 1, 409, 'Cette contribution a déjà été traitée.');
             $item->refresh();
             if ($status === 'published') {
-                $this->publish($item);
+                $this->publish($item, $this->matches->verify($item, $distinct));
             } else {
                 $item->photos()->update(['status' => $status]);
             }
@@ -124,7 +126,7 @@ final class ContributionWorkflow
         }, 3);
     }
 
-    private function publish(MosqueContribution $item): void
+    private function publish(MosqueContribution $item, array $distinct): void
     {
         // Private files stay at stable paths. Only the database controls visibility.
         $disk = Storage::disk('local');
@@ -138,12 +140,13 @@ final class ContributionWorkflow
         }
         $mosque = new Mosque($item->only(['name', 'description', 'address', 'city', 'country', 'latitude', 'longitude']));
         $mosque->mosque_contribution_id = $item->id;
+        $mosque->distinct_from = $distinct;
         $mosque->publication_status = 'published';
         $mosque->last_verified_at = now();
         try {
             $mosque->save();
         } catch (UniqueConstraintViolationException) {
-            abort(409, 'Une fiche existe déjà pour cette contribution ou ce nom dans cette ville.');
+            abort(409, 'Une fiche existe déjà pour cette contribution.');
         }
         $item->photos()->update(['status' => 'published']);
     }

@@ -142,3 +142,9 @@ Le suivi personnel et la correction sur le même identifiant sont implémentés.
 [Recette intégrée T06 et T07](TEST_PLAN.md#t06-et-t07--recette-intégrée-m05-d--9-décembre-2026) réalisée sur iPhone 17 Pro Max simulé et Laravel isolé. Deux circuits de correction et publication, un refus motivé, une migration réversible et les courriels SMTP locaux ont été vérifiés. Le message de confirmation de correction reste cohérent après une publication rapide. Les notifications de contribution utilisent désormais deux versions françaises, HTML et texte brut. Les 66 tests Flutter et 45 tests Laravel (380 assertions) passent en local.
 
 M05 reste en recette terrain. Clôture après vérification physique, réception externe autorisée, arbitrage des homonymes et acceptation du porteur. M06 reste en attente.
+
+## SC-05 · M05-E · 9 décembre 2026
+
+Le [contrôle des homonymes](MILESTONE_03_CONTRIBUTION_MODERATION.md#m05-e--distinguer-un-homonyme-dun-doublon) est disponible par API de modération. La migration locale conserve les trois fiches de démonstration. Les [essais T07](TEST_PLAN.md#t07--homonymes-et-doublons-m05-e--9-décembre-2026) incluent la concurrence PostgreSQL et la sélection mobile par adresse. Résultats locaux de 67 tests Flutter et de 49 tests Laravel (420 assertions) sur chacune des deux bases.
+
+Le développement M05 est terminé. L’acceptation reste ouverte pour la recette terrain T06, la réception externe autorisée et la décision du porteur. Aucun démarrage de M06 sans accord.

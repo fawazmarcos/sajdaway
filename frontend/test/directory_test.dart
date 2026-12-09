@@ -10,6 +10,36 @@ import 'package:sajdaway/main.dart';
 import 'directory_fixtures.dart';
 
 void main() {
+  testWidgets(
+    'Deux homonymes restent distincts après pagination et ouvrent la bonne adresse',
+    (t) async {
+      const name = 'Mosquée du Marché';
+      final south = {
+        ...place(2, name),
+        'address': 'Entrée sud',
+        'coordinates': {'latitude': 6.36, 'longitude': 2.42},
+      };
+      final client = MockClient((r) async {
+        if (r.url.path.endsWith('/mosques/2')) return detail(south);
+        expect(r.url.path, endsWith('/mosques'));
+        if (r.url.queryParameters['cursor'] == 'suite') return page([south]);
+        return page([
+          {...place(1, name), 'address': 'Entrée nord'},
+        ], 'suite');
+      });
+      addTearDown(client.close);
+      await t.pumpWidget(MaterialApp(home: MosqueSearchPage(client: client)));
+      await t.pumpAndSettle();
+      await tap(t, 'Voir plus');
+      expect(find.text(name), findsNWidgets(2));
+      expect(find.text('Entrée nord'), findsOneWidget);
+      await tap(t, 'Entrée sud');
+      expect(find.byType(MosqueDetailsPage), findsOneWidget);
+      expect(find.text('Entrée sud'), findsOneWidget);
+      expect(find.text('Entrée nord'), findsNothing);
+    },
+  );
+
   test(
     'Changer de zone invalide une page tardive et bloque le double chargement',
     () async {

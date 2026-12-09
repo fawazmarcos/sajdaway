@@ -226,3 +226,9 @@ Sur une instance isolée, utiliser une base SQLite vierge, un stockage privé te
 ### Conditions de clôture
 
 Le porteur et le testeur terrain doivent reprendre les vérifications physiques T06 sur iOS et Android à Cotonou, contrôler la position devant une entrée connue, vérifier la réception externe sur une boîte autorisée et consigner leur décision. Deux lieux légitimes portant exactement le même nom dans la même ville restent bloqués par la contrainte actuelle. La règle de distinction doit être décidée avant de la modifier.
+
+## T07 · Homonymes et doublons M05-E · 9 décembre 2026
+
+La recette remplace le résultat du contrôle d’homonyme de M05-D. Deux noms identiques dans la même ville demandent désormais un arbitrage explicite. Les tests de MosqueMatchesTest couvrent la proximité seule, le nom normalisé, l’adresse, les archives, les frontières, l’absence d’adresse, le refus motivé et les confirmations incomplètes ou périmées. Le test mobile de directory_test.dart vérifie deux résultats de même nom sur deux pages et ouvre la seconde adresse par son identifiant. Les tests d’import contrôlent la conservation des fiches antérieures et des archives.
+
+Sur une instance PostgreSQL 14 isolée, deux processus ont tenté de publier simultanément deux propositions de même nom à environ onze mètres. Le premier a publié, le second a reçu 409. Après confirmation de la fiche distincte, les deux lieux ont coexisté. Le retour arrière a refusé de rétablir l’unicité et les deux lignes ont été conservées. Sur copie SQLite du pilote, migration, retour arrière, réapplication et nouvel amorçage ont conservé les trois lieux. Les essais n’utilisent aucune donnée terrain vérifiée.

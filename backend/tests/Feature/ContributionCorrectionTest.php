@@ -87,7 +87,7 @@ class ContributionCorrectionTest extends TestCase
         $moderator = User::factory()->create(['role' => 'moderator']);
         foreach (['public', 'anonymous'] as $mode) {
             Sanctum::actingAs($user);
-            $id = $this->postJson(self::BASE, ['visibility' => $mode, 'name' => 'Lieu '.$mode] + self::PLACE)->assertAccepted()->json('data.id');
+            $id = $this->postJson(self::BASE, ['visibility' => $mode, 'name' => 'Lieu '.$mode, 'latitude' => $mode === 'public' ? 6.37 : 6.38] + self::PLACE)->assertAccepted()->json('data.id');
             Sanctum::actingAs($moderator);
             $this->patchJson("/api/v1/moderation/contributions/$id", ['status' => 'published'])->assertOk();
             $this->getJson('/api/v1/mosques?search='.$mode)->assertJsonPath('data.0.signature', $mode === 'public' ? $user->name : null)->assertDontSee($user->email);

@@ -10,6 +10,7 @@ use App\Http\Requests\WithdrawMosqueRequest;
 use App\Models\ContributionWorkflow;
 use App\Models\Mosque;
 use App\Models\MosqueContribution;
+use App\Models\MosqueMatches;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response;
 
@@ -54,9 +55,23 @@ class ContributionController extends Controller
         return response()->json(['data' => MosqueContribution::query()->where('status', 'pending')->latest()->get()]);
     }
 
+    public function matches(MosqueContribution $contribution, MosqueMatches $matches): JsonResponse
+    {
+        abort_unless($contribution->status === 'pending', 409, 'Cette contribution a déjà été traitée.');
+
+        return response()->json(['revision' => $contribution->revision, 'matches' => $matches->candidates($contribution)])->header('Cache-Control', 'private, no-store');
+    }
+
     public function review(MosqueContribution $contribution, ReviewContributionRequest $request): JsonResponse
     {
-        $item = $this->workflow->review($contribution, $request->user(), $request->validated('status'), $request->validated('moderator_note'), $request->integer('revision', 1));
+        $item = $this->workflow->review(
+            $contribution,
+            $request->user(),
+            $request->validated('status'),
+            $request->validated('moderator_note'),
+            $request->integer('revision', 1),
+            $request->validated('distinct_from', []),
+        );
 
         return response()->json(['data' => $item]);
     }

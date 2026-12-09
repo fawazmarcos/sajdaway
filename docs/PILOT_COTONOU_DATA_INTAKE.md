@@ -33,3 +33,7 @@ Les candidates actuellement présentes sont toutes `a_verifier`; la commande imp
 ## Prochaine action terrain
 
 Le pilote doit obtenir une confirmation locale de cette première candidate et identifier progressivement d'autres mosquées de Cotonou. Les contributions recueillies par l'application pourront ensuite être traitées par le workflow de modération déjà en place.
+
+## Homonymes et réimport
+
+Chaque ligne vérifiée doit posséder une référence de source stable et propre au lieu. Une référence déjà importée est ignorée, même après archivage. Une position identique déclenche une demande de vérification manuelle. Le réimport ne sert plus à modifier une fiche existante. Un nom identique à une autre position ne suffit pas à bloquer une ligne vérifiée. Contrôler aussi les lieux voisins avant de marquer une ligne comme vérifiée, car le CSV ne passe pas par la file de modération.

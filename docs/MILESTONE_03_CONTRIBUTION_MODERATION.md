@@ -126,3 +126,40 @@ Le code 401 indique une session invalide, 404 une proposition absente ou étrang
 Pour `PATCH /api/v1/moderation/contributions/{id}`, transmettre la `revision` lue dans la file. Son absence vaut 1 pour les premiers dépôts. Un écran périmé reçoit 409. Les décisions `needs_correction` et `rejected` exigent désormais un `moderator_note` destiné à l’auteur. Le courriel conserve le nom, la décision et son motif au moment du traitement. Ne saisir aucune note interne dans ce champ.
 
 Appliquer la migration de suivi des révisions avant d’activer cette version. Vider la file des anciens courriels par traitement normal avant le changement de format des notifications, puis redémarrer les workers.
+
+## M05-E · Distinguer un homonyme d’un doublon
+
+Le nom seul ne détermine plus l’identité d’une mosquée. Le contributeur conserve l’alerte des cinq lieux les plus proches à 100 mètres. Le modérateur examine toutes les fiches publiées dans ce rayon, y compris de l’autre côté d’une limite administrative. Il examine aussi les fiches de la même ville et du même pays qui ont le même nom ou la même adresse, même au-delà du rayon. Les comparaisons ignorent la casse, les accents latins et les variations de ponctuation ou d’espacement. Une adresse manquante ne rapproche pas deux fiches. Les variantes phonétiques et les synonymes restent à apprécier humainement.
+
+### Contrat de modération
+
+Sous Sanctum, un modérateur ou administrateur consulte `GET /api/v1/moderation/contributions/{contribution}/matches`. Les correspondances sont ordonnées par distance en mètres puis par identifiant. Exemple fictif abrégé à une fiche.
+
+```json
+{
+  "revision": 2,
+  "matches": [
+    {
+      "id": 17, "name": "Mosquée du Marché", "address": "Entrée nord",
+      "city": "Cotonou", "country": "Bénin", "latitude": 6.38, "longitude": 2.42,
+      "distance_m": 1112, "nearby": false, "same_name": true, "same_address": false
+    }
+  ]
+}
+```
+
+Comparer les entrées, les repères et les preuves disponibles. Si deux fiches décrivent le même lieu, refuser avec un motif. Si les informations ne permettent pas de trancher, demander une correction. Si chaque lieu est distinct, transmettre les identifiants réellement examinés dans la décision `PATCH /api/v1/moderation/contributions/{contribution}`.
+
+```json
+{"status":"published","revision":2,"distinct_from":[17]}
+```
+
+Sans correspondance, le champ peut être omis. Ne jamais remplir automatiquement la confirmation depuis la réponse. Le serveur recalcule la liste dans la transaction. Un écart entraîne un code 409 avec les correspondances à revoir. La proposition et ses photos restent en attente, sans courriel de décision. Une révision obsolète ou une décision déjà prise renvoie aussi 409 et nécessite de recharger le dossier. Une liste mal formée ou répétée renvoie 422. Les codes 401, 403, 404 et 429 indiquent respectivement une session absente, des droits insuffisants, un dossier introuvable ou un dépassement de cadence. La consultation est limitée à 60 requêtes par minute.
+
+La fiche conserve les identifiants confirmés en interne. Le lien unique avec la contribution, l’auteur de la décision et sa date restent disponibles pour l’audit. L’API publique exclut les clés de comparaison et les confirmations. L’interface web de modération relève de M07.
+
+### Exploitation
+
+Appliquer la migration 220000 pendant une pause des écritures. Elle indexe les anciennes fiches et retire l’unicité du triplet nom, ville et pays. Passer par le modèle Mosque pour maintenir les clés. Une modification SQL directe des noms ou adresses contournerait ce calcul. Sur PostgreSQL, les publications sont sérialisées par un verrou de table pendant la vérification et l’écriture. Les lectures publiques restent possibles. Cette stratégie simple vise le volume du pilote. Sur SQLite, la mise à jour conditionnelle de la contribution acquiert le verrou d’écriture.
+
+Avant retour arrière, rechercher les groupes de même nom, ville et pays, archives comprises. La migration refuse de restaurer l’unicité si un tel groupe existe. Conserver une sauvegarde et arbitrer les cas manuellement. Le retour arrière supprime les nouvelles colonnes, y compris les références de comparaison.

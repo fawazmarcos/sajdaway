@@ -16,9 +16,22 @@ class Mosque extends Model
         'latitude', 'longitude', 'publication_status', 'last_verified_at',
     ];
 
+    protected $hidden = ['name_key', 'address_key', 'source_key', 'distinct_from'];
+
+    protected static function booted(): void
+    {
+        static::saving(static function (self $place): void {
+            if ($place->isDirty(['city', 'country', 'name', 'address'])) {
+                $place->name_key = MosqueIdentity::key($place->country, $place->city, $place->name);
+                $place->address_key = MosqueIdentity::key($place->country, $place->city, $place->address);
+            }
+        });
+    }
+
     protected function casts(): array
     {
         return [
+            'distinct_from' => 'array',
             'latitude' => 'float',
             'longitude' => 'float',
             'last_verified_at' => 'datetime',

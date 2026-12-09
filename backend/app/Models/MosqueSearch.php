@@ -66,7 +66,7 @@ final class MosqueSearch
         return $cursor;
     }
 
-    private function nearby(Builder $query, float $latitude, float $longitude, float $radius): Builder
+    public function nearby(Builder $query, float $latitude, float $longitude, float $radius): Builder
     {
         $angle = $radius / self::EARTH_RADIUS_KM;
         $dy = rad2deg($angle) + 1e-7;
@@ -95,7 +95,7 @@ final class MosqueSearch
         return Mosque::query()->fromSub($ranked, 'mosques');
     }
 
-    private static function distance(float $latitude, float $longitude, float $lat, float $lng): float
+    public static function distance(float $latitude, float $longitude, float $lat, float $lng): float
     {
         $a = sin(deg2rad($lat - $latitude) / 2) ** 2 + cos(deg2rad($latitude)) * cos(deg2rad($lat)) * sin(deg2rad($lng - $longitude) / 2) ** 2;
 
