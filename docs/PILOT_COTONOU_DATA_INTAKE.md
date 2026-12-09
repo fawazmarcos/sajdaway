@@ -18,6 +18,18 @@ Elles ne sont pas encore injectées dans le seeder public et n'apparaissent pas 
 6. Importer uniquement les fiches validées.
 7. Conserver la source OpenStreetMap et son attribution lorsque la donnée en est dérivée.
 
+## Import contrôlé
+
+Depuis le dossier `backend`, la commande suivante analyse le registre sans modifier les fiches publiques :
+
+    php artisan pilot:import-candidates
+
+L'import réel nécessite explicitement le statut `verified` et l'option suivante :
+
+    php artisan pilot:import-candidates --publish-verified
+
+Les candidates actuellement présentes sont toutes `a_verifier`; la commande importe donc volontairement zéro fiche publique.
+
 ## Prochaine action terrain
 
 Le pilote doit obtenir une confirmation locale de cette première candidate et identifier progressivement d'autres mosquées de Cotonou. Les contributions recueillies par l'application pourront ensuite être traitées par le workflow de modération déjà en place.
