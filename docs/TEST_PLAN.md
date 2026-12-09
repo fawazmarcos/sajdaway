@@ -184,3 +184,18 @@ Sur l’iPhone 17 Pro Max simulé, une mesure injectée à Akpakpa avec une pré
 Les tests Flutter couvrent le refus du GPS, la reprise après les réglages, le placement manuel prioritaire, le double appui, la reprise réseau, la réponse obsolète, la confirmation après modification, les délais GPS et réseau, la correction hors zone et cinq suggestions sur un écran de 320 × 568. Le parcours de dépôt utilise une réponse 202 simulée. Le test Laravel de proximité contrôle le seuil avant arrondi et exclut les lieux en attente ou archivés.
 
 Sur un iPhone et un Android physiques à Cotonou, relever la précision devant une entrée vérifiée et corriger le point. Refuser la localisation puis revenir des réglages. Vérifier la proposition sur une rue comportant deux lieux distincts, puis couper le réseau avant la confirmation. Contrôler que le brouillon est conservé et que seule l’entrée confirmée est déposée. Évaluer les seuils de 100 m et 20 km avec le responsable du pilote.
+
+## T06 · Photos et formulaire M05-B · 9 décembre 2026
+
+Sur iPhone 17 Pro Max simulé, la recette utilise un compte temporaire, une base SQLite isolée et un transport de courriel en mémoire. Le GPS et les deux images WebP de la galerie sont simulés. Le formulaire, la conversion, la permutation, le dépôt HTTP et le stockage Laravel sont réels.
+
+Après permutation, les empreintes visuelles des JPEG correspondent aux sources 2 puis 1. Les deux fichiers sont sans EXIF. La proposition et les photos restent en attente. La liste publique est vide et la lecture publique de la photo renvoie 404. Les tests Laravel couvrent aussi cinq fichiers valides et le rejet du lot entier pour un sixième fichier, un dépassement de taille ou une image invalide.
+
+Consulter le [choix de la source](recette/m05/m5b-source.png) et la [sélection réordonnée](recette/m05/m5b-photos.png).
+
+### À vérifier sur appareils physiques
+
+1. Sur iOS et Android, refuser puis rétablir la permission caméra, annuler puis reprendre une prise et vérifier le retour depuis les réglages.
+2. Vérifier la sélection limitée, une photo HEIC sur iPhone, une image tournée et une galerie de cinq photos. En cas de format non converti par le système, vérifier le message de refus.
+3. Interrompre le processus pendant la sélection Android. Rouvrir le formulaire avec le même compte, vérifier les photos, reconfirmer le point puis envoyer une seule fois. Répéter avec un autre compte et vérifier qu’aucune donnée ne réapparaît.
+4. Tester un lot volumineux sur connexion mobile lente et vérifier la conservation des saisies après une erreur réseau.

@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io' show File;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -13,7 +12,12 @@ import 'package:latlong2/latlong.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'api_environment.dart';
+import 'contribution_photo.dart';
+import 'photo_checkpoint.dart';
+import 'photo_selection.dart';
 import 'form_ui.dart';
+
+export 'contribution_photo.dart' show isAcceptedPhoto;
 
 part 'reports_page.dart';
 part 'session.dart';
@@ -236,7 +240,7 @@ class MosqueApi {
     required String address,
     required double latitude,
     required double longitude,
-    required List<XFile> photos,
+    required List<Uint8List> photos,
     Signature signature = Signature.anonymous,
   }) async {
     final request =
@@ -252,9 +256,18 @@ class MosqueApi {
             'longitude': longitude.toString(),
             'visibility': signature.name,
           });
-    for (final photo in photos) {
+    if (photos.length > maxPhotos) throw const FormFailure('5 photos maximum.');
+    for (final (index, photo) in photos.indexed) {
+      if (photo.length > maxPhotoBytes || !isAcceptedPhoto(photo)) {
+        throw const FormFailure('Vérifiez la photo sélectionnée.');
+      }
       request.files.add(
-        await http.MultipartFile.fromPath('photos[]', photo.path),
+        http.MultipartFile.fromBytes(
+          'photos[]',
+          photo,
+          filename: 'photo-${index + 1}.jpg',
+          contentType: http.MediaType('image', 'jpeg'),
+        ),
       );
     }
     final response = await http.Response.fromStream(
@@ -263,8 +276,9 @@ class MosqueApi {
     if (response.statusCode == 401) throw SessionExpired();
     if (response.statusCode != 202) {
       throw FormFailure(switch (response.statusCode) {
-        422 || 413 =>
-          'Vérifiez les champs et le format de la photo (JPEG, PNG ou WebP, 5 Mo maximum).',
+        413 => 'Envoi trop volumineux. Retirez une photo puis réessayez.',
+        422 =>
+          'Vérifiez les informations et les photos (5 Mo maximum par image).',
         _ => 'Envoi impossible. Réessayez plus tard.',
       });
     }

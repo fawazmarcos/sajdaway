@@ -124,3 +124,9 @@ La clôture terrain de M04 attend les essais physiques et l’acceptation du por
 Le feu vert du porteur ouvre le module de contribution. Les essais physiques T05 restent inscrits au plan de recette. M05-01 permet de corriger et confirmer l’entrée, de reprendre la localisation après les réglages et de consulter les fiches proches avant dépôt. Les [choix de proximité](MILESTONE_03_CONTRIBUTION_MODERATION.md#m05-a--confirmer-lentrée-avant-le-dépôt) sont provisoires. La [recette T06](TEST_PLAN.md#t06--position-de-lentrée-et-doublons-m05-a--9-décembre-2026) distingue mesure simulée et contrôles terrain. Les 59 tests Flutter et les 39 tests Laravel (277 assertions) passent en local.
 
 M05 reste actif. Prochaine étape sur accord du porteur, M05-B pour terminer le parcours photo, les permissions, la reprise après interruption et la vérification de la réception privée côté Laravel.
+
+## SC-05 · M05-B · 9 décembre 2026
+
+La préparation de cinq photos, le choix de la couverture, la reprise limitée pendant la sélection et le dépôt privé sont implémentés. Les 64 tests Flutter et les 41 tests Laravel (313 assertions) passent en local. La [recette photo](TEST_PLAN.md#t06--photos-et-formulaire-m05-b--9-décembre-2026) détaille les preuves et les essais physiques restants.
+
+M05 reste ouvert. Prochaine étape proposée sur accord du porteur, M05-C pour la visibilité du contributeur, le suivi personnel des propositions et la correction sans création de doublon.

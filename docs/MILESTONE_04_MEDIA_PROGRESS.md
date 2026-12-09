@@ -54,3 +54,11 @@ Le panneau présente la destination de la fiche chargée, son adresse et ses coo
 SajdaWay transmet uniquement la destination au service choisi. Aucun point de départ, jeton, nom de contributeur ou identifiant de fiche ne figure dans le lien. L’application de navigation gère elle-même le départ et les éventuelles demandes de localisation. La copie des coordonnées exige une action explicite.
 
 Un seul lancement est possible à la fois. Si le système refuse ou ne répond pas sous dix secondes, le panneau reste ouvert pour réessayer ou copier les coordonnées. Après une ouverture acceptée, la fermeture du panneau laisse la fiche dans la pile de navigation. Si le système tue le processus en arrière-plan, la reprise sur cette fiche n’est pas garantie.
+
+## Préparation des photos à la soumission (M05-B)
+
+La galerie permet une sélection multiple. L’appareil photo ajoute une prise à la fois. La première photo sert de couverture. Avant l’envoi, le contributeur peut agrandir, déplacer ou retirer chaque image. Les photos sont facultatives.
+
+Après le redimensionnement demandé au sélecteur natif, l’application contrôle les fichiers reçus, redresse les images et produit des JPEG sans EXIF en dehors du fil d’affichage. Elle ignore les doublons identiques après conversion et indique les fichiers écartés. Le serveur contrôle indépendamment la liste ordonnée, les dimensions, le poids et le décodage de chaque fichier avant d’enregistrer la proposition. Configurer PHP et le serveur HTTP pour accepter cinq fichiers de 5 Mio plus l’enveloppe multipart. Une limite de requête trop basse peut bloquer un lot valide avant Laravel.
+
+Pendant l’ouverture du sélecteur, le téléphone conserve les images préparées dans son cache privé. Le stockage sécurisé contient les empreintes, le nom, l’adresse, le point et le compte associé. À la réouverture du formulaire sur le même serveur, une seule reprise est possible pendant une heure pour le même compte. Le délai limite la reprise, le nettoyage intervient à la lecture ou au retour du sélecteur. Le système peut avoir purgé le cache. Android peut restituer une sélection interrompue, iOS peut nécessiter de sélectionner à nouveau. L’utilisateur doit reconfirmer l’entrée et vérifier la signature avant l’envoi.

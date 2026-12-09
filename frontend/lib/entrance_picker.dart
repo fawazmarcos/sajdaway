@@ -64,6 +64,18 @@ class _EntrancePickerState extends State<_EntrancePicker> {
     );
   }
 
+  LatLng? get draft => _draft;
+
+  void restoreDraft(LatLng point) {
+    _generation++;
+    setState(() {
+      _draft = point;
+      _accuracy = null;
+      _issue = null;
+    });
+    _map.move(point, 17);
+  }
+
   Future<void> _settings() async {
     final open = _issue?.settings;
     if (open == null || _busy || _locked) return;

@@ -3,8 +3,14 @@ part of 'main.dart';
 enum _Task { photo, send }
 
 class ContributionPage extends StatefulWidget {
-  const ContributionPage({super.key, this.client, this.locate = _currentFix});
+  const ContributionPage({
+    super.key,
+    this.client,
+    this.selection,
+    this.locate = _currentFix,
+  });
   final http.Client? client;
+  final PhotoSelection? selection;
   final Future<LocationFix> Function() locate;
   @override
   State<ContributionPage> createState() => _ContributionPageState();
@@ -23,6 +29,12 @@ class _ContributionPageState extends State<ContributionPage> {
     super.initState();
     final token = mobileSession.token;
     if (token != null) unawaited(_loadSignature(token));
+    if (_owner != null && token != null) {
+      _task = _Task.photo;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(_restorePicker());
+      });
+    }
   }
 
   Future<void> _loadSignature(String token) async {
@@ -42,9 +54,12 @@ class _ContributionPageState extends State<ContributionPage> {
     }
   }
 
-  final _entranceKey = GlobalKey();
+  final _entranceKey = GlobalKey<_EntrancePickerState>();
   final _form = GlobalKey<FormState>();
-  final _photos = <XFile>[];
+  late final _selection = widget.selection ?? PhotoSelection();
+  final _checkpoint = PhotoCheckpoint(MosqueApi.baseUrl);
+  String? _photoNotice;
+  List<Uint8List> get _photos => _selection.files;
   LatLng? _confirmed;
   _Task? _task;
   String? _error;
@@ -68,6 +83,9 @@ class _ContributionPageState extends State<ContributionPage> {
     });
     final token = mobileSession.token;
     try {
+      if (token != null && mobileSession.userId != _owner) {
+        throw const FormFailure('Compte modifié. Rouvrez le formulaire.');
+      }
       await work();
     } on SessionExpired {
       if (mounted) _error = await _recover(context, token, _owner);
@@ -93,13 +111,65 @@ class _ContributionPageState extends State<ContributionPage> {
     }
   }
 
+  Future<void> _restorePicker() async {
+    try {
+      final draft = await _checkpoint.take(_owner);
+      // Drain Android's pending result even if it belongs to a different account.
+      if (mounted && draft != null && mobileSession.userId == _owner) {
+        _name.text = draft.name;
+        _address.text = draft.address;
+        _photos.addAll(draft.photos);
+        if (draft.point case final point?) {
+          _entranceKey.currentState?.restoreDraft(point);
+        }
+        _photoNotice = draft.missing
+            ? 'Brouillon repris. Une photo manque, vérifiez la sélection.'
+            : 'Brouillon repris. Vérifiez les photos et confirmez à nouveau l’entrée.';
+      }
+      final lost = await _selection.recover();
+      if (!mounted || draft == null || mobileSession.userId != _owner) return;
+      if (lost.isNotEmpty) {
+        final message = await _selection.append(lost);
+        if (message != null) _photoNotice = '$_photoNotice $message';
+      }
+    } on Exception {
+      _photoNotice =
+          'Récupération incomplète. Vérifiez les photos avant l’envoi.';
+    } finally {
+      if (mounted) setState(() => _task = null);
+    }
+  }
+
   Future<void> _choose() async {
+    if (_busy || _photos.length >= maxPhotos) return;
     FocusScope.of(context).unfocus();
-    final source = await _photoSource(context);
+    final source = await _photoSource(context, maxPhotos - _photos.length);
     if (!mounted || source == null) return;
     await _run(_Task.photo, () async {
-      final photo = await _pickPhoto(source);
-      if (photo != null && mounted) _photos.add(photo);
+      _photoNotice = null;
+      final owner = _owner;
+      if (owner == null ||
+          owner != mobileSession.userId ||
+          mobileSession.token == null) {
+        throw SessionExpired();
+      }
+      await _checkpoint.save(owner, (
+        name: _name.text,
+        address: _address.text,
+        point: _entranceKey.currentState?.draft,
+        photos: _photos,
+        missing: false,
+      ));
+      try {
+        if (!mounted) return;
+        final picked = await _selection.pick(source);
+        if (!mounted || mobileSession.userId != owner) return;
+        _photoNotice = await _selection.append(picked);
+      } on InvalidPhoto catch (e) {
+        _photoNotice = e.message;
+      } finally {
+        await _checkpoint.take(null);
+      }
     });
   }
 
@@ -118,7 +188,9 @@ class _ContributionPageState extends State<ContributionPage> {
       );
     }
     final token = mobileSession.token;
-    if (token == null) throw SessionExpired();
+    if (token == null || _owner == null || mobileSession.userId != _owner) {
+      throw SessionExpired();
+    }
     await MosqueApi(client: _client)
         .submitContribution(
           token: token,
@@ -141,14 +213,26 @@ class _ContributionPageState extends State<ContributionPage> {
   @override
   Widget build(BuildContext context) => _Editor(
     title: 'Proposer une mosquée',
-    busy: _task == _Task.send,
+    busy: _busy,
     error: _error,
     action: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (_settings != null)
           TextButton(
-            onPressed: _settings,
+            onPressed: () async {
+              try {
+                if (await _settings!()) return;
+              } on PlatformException {
+                // Manual instructions remain available if settings cannot be opened.
+              }
+              if (mounted) {
+                setState(
+                  () => _error =
+                      'Ouvrez les réglages de SajdaWay sur le téléphone.',
+                );
+              }
+            },
             child: const Text('Ouvrir les réglages'),
           ),
         SendAction(
@@ -221,7 +305,12 @@ class _ContributionPageState extends State<ContributionPage> {
         loading: _task == _Task.photo,
         enabled: !_busy,
         add: _choose,
-        remove: (index) => setState(() => _photos.removeAt(index)),
+        notice: _photoNotice,
+        move: (from, to) => setState(() => _selection.move(from, to)),
+        remove: (index) => setState(() {
+          _photos.removeAt(index);
+          _photoNotice = null;
+        }),
       ),
       gap,
       if (_signatureFailed)
