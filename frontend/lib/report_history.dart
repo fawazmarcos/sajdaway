@@ -71,7 +71,11 @@ class _ReportHistoryState extends State<ReportHistory> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: const Text('Mes signalements'),
+      title: const Text(
+        'Mon compte',
+        style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+      ),
+      scrolledUnderElevation: 0,
       foregroundColor: pine,
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       actions: [
@@ -95,9 +99,11 @@ class _ReportHistoryState extends State<ReportHistory> {
               onRefresh: _load,
               child: ListView.builder(
                 physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(20, 16, 20, 36),
-                itemCount: _records.length + 1,
-                itemBuilder: (context, i) {
+                padding: const EdgeInsets.fromLTRB(18, 6, 18, 36),
+                itemCount: _records.length + 2,
+                itemBuilder: (context, index) {
+                  if (index == 0) return const _ReportCover();
+                  final i = index - 1;
                   if (i < _records.length) {
                     final record = _records[i];
                     return _ReportRow(key: ValueKey(record.id), record: record);
@@ -165,127 +171,230 @@ class _NoReports extends StatelessWidget {
   );
 }
 
+class _ReportCover extends StatelessWidget {
+  const _ReportCover();
+  @override
+  Widget build(BuildContext context) => Container(
+    margin: const EdgeInsets.only(bottom: 20),
+    padding: const EdgeInsets.fromLTRB(20, 24, 12, 24),
+    decoration: BoxDecoration(
+      color: pine,
+      borderRadius: BorderRadius.circular(24),
+      image: const DecorationImage(
+        image: AssetImage('assets/places/cotonou.webp'),
+        fit: BoxFit.cover,
+        alignment: Alignment(.6, .35),
+      ),
+    ),
+    child: const Text(
+      'Mes\nsignalements',
+      semanticsLabel: 'Mes signalements',
+      style: TextStyle(
+        fontFamily: 'Georgia',
+        fontSize: 27,
+        height: 1.12,
+        color: Colors.white,
+        fontWeight: FontWeight.bold,
+        shadows: [Shadow(blurRadius: 10, color: Colors.black87)],
+      ),
+    ),
+  );
+}
+
 class _ReportRow extends StatelessWidget {
   const _ReportRow({required super.key, required this.record});
   final ReportRecord record;
-  String _date(DateTime date) => [
-    date.day,
-    date.month,
-    date.year,
-  ].map((v) => v.toString().padLeft(2, '0')).join('/');
+  String _date(DateTime date) {
+    const months = [
+      'janv.',
+      'févr.',
+      'mars',
+      'avr.',
+      'mai',
+      'juin',
+      'juil.',
+      'août',
+      'sept.',
+      'oct.',
+      'nov.',
+      'déc.',
+    ];
+    return '${date.day} ${months[date.month - 1]} ${date.year}';
+  }
+
   @override
   Widget build(BuildContext context) {
     final status = record.status;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Wrap(
-          spacing: 12,
-          runSpacing: 6,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(status.icon, size: 18, color: status.color),
-                const SizedBox(width: 6),
-                Flexible(
-                  child: Text(
-                    status.label,
-                    style: TextStyle(
-                      color: status.color,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            Text(
-              'N° ${record.id}  ·  ${_date(record.created)}',
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-          ],
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Material(
+        color: Colors.white,
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(21),
+          side: const BorderSide(color: Color(0xffe6e5db)),
         ),
-        ExpansionTile(
-          tilePadding: EdgeInsets.zero,
-          childrenPadding: const EdgeInsets.only(bottom: 12),
+        child: ExpansionTile(
+          key: PageStorageKey(record.id),
+          tilePadding: const EdgeInsets.fromLTRB(16, 10, 12, 10),
           shape: const Border(),
           collapsedShape: const Border(),
           iconColor: pine,
           collapsedIconColor: pine,
           expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
-          title: Text(
-            record.place ?? 'Fiche retirée',
-            style: const TextStyle(
-              fontFamily: 'Georgia',
-              color: pine,
-              fontWeight: FontWeight.bold,
-              fontSize: 21,
-            ),
-          ),
-          subtitle: Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: Row(
-              children: [
-                Icon(
-                  record.photo ? Icons.image_outlined : Icons.mosque_outlined,
-                  size: 18,
-                  color: pine,
-                ),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    '${record.target}  ·  ${record.reason.title(record.photo)}',
-                    style: const TextStyle(color: Color(0xff48625c)),
+          childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          title: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Wrap(
+                spacing: 10,
+                runSpacing: 6,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 9,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: status == ReportStatus.pending
+                          ? const Color(0xffffefd2)
+                          : status.color.withValues(alpha: .09),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(status.icon, size: 15, color: status.color),
+                        const SizedBox(width: 5),
+                        Flexible(
+                          child: Text(
+                            status.label,
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              color: status.color,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
+                  Text(
+                    _date(record.created),
+                    style: const TextStyle(
+                      fontSize: 13,
+                      color: Color(0xff586d67),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 11),
+              Text(
+                record.place ?? 'Fiche retirée',
+                style: const TextStyle(
+                  fontSize: 19,
+                  height: 1.22,
+                  fontWeight: FontWeight.w700,
+                  color: Color(0xff123d36),
                 ),
-              ],
-            ),
+              ),
+              const SizedBox(height: 7),
+              Row(
+                children: [
+                  Icon(
+                    record.photo ? Icons.image_outlined : Icons.mosque_outlined,
+                    size: 17,
+                    color: pine,
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      '${record.target}  ·  ${record.reason.title(record.photo)}',
+                      style: const TextStyle(
+                        fontSize: 14,
+                        height: 1.4,
+                        color: Color(0xff48625c),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ),
           children: [
-            if (record.address case final address?) Text(address),
+            const Divider(height: 16, color: Color(0xffe6e5db)),
+            Text(
+              'N° ${record.id}${record.address == null ? '' : '   ·   ${record.address}'}',
+              style: const TextStyle(color: Color(0xff526a63), fontSize: 13),
+            ),
             if (record.details case final details?) ...[
               gap,
               const Text(
                 'Vos précisions',
-                style: TextStyle(fontWeight: FontWeight.bold),
+                style: TextStyle(fontWeight: FontWeight.w600, color: pine),
               ),
-              const SizedBox(height: 5),
-              Text(details),
+              const SizedBox(height: 4),
+              Text(details, style: const TextStyle(height: 1.45)),
             ],
             gap,
-            Container(
-              padding: const EdgeInsets.all(16),
+            DecoratedBox(
               decoration: BoxDecoration(
-                color: status.color.withValues(alpha: .08),
+                color: const Color(0xffedf6f1),
                 borderRadius: BorderRadius.circular(16),
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    status == ReportStatus.pending
-                        ? 'Suivi'
-                        : 'Réponse de l’équipe',
-                    style: TextStyle(
-                      color: status.color,
-                      fontWeight: FontWeight.bold,
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.explore_rounded,
+                          color: pine,
+                          size: 24,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            status == ReportStatus.pending
+                                ? 'Suivi SajdaWay'
+                                : 'Réponse de l’équipe',
+                            style: const TextStyle(
+                              color: pine,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-                  if (record.reviewed case final date?)
+                    const SizedBox(height: 9),
                     Text(
-                      _date(date),
-                      style: Theme.of(context).textTheme.bodySmall,
+                      record.response,
+                      style: const TextStyle(
+                        color: Color(0xff153c34),
+                        height: 1.5,
+                      ),
                     ),
-                  const SizedBox(height: 6),
-                  Text(record.response, style: const TextStyle(height: 1.45)),
-                ],
+                    if (record.reviewed case final date?)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: Text(
+                          _date(date),
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: Color(0xff526a63),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ),
           ],
         ),
-        const Divider(height: 24),
-      ],
+      ),
     );
   }
 }
