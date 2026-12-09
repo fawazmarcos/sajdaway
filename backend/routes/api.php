@@ -9,8 +9,10 @@ use Illuminate\Support\Facades\Route;
 Route::prefix('v1')->group(function (): void {
     Route::post('/auth/register', [AuthController::class, 'register']);
     Route::post('/auth/login', [AuthController::class, 'login']);
-    Route::get('/mosques', [MosqueController::class, 'index']);
-    Route::get('/mosques/{mosque}', [MosqueController::class, 'show']);
+    Route::middleware('throttle:60,1')->group(function (): void {
+        Route::get('/mosques', [MosqueController::class, 'index']);
+        Route::get('/mosques/{mosque}', [MosqueController::class, 'show']);
+    });
 
     Route::middleware('auth:sanctum')->group(function (): void {
         Route::post('/auth/logout', [AuthController::class, 'logout']);
