@@ -10,6 +10,8 @@
 	<string>SajdaWay</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>SajdaWay utilise votre position pour positionner la mosquée que vous souhaitez ajouter.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Vous pouvez choisir une photo de la mosquée à soumettre à la modération.</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>

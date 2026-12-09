@@ -18,6 +18,43 @@ class ContributionWorkflowTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_pilot_submission_becomes_searchable_after_review(): void
+    {
+        Notification::fake();
+        $moderator = User::factory()->create(['role' => 'moderator']);
+        $password = 'Pilot-Example-123!';
+        $account = $this->postJson('/api/v1/auth/register', [
+            'name' => 'Compte de recette',
+            'email' => 'recette@example.com',
+            'password' => $password,
+            'password_confirmation' => $password,
+        ])->assertCreated();
+
+        $submission = $this->withToken($account->json('token'))->postJson('/api/v1/contributions', [
+            'name' => 'Lieu fictif de recette',
+            'city' => 'Cotonou',
+            'country' => 'Bénin',
+            'latitude' => 6.37,
+            'longitude' => 2.39,
+            'visibility' => 'anonymous',
+        ])->assertAccepted()->assertJsonPath('data.status', 'pending');
+        $search = '/api/v1/mosques?city=Cotonou&search=recette';
+        $review = '/api/v1/moderation/contributions/'.$submission->json('data.id');
+
+        $this->getJson($search)->assertOk()->assertJsonCount(0, 'data');
+        $this->patchJson($review, ['status' => 'published'])->assertForbidden();
+        app('auth')->forgetGuards();
+        $this->withToken($moderator->createToken('recette')->plainTextToken)
+            ->patchJson($review, ['status' => 'published'])
+            ->assertOk();
+
+        $this->flushHeaders()->getJson($search)->assertOk()->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.name', 'Lieu fictif de recette')
+            ->assertJsonMissingPath('data.0.user_id');
+        Notification::assertSentTo($moderator, NewModerationItem::class);
+        Notification::assertSentTo(User::where('email', 'recette@example.com')->firstOrFail(), ContributionStatusChanged::class);
+    }
+
     public function test_user_can_register_and_submit_a_pending_contribution(): void
     {
         Notification::fake();
