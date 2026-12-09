@@ -104,6 +104,27 @@ class _ProfilePageState extends State<ProfilePage> {
             OutlinedButton(onPressed: _run, child: const Text('Réessayer')),
           ],
         ] else ...[
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.volunteer_activism_outlined, color: pine),
+            title: const Text(
+              'Mes contributions',
+              style: TextStyle(color: pine, fontWeight: FontWeight.bold),
+            ),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: _busy
+                ? null
+                : () => Navigator.push<void>(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => ContributionHistory(
+                        token: widget.token,
+                        client: _client,
+                      ),
+                    ),
+                  ),
+          ),
+          gap,
           Form(
             key: _form,
             child: Column(

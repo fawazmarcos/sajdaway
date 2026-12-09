@@ -20,27 +20,60 @@ final class ContributionWorkflow
      * @param  array<string,mixed>  $fields
      * @param  array<int,UploadedFile>  $photos
      */
-    public function submit(User $author, array $fields, array $photos): MosqueContribution
+    public function submit(User $author, array $fields, array $photos, ?int $id = null, int $revision = 1, string $action = 'keep'): MosqueContribution
     {
-        return DB::transaction(function () use ($author, $fields, $photos): MosqueContribution {
+        return DB::transaction(function () use ($author, $fields, $photos, $id, $revision, $action): MosqueContribution {
             $author = User::query()->lockForUpdate()->findOrFail($author->id);
             $signed = $fields['visibility'] !== 'anonymous';
             if ($signed && ($fields['visibility'] !== $author->contributor_visibility || ($fields['visibility'] === 'pseudonym' && ! $author->pseudonym))) {
                 throw ValidationException::withMessages(['visibility' => 'Vérifiez votre signature dans Mon compte.']);
             }
-            $item = $author->contributions()->make($fields + ['status' => 'pending']);
+            $item = $id === null ? $author->contributions()->make() : $this->reopen($author, $id, $revision, $action);
+            $item->fill($fields);
+            $item->status = 'pending';
             $item->signed_by_author = $signed;
             $item->save();
             foreach ($photos as $file) {
                 $this->storePhoto($item, $file);
             }
-            DB::afterCommit(static function (): void {
+            DB::afterCommit(static function () use ($id): void {
                 $moderators = User::query()->whereIn('role', ['moderator', 'admin'])->get();
-                Notification::send($moderators, new NewModerationItem('Nouvelle contribution de mosquée'));
+                Notification::send($moderators, new NewModerationItem($id !== null ? 'Proposition corrigée' : 'Nouvelle contribution de mosquée'));
             });
 
             return $item;
         });
+    }
+
+    private function reopen(User $author, int $id, int $revision, string $action): MosqueContribution
+    {
+        $item = $author->contributions()->lockForUpdate()->findOrFail($id);
+        abort_unless($item->status === 'needs_correction' && (int) $item->revision === $revision, 409, 'Actualisez vos contributions.');
+        DB::table('contribution_corrections')->insert([
+            ...$item->only(['revision', 'reviewed_by', 'reviewed_at', 'moderator_note']),
+            'mosque_contribution_id' => $id, 'resubmitted_at' => now(),
+        ]);
+        $item->revision = $revision + 1;
+        $item->reviewed_by = $item->reviewed_at = $item->moderator_note = null;
+        if ($action === 'keep') {
+            $item->photos()->update(['status' => 'pending']);
+        } else {
+            $paths = $item->photos()->pluck('path')->all();
+            $item->photos()->delete();
+            if ($paths) {
+                DB::afterCommit(static function () use ($paths): void {
+                    try {
+                        if (! Storage::disk('local')->delete($paths)) {
+                            Log::error('Nettoyage des photos remplacées à reprendre', ['paths' => $paths]);
+                        }
+                    } catch (FilesystemException $e) {
+                        report($e);
+                    }
+                });
+            }
+        }
+
+        return $item;
     }
 
     private function storePhoto(MosqueContribution $item, UploadedFile $file): void
@@ -69,10 +102,10 @@ final class ContributionWorkflow
         $item->photos()->create(['path' => $path, 'mime_type' => $file->getMimeType(), 'size' => $file->getSize()]);
     }
 
-    public function review(MosqueContribution $item, User $actor, string $status, ?string $note): MosqueContribution
+    public function review(MosqueContribution $item, User $actor, string $status, ?string $note, int $revision = 1): MosqueContribution
     {
-        return DB::transaction(function () use ($item, $actor, $status, $note): MosqueContribution {
-            $updated = MosqueContribution::query()->whereKey($item->id)->where('status', 'pending')->update([
+        return DB::transaction(function () use ($item, $actor, $status, $note, $revision): MosqueContribution {
+            $updated = MosqueContribution::query()->whereKey($item->id)->where('revision', $revision)->where('status', 'pending')->update([
                 'status' => $status,
                 'moderator_note' => $note,
                 'reviewed_by' => $actor->id,

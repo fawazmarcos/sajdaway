@@ -29,6 +29,7 @@ part 'account_api.dart';
 part 'profile.dart';
 part 'password.dart';
 part 'contribution.dart';
+part 'contribution_history.dart';
 part 'entrance_picker.dart';
 part 'entrance_map.dart';
 part 'entrance_review.dart';
@@ -241,17 +242,36 @@ class MosqueApi {
     required double latitude,
     required double longitude,
     required List<Uint8List> photos,
+    Proposal? correction,
+    bool removePhotos = false,
+    String description = '',
     Signature signature = Signature.anonymous,
   }) async {
     final request =
-        http.MultipartRequest('POST', Uri.parse('$baseUrl/contributions'))
+        http.MultipartRequest(
+            'POST',
+            Uri.parse(
+              correction == null
+                  ? '$baseUrl/contributions'
+                  : '$baseUrl/contributions/${correction.id}/correct',
+            ),
+          )
           ..headers['Accept'] = 'application/json'
           ..headers['Authorization'] = 'Bearer $token'
           ..fields.addAll({
             'name': name,
             'address': address,
-            'city': 'Cotonou',
-            'country': 'Bénin',
+            'city': correction?.city ?? 'Cotonou',
+            'country': correction?.country ?? 'Bénin',
+            if (correction != null) ...{
+              'revision': correction.revision.toString(),
+              'description': description,
+              'photo_action': photos.isNotEmpty
+                  ? 'replace'
+                  : removePhotos
+                  ? 'remove'
+                  : 'keep',
+            },
             'latitude': latitude.toString(),
             'longitude': longitude.toString(),
             'visibility': signature.name,
@@ -276,6 +296,8 @@ class MosqueApi {
     if (response.statusCode == 401) throw SessionExpired();
     if (response.statusCode != 202) {
       throw FormFailure(switch (response.statusCode) {
+        409 =>
+          'Proposition déjà traitée. Revenez à Mes contributions pour l’actualiser.',
         413 => 'Envoi trop volumineux. Retirez une photo puis réessayez.',
         422 =>
           'Vérifiez les informations et les photos (5 Mo maximum par image).',

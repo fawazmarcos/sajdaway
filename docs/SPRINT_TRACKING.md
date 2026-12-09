@@ -130,3 +130,9 @@ M05 reste actif. Prochaine étape sur accord du porteur, M05-B pour terminer le 
 La préparation de cinq photos, le choix de la couverture, la reprise limitée pendant la sélection et le dépôt privé sont implémentés. Les 64 tests Flutter et les 41 tests Laravel (313 assertions) passent en local. La [recette photo](TEST_PLAN.md#t06--photos-et-formulaire-m05-b--9-décembre-2026) détaille les preuves et les essais physiques restants.
 
 M05 reste ouvert. Prochaine étape proposée sur accord du porteur, M05-C pour la visibilité du contributeur, le suivi personnel des propositions et la correction sans création de doublon.
+
+## SC-05 · M05-C · 9 décembre 2026
+
+Le suivi personnel et la correction sur le même identifiant sont implémentés. La migration des révisions est appliquée en local. Les 66 tests Flutter et 44 tests Laravel (361 assertions) passent. Voir le [contrat de correction](MILESTONE_03_CONTRIBUTION_MODERATION.md#m05-c--mes-contributions) et la [recette T07](TEST_PLAN.md#t07--suivi-et-corrections-m05-c--9-décembre-2026).
+
+Étape suivante sur accord du porteur, M05-D pour la recette intégrée des contributions et les contrôles physiques. M05 reste ouvert.

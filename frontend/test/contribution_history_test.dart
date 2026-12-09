@@ -1,0 +1,123 @@
+import 'dart:convert';
+import 'package:flutter/material.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:sajdaway/main.dart';
+import 'directory_fixtures.dart';
+
+http.Response history(String status, {bool more = false}) =>
+    http.Response.bytes(
+      utf8.encode(
+        jsonEncode({
+          'data': [
+            {
+              'id': 7,
+              'revision': 2,
+              'name': 'Lieu test',
+              'city': 'Cotonou',
+              'country': 'Bénin',
+              'address': 'Sud',
+              'latitude': 6.37,
+              'longitude': 2.42,
+              'status': status,
+              'visibility': 'anonymous',
+              'photos_count': 2,
+              'updated_at': '2026-12-09T09:30:00Z',
+              'moderator_note': 'Vérifiez le nom',
+            },
+          ],
+          'has_more': more,
+        }),
+      ),
+      200,
+    );
+
+void main() {
+  testWidgets('Ouverture, correction anonyme et actualisation de la même fiche', (
+    t,
+  ) async {
+    FlutterSecureStorage.setMockInitialValues({});
+    await mobileSession.save(
+      'test',
+      userId: 1,
+      expiresAt: DateTime.now().add(const Duration(hours: 1)),
+    );
+    var sent = false;
+    final client = MockClient((r) async {
+      if (r.url.path.endsWith('/nearby')) return page([]);
+      expect(r.headers['Authorization'], 'Bearer test');
+      if (r.url.path.endsWith('/mine')) {
+        return history(sent ? 'pending' : 'needs_correction');
+      }
+      if (r.url.path.endsWith('/profile')) {
+        return http.Response(
+          '{"name":"Test","email":"test@example.org","pseudonym":"Soleil","contributor_visibility":"pseudonym"}',
+          200,
+        );
+      }
+      expect(r.url.path, '/api/v1/contributions/7/correct');
+      final body = utf8.decode(r.bodyBytes);
+      for (final field in [
+        'anonymous',
+        'keep',
+        'Entrée sud',
+        'name="revision"\r\n\r\n2',
+      ]) {
+        expect(body, contains(field));
+      }
+      sent = true;
+      return http.Response('{}', 202);
+    });
+    try {
+      await t.pumpWidget(
+        MaterialApp(
+          home: ProfilePage(token: 'test', client: client),
+        ),
+      );
+      await t.pumpAndSettle();
+      await tap(t, 'Mes contributions');
+      expect(find.text('À corriger'), findsOneWidget);
+      await tap(t, 'Corriger ma proposition');
+      expect(find.text('Lieu test'), findsOneWidget);
+      expect(find.text('Signer avec « Soleil »'), findsOneWidget);
+      await t.enterText(find.byType(TextFormField).first, 'Entrée sud');
+      await tap(t, 'Confirmer l’entrée');
+      await tap(t, 'Renvoyer pour vérification');
+      expect(sent, isTrue);
+      expect(find.text('En attente'), findsOneWidget);
+      expect(find.text('Corriger ma proposition'), findsNothing);
+    } finally {
+      client.close();
+      await mobileSession.clear('test');
+    }
+  });
+  testWidgets(
+    'Une erreur de pagination conserve le motif et permet de reprendre',
+    (t) async {
+      var requests = 0;
+      final client = MockClient((r) async {
+        requests++;
+        if (requests == 1) return history('rejected', more: true);
+        expect(r.url.queryParameters['page'], '2');
+        return requests == 2
+            ? http.Response('', 503)
+            : http.Response('{"data":[],"has_more":false}', 200);
+      });
+      addTearDown(client.close);
+      await t.pumpWidget(
+        MaterialApp(
+          home: ContributionHistory(token: 'test', client: client),
+        ),
+      );
+      await t.pumpAndSettle();
+      await tap(t, 'Voir la suite');
+      expect(find.text('Vérifiez le nom'), findsOneWidget);
+      expect(find.text('Corriger ma proposition'), findsNothing);
+      await tap(t, 'Réessayer');
+      expect(requests, 3);
+      expect(find.text('Refusée'), findsOneWidget);
+    },
+  );
+}

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\CorrectContributionRequest;
 use App\Http\Requests\ReviewContributionRequest;
 use App\Http\Requests\StoreContributionRequest;
 use App\Http\Requests\WithdrawMosqueRequest;
@@ -25,7 +26,25 @@ class ContributionController extends Controller
 
     public function mine(): JsonResponse
     {
-        return response()->json(['data' => request()->user()->contributions()->latest()->get()]);
+        $items = request()->user()->contributions()->select(['id', 'user_id', 'name', 'address', 'description', 'city', 'country', 'latitude', 'longitude', 'visibility', 'status', 'moderator_note', 'revision', 'created_at', 'updated_at'])
+            ->addSelect(['publication' => Mosque::query()->select('publication_status')->whereColumn('mosque_contribution_id', 'mosque_contributions.id')->limit(1)])
+            ->withCount('photos')->orderByDesc('id')->simplePaginate(20);
+
+        foreach ($items as $item) {
+            if ($item->publication === 'archived') {
+                $item->status = 'archived';
+            }
+            unset($item->publication);
+        }
+
+        return response()->json(['data' => $items->items(), 'has_more' => $items->hasMorePages()])->header('Cache-Control', 'private, no-store');
+    }
+
+    public function correct(CorrectContributionRequest $request, int $id): JsonResponse
+    {
+        $item = $this->workflow->submit($request->user(), $request->safe()->except(['photos', 'revision', 'photo_action']), $request->file('photos', []), $id, $request->integer('revision'), $request->validated('photo_action'));
+
+        return response()->json(['data' => $item], 202);
     }
 
     public function pending(): JsonResponse
@@ -37,7 +56,7 @@ class ContributionController extends Controller
 
     public function review(MosqueContribution $contribution, ReviewContributionRequest $request): JsonResponse
     {
-        $item = $this->workflow->review($contribution, $request->user(), $request->validated('status'), $request->validated('moderator_note'));
+        $item = $this->workflow->review($contribution, $request->user(), $request->validated('status'), $request->validated('moderator_note'), $request->integer('revision', 1));
 
         return response()->json(['data' => $item]);
     }

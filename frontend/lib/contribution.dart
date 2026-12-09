@@ -7,10 +7,12 @@ class ContributionPage extends StatefulWidget {
     super.key,
     this.client,
     this.selection,
+    this.correction,
     this.locate = _currentFix,
   });
   final http.Client? client;
   final PhotoSelection? selection;
+  final Proposal? correction;
   final Future<LocationFix> Function() locate;
   @override
   State<ContributionPage> createState() => _ContributionPageState();
@@ -20,6 +22,8 @@ class _ContributionPageState extends State<ContributionPage> {
   final _name = TextEditingController(), _address = TextEditingController();
   late final _client = widget.client ?? http.Client();
   final _owner = mobileSession.userId;
+  final _description = TextEditingController();
+  bool _removePhotos = false;
   Signature _signature = Signature.anonymous;
   String? _credit;
   bool _sign = false;
@@ -27,6 +31,14 @@ class _ContributionPageState extends State<ContributionPage> {
   @override
   void initState() {
     super.initState();
+    if (widget.correction case final item?) {
+      _name.text = item.name;
+      _address.text = item.address;
+      _description.text = item.description;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _entranceKey.currentState?.restoreDraft(item.point);
+      });
+    }
     final token = mobileSession.token;
     if (token != null) unawaited(_loadSignature(token));
     if (_owner != null && token != null) {
@@ -57,7 +69,12 @@ class _ContributionPageState extends State<ContributionPage> {
   final _entranceKey = GlobalKey<_EntrancePickerState>();
   final _form = GlobalKey<FormState>();
   late final _selection = widget.selection ?? PhotoSelection();
-  final _checkpoint = PhotoCheckpoint(MosqueApi.baseUrl);
+  late final _checkpoint = PhotoCheckpoint(
+    MosqueApi.baseUrl,
+    scope: widget.correction == null
+        ? 'new'
+        : '${widget.correction!.id}-${widget.correction!.revision}',
+  );
   String? _photoNotice;
   List<Uint8List> get _photos => _selection.files;
   LatLng? _confirmed;
@@ -68,6 +85,7 @@ class _ContributionPageState extends State<ContributionPage> {
   @override
   void dispose() {
     _name.dispose();
+    _description.dispose();
     _address.dispose();
     if (widget.client == null) _client.close();
     super.dispose();
@@ -118,6 +136,7 @@ class _ContributionPageState extends State<ContributionPage> {
       if (mounted && draft != null && mobileSession.userId == _owner) {
         _name.text = draft.name;
         _address.text = draft.address;
+        _description.text = draft.description;
         _photos.addAll(draft.photos);
         if (draft.point case final point?) {
           _entranceKey.currentState?.restoreDraft(point);
@@ -159,6 +178,7 @@ class _ContributionPageState extends State<ContributionPage> {
         point: _entranceKey.currentState?.draft,
         photos: _photos,
         missing: false,
+        description: _description.text,
       ));
       try {
         if (!mounted) return;
@@ -198,6 +218,9 @@ class _ContributionPageState extends State<ContributionPage> {
           address: _address.text.trim(),
           latitude: point.latitude,
           longitude: point.longitude,
+          correction: widget.correction,
+          description: _description.text.trim(),
+          removePhotos: _removePhotos,
           photos: _photos,
           signature: _sign ? _signature : Signature.anonymous,
         )
@@ -212,7 +235,9 @@ class _ContributionPageState extends State<ContributionPage> {
 
   @override
   Widget build(BuildContext context) => _Editor(
-    title: 'Proposer une mosquée',
+    title: widget.correction == null
+        ? 'Proposer une mosquée'
+        : 'Corriger la proposition',
     busy: _busy,
     error: _error,
     action: Column(
@@ -236,16 +261,26 @@ class _ContributionPageState extends State<ContributionPage> {
             child: const Text('Ouvrir les réglages'),
           ),
         SendAction(
-          'Soumettre à la modération',
+          widget.correction == null
+              ? 'Soumettre à la modération'
+              : 'Renvoyer pour vérification',
           _task == _Task.send,
           _busy ? null : () => _run(_Task.send, _send),
         ),
       ],
     ),
     children: [
-      const Text(
-        'COTONOU  •  BÉNIN',
-        style: TextStyle(
+      if (widget.correction?.note case final note?) ...[
+        const _Section('À corriger'),
+        Text(note),
+        gap,
+      ],
+      Text(
+        widget.correction == null
+            ? 'COTONOU  •  BÉNIN'
+            : '${widget.correction!.city}  •  ${widget.correction!.country}'
+                  .toUpperCase(),
+        style: const TextStyle(
           fontWeight: FontWeight.bold,
           color: pine,
           fontSize: 11,
@@ -296,10 +331,41 @@ class _ContributionPageState extends State<ContributionPage> {
               validator: (v) =>
                   v!.trim().length > 255 ? '255 caractères maximum.' : null,
             ),
+            if (widget.correction != null) ...[
+              gap,
+              TextFormField(
+                controller: _description,
+                enabled: !_busy,
+                maxLines: 3,
+                maxLength: 2000,
+                decoration: const InputDecoration(
+                  labelText: 'Description (facultatif)',
+                ),
+              ),
+            ],
           ],
         ),
       ),
       const _Section('Photos', optional: true),
+      if ((widget.correction?.photoCount ?? 0) > 0) ...[
+        if (_photos.isEmpty)
+          SwitchListTile.adaptive(
+            contentPadding: EdgeInsets.zero,
+            title: Text(
+              'Conserver les photos existantes (${widget.correction!.photoCount})',
+            ),
+            value: !_removePhotos,
+            onChanged: _busy ? null : (v) => setState(() => _removePhotos = !v),
+          ),
+        Text(
+          _photos.isNotEmpty
+              ? 'Les nouvelles photos remplaceront toutes les précédentes.'
+              : _removePhotos
+              ? 'Les photos précédentes seront retirées à l’envoi.'
+              : 'Ajouter des photos remplacera la sélection précédente.',
+        ),
+        gap,
+      ],
       _Photos(
         files: _photos,
         loading: _task == _Task.photo,
@@ -313,6 +379,11 @@ class _ContributionPageState extends State<ContributionPage> {
         }),
       ),
       gap,
+      const _Section('Signature publique'),
+      if (_credit == null && !_signatureFailed)
+        const Text(
+          'Pour signer avec votre nom ou un pseudonyme, choisissez une signature dans Mon compte avant de proposer une mosquée.',
+        ),
       if (_signatureFailed)
         TextButton.icon(
           onPressed: _busy

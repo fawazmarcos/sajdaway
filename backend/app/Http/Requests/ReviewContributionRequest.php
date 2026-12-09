@@ -11,11 +11,17 @@ class ReviewContributionRequest extends FormRequest
         return $this->user()?->isModerator() ?? false;
     }
 
+    public function messages(): array
+    {
+        return ['moderator_note.required_if' => 'Précisez le motif de la décision.'];
+    }
+
     public function rules(): array
     {
         return [
             'status' => ['required', 'in:published,needs_correction,rejected,archived'],
-            'moderator_note' => ['nullable', 'string', 'max:2000'],
+            'revision' => ['sometimes', 'integer', 'min:1'],
+            'moderator_note' => ['required_if:status,needs_correction,rejected', 'nullable', 'string', 'max:2000'],
         ];
     }
 }

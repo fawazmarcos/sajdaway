@@ -51,7 +51,7 @@ class PublicationIntegrityTest extends TestCase
         $other = User::factory()->create(['role' => 'admin']);
         Sanctum::actingAs($other);
         foreach (['archived', 'published', 'rejected'] as $status) {
-            $this->patchJson($url, compact('status'))->assertConflict();
+            $this->patchJson($url, compact('status') + ['moderator_note' => 'Déjà traitée'])->assertConflict();
         }
         $this->assertEquals($this->moderator->id, $item->fresh()->reviewed_by);
         Notification::assertSentToTimes($this->author, ContributionStatusChanged::class, 1);
@@ -66,6 +66,8 @@ class PublicationIntegrityTest extends TestCase
         $this->assertDatabaseHas('mosques', ['id' => $mosque->id, 'withdrawn_by' => $other->id, 'withdrawal_reason' => $payload['reason'], 'publication_status' => 'archived']);
         $this->assertNotNull($mosque->fresh()->withdrawn_at);
         $this->assertSame('published', $item->fresh()->status);
+        Sanctum::actingAs($this->author);
+        $this->getJson('/api/v1/contributions/mine')->assertJsonPath('data.0.status', 'archived')->assertDontSee('Fermeture confirmée');
         $this->getJson("/api/v1/mosques/$mosque->id")->assertNotFound();
         $this->getJson('/api/v1/mosques')->assertJsonCount(0, 'data');
     }
@@ -119,7 +121,7 @@ class PublicationIntegrityTest extends TestCase
         $item = $this->pending();
         DB::beginTransaction();
         try {
-            $this->patchJson(self::BASE."contributions/$item->id", ['status' => 'rejected'])->assertOk();
+            $this->patchJson(self::BASE."contributions/$item->id", ['status' => 'rejected', 'moderator_note' => 'Doublon'])->assertOk();
             Notification::assertNothingSent();
         } finally {
             DB::rollBack();

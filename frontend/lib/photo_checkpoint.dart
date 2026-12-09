@@ -11,6 +11,7 @@ import 'contribution_photo.dart';
 typedef PhotoDraft = ({
   String name,
   String address,
+  String description,
   LatLng? point,
   List<Uint8List> photos,
   bool missing,
@@ -19,7 +20,9 @@ typedef PhotoDraft = ({
 /// One short-lived checkpoint while an external picker owns the screen.
 /// A different account must never receive the pending native selection.
 class PhotoCheckpoint {
-  PhotoCheckpoint(String api) : _key = 'sajdaway.picker.$api';
+  PhotoCheckpoint(String api, {this.scope = 'new'})
+    : _key = 'sajdaway.picker.$api';
+  final String scope;
   final String _key;
   static const _storage = FlutterSecureStorage(
     iOptions: IOSOptions(
@@ -40,10 +43,12 @@ class PhotoCheckpoint {
         key: _key,
         value: jsonEncode({
           'owner': owner,
+          'scope': scope,
           'created': DateTime.now().millisecondsSinceEpoch,
           'dir': dir.uri.pathSegments.where((s) => s.isNotEmpty).last,
           'name': draft.name,
           'address': draft.address,
+          'description': draft.description,
           'lat': draft.point?.latitude,
           'lng': draft.point?.longitude,
           'hashes': hashes,
@@ -78,6 +83,7 @@ class PhotoCheckpoint {
           DateTime.now().millisecondsSinceEpoch - (data['created'] as int);
       if (owner == null ||
           owner != data['owner'] ||
+          (data['scope'] ?? 'new') != scope ||
           age < 0 ||
           age > const Duration(hours: 1).inMilliseconds) {
         return null;
@@ -98,6 +104,7 @@ class PhotoCheckpoint {
       return (
         name: data['name'] as String,
         address: data['address'] as String,
+        description: data['description'] as String? ?? '',
         point: lat == null || lng == null ? null : LatLng(lat, lng),
         photos: photos,
         missing: photos.length != hashes.length,

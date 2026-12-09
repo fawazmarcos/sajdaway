@@ -101,6 +101,7 @@ void main() {
         point: const LatLng(6.37, 2.42),
         photos: [sample(10), sample(11)],
         missing: false,
+        description: 'Portail',
       );
       await store.save(1, draft);
       expect(await store.take(2), isNull);

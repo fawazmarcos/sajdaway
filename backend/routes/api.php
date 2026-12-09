@@ -29,6 +29,7 @@ Route::prefix('v1')->group(function (): void {
         Route::get('/auth/session', [AuthController::class, 'current']);
         Route::post('/auth/logout', [AuthController::class, 'logout']);
         Route::post('/contributions', [ContributionController::class, 'store']);
+        Route::post('/contributions/{id}/correct', [ContributionController::class, 'correct'])->whereNumber('id')->middleware('throttle:10,1,correction');
         Route::get('/contributions/mine', [ContributionController::class, 'mine']);
         Route::post('/mosques/{mosque}/reports', [ReportController::class, 'store'])->middleware('throttle:10,1');
 
