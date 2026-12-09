@@ -154,12 +154,16 @@ class MobileSession extends ChangeNotifier {
       await _tail;
       final queued = await _readQueue();
       final send = revoke ?? MosqueApi(client: client).revoke;
+      var complete = true;
       for (final value in queued) {
         if (value == _token) await clear(value);
-        if (!await send(value)) return false;
+        if (!await send(value)) {
+          complete = false;
+          continue;
+        }
         await _editQueue((q) => q.remove(value));
       }
-      return true;
+      return complete;
     } on Exception {
       return false;
     } finally {

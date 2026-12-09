@@ -84,7 +84,7 @@ class _PasswordPageState extends State<PasswordPage> {
       key: ObjectKey(controller),
       controller: controller,
       enabled: !_busy,
-      obscureText: _hidden && !code,
+      obscureText: controller == _proof || _hidden,
       enableSuggestions: false,
       autocorrect: false,
       autofillHints: [
@@ -106,8 +106,8 @@ class _PasswordPageState extends State<PasswordPage> {
             ? null
             : IconButton(
                 tooltip: _hidden
-                    ? 'Afficher les mots de passe'
-                    : 'Masquer les mots de passe',
+                    ? 'Afficher le nouveau mot de passe et sa confirmation'
+                    : 'Masquer le nouveau mot de passe et sa confirmation',
                 icon: Icon(
                   _hidden
                       ? Icons.visibility_outlined
@@ -200,6 +200,7 @@ class _PasswordPageState extends State<PasswordPage> {
                     ? null
                     : () => setState(() {
                         _sent = false;
+                        _hidden = true;
                         _error = null;
                         _proof.clear();
                         _password.clear();

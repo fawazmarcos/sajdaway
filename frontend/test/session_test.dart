@@ -92,4 +92,37 @@ void main() {
       expect(await api.revoke('old'), status != 503);
     }
   });
+
+  test(
+    'Une révocation indisponible ne bloque pas les autres comptes',
+    () async {
+      FlutterSecureStorage.setMockInitialValues({});
+      final device = MobileSession();
+      addTearDown(device.dispose);
+      await device.discard('first', (_) async => false);
+      await device.discard('second', (_) async => false);
+      final attempts = <String>[];
+      expect(
+        await device.retryRevocations(
+          revoke: (token) async {
+            attempts.add(token);
+            return token == 'second';
+          },
+        ),
+        isFalse,
+      );
+      expect(attempts, ['first', 'second']);
+      attempts.clear();
+      expect(
+        await device.retryRevocations(
+          revoke: (token) async {
+            attempts.add(token);
+            return true;
+          },
+        ),
+        isTrue,
+      );
+      expect(attempts, ['first']);
+    },
+  );
 }

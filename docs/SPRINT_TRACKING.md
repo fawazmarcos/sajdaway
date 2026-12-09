@@ -82,3 +82,9 @@ Le compte mobile permet de modifier le nom, le pseudonyme et la signature propos
 Les 28 tests Laravel (202 assertions) et les 22 tests Flutter passent en local. La migration additive a été appliquée en local. Le simulateur iPhone 17 Pro Max a reçu la nouvelle version. Le verrouillage du Mac a empêché la revue visuelle interactive.
 
 M02 reste ouvert. Proposer M02-C pour la recette sur appareil, le contrôle de la réception du courriel et la revue de clôture avant tout autre module.
+
+## SC-02 · M02-C · 9 décembre 2026
+
+La [recette technique et les six captures](RECETTE_MOBILE_CONTRIBUTEUR.md#m02-c--9-décembre-2026) couvrent M02-01 à M02-03. Deux corrections sont protégées par des tests. Un échec de révocation laisse passer les autres comptes. Afficher le nouveau mot de passe conserve la preuve d’identité masquée. Les 28 tests Laravel (202 assertions) et les 25 tests Flutter passent en local, ainsi que le formatage et l’analyse Dart.
+
+La réception SMTP est confirmée sur une file isolée. La reprise hors ligne utilise une panne injectée. M02 reste ouvert pour la recette physique iOS et Android et l’acceptation du porteur. M03-01, recherche de proximité, attend cette décision.
