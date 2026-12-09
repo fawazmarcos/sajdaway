@@ -6,6 +6,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'moderation_page.dart';
 
@@ -204,6 +205,35 @@ class MosqueDetailsPage extends StatelessWidget {
           ],
           const SizedBox(height: 16),
           Text('Dernière vérification : ${mosque.lastVerifiedLabel}'),
+          const SizedBox(height: 16),
+          FilledButton.icon(
+            icon: const Icon(Icons.directions_outlined),
+            label: const Text('Ouvrir l’itinéraire'),
+            onPressed: () async {
+              final destination = mosque.position;
+              final uri = Uri.https('www.google.com', '/maps/dir/', {
+                'api': '1',
+                'destination':
+                    '${destination.latitude},${destination.longitude}',
+              });
+              try {
+                if (await launchUrl(
+                  uri,
+                  mode: LaunchMode.externalApplication,
+                )) {
+                  return;
+                }
+              } on Exception catch (_) {
+                // The platform may have no handler available.
+              }
+              if (!context.mounted) return;
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('Impossible d’ouvrir l’itinéraire.'),
+                ),
+              );
+            },
+          ),
         ],
       ),
     );
