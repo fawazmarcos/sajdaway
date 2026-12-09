@@ -94,3 +94,9 @@ La réception SMTP est confirmée sur une file isolée. La reprise hors ligne ut
 Le feu vert du porteur permet de passer de M02 à M03. Les contrôles sur appareils physiques de M02 restent inscrits dans la recette mobile. M03 est le seul module actif.
 
 M03-01 couvre la recherche de proximité sur demande à Cotonou. La [recette T04](TEST_PLAN.md#t04--proximité-à-cotonou--9-décembre-2026) distingue tests automatisés, rendu sur simulateur et vérifications sur place. La prochaine étape proposée est M03-B, recherche par zone et pagination synchronisée entre liste et carte. Attendre le feu vert.
+
+## SC-03 · M03-B · 9 décembre 2026
+
+M03-02 est livré pour la recherche par ville et par cadre de carte, le chargement progressif et la reprise réseau. La [recette](TEST_PLAN.md#t04--recherche-par-ville-et-zone--9-décembre-2026) couvre les données fictives en environnement isolé. Les 36 tests Laravel (243 assertions) et les 34 tests Flutter passent localement. Le contrat est documenté dans le [jalon de recherche](MILESTONE_02_SEARCH.md).
+
+M03 reste ouvert. Proposer M03-C, recette complète de la recherche et revue de clôture, avant tout démarrage de M04.

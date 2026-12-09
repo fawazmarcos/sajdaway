@@ -80,9 +80,9 @@ class MosqueDetailsPage extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'COTONOU   /   BÉNIN',
-                  style: TextStyle(
+                Text(
+                  '${mosque.city}   /   ${mosque.country}'.toUpperCase(),
+                  style: const TextStyle(
                     color: _pine,
                     fontSize: 12,
                     fontWeight: FontWeight.w700,

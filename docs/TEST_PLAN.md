@@ -128,3 +128,11 @@ Sur le simulateur iPhone 17 Pro Max, le point a été injecté dans le client de
 Les tests Flutter couvrent le refus, le service désactivé, l’annulation avant une réponse tardive, la recherche manuelle, le changement de rayon, le passage à la carte et la reprise après une réponse 503. Laravel couvre les coordonnées invalides, la non-publication, le tri, le filtrage et les limites géographiques.
 
 Sur iOS et Android physiques, depuis un point connu, vérifier le consentement système, la position approximative, la précision indiquée et le renouvellement après déplacement. Refuser puis réautoriser depuis les réglages. Comparer la liste avec la carte et contrôler le retour sans GPS. Utiliser des fiches validées pour juger la pertinence sur le terrain.
+
+## T04 · Recherche par ville et zone · 9 décembre 2026
+
+Recette M03-B exécutée par Codex. L’iPhone 17 Pro Max simulé a utilisé une base isolée de 25 lieux fictifs. Les captures montrent [l’accueil](recette/m03/m3b-home.png), [le changement de ville](recette/m03/m3b-cities.png) et [le regroupement des repères](recette/m03/m3b-map.png). La capture de Porto-Novo précède la précision « à Cotonou » ajoutée au bouton de proposition hors du pilote. Les données de test ne sont pas dans la base du pilote.
+
+Les tests de widgets couvrent le déplacement puis la confirmation de la zone, la carte vide, le changement de ville, l’ouverture de deux fiches superposées, la reprise après erreur, le double chargement et la réponse tardive. Les tests Laravel couvrent les villes homonymes, la publication, les limites géographiques, les curseurs invalides, les distances égales et la suppression d’une ligne avant le curseur.
+
+Pour la clôture M03-C, vérifier sur iOS et Android physiques les gestes de carte, le clavier et le retour de détail, puis les autorisations GPS et le passage hors ligne pendant le chargement. Confirmer la précision sur place avec des fiches vérifiées.

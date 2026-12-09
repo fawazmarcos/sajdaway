@@ -13,6 +13,8 @@ Route::prefix('v1')->group(function (): void {
     Route::post('/auth/register', [AuthController::class, 'register'])->middleware('throttle:registration');
     Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:login');
     Route::middleware('throttle:60,1')->group(function (): void {
+        Route::get('/mosques/cities', [MosqueController::class, 'cities']);
+        Route::post('/mosques/area', [MosqueController::class, 'index'])->name('mosques.area');
         Route::post('/mosques/nearby', [MosqueController::class, 'index']);
         Route::get('/mosques', [MosqueController::class, 'index']);
         Route::get('/mosques/{mosque}', [MosqueController::class, 'show']);

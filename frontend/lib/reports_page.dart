@@ -167,7 +167,7 @@ class _ReportsPageState extends State<ReportsPage> {
                       ),
                     ),
                     Text(
-                      place.address ?? 'Cotonou',
+                      place.address ?? place.city,
                       style: const TextStyle(color: Colors.white70),
                     ),
                   ],

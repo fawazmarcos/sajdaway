@@ -23,24 +23,60 @@ class _MosqueSearchPageState extends State<MosqueSearchPage> {
   Timer? _debounce;
   bool _showMap = false;
   String _query = '';
-  late Future<List<Mosque>> _results;
+  City _city = pilotCity;
+  int _cityVersion = 0;
+  MapCamera? _window;
+  late final _api = MosqueApi(client: _client);
+  late final _results = DirectoryResults((query, cursor) async {
+    if (widget.loadMosques case final load?) {
+      return (items: await load(query.text), next: null);
+    }
+    return _api.searchPage(query, cursor);
+  });
 
-  Future<List<Mosque>> _load(String query) =>
-      (widget.loadMosques?.call(query) ??
-              MosqueApi(
-                client: _client,
-              ).list(city: 'Cotonou', search: query, nearby: _area))
-          .timeout(const Duration(seconds: 12));
+  void _load() {
+    _results.replace((
+      city: _city,
+      text: _query,
+      nearby: _area,
+      bounds: _window?.visibleBounds,
+    ));
+  }
+
+  Future<void> _chooseCity() async {
+    FocusScope.of(context).unfocus();
+    final city = await showModalBottomSheet<City>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      useSafeArea: true,
+      builder: (_) => _CityPicker(_api, _city),
+    );
+    if (!mounted || city == null) return;
+    _cityVersion++;
+    _city = city;
+    _window = null;
+    _area = null;
+    _search.clear();
+    _submit('', refresh: true);
+  }
+
+  void _searchWindow(MapCamera camera) {
+    _window = camera;
+    _area = null;
+    _submit(_search.text, refresh: true);
+  }
 
   @override
   void initState() {
     super.initState();
-    _results = _load('');
+    _load();
   }
 
   @override
   void dispose() {
     _debounce?.cancel();
+    _results.dispose();
     _search.dispose();
     if (widget.client == null) _client.close();
     super.dispose();
@@ -52,14 +88,144 @@ class _MosqueSearchPageState extends State<MosqueSearchPage> {
     if (!refresh && query == _query) return;
     setState(() {
       _query = query;
-      // A fast failure may precede the next frame. FutureBuilder still receives it.
-      _results = _load(query)..ignore();
+      _load();
     });
   }
 
   void _onChanged(String value) {
     _debounce?.cancel();
     _debounce = Timer(const Duration(milliseconds: 350), () => _submit(value));
+  }
+
+  Widget _resultSlivers() {
+    final items = _results.items;
+    final waiting = _results.loading;
+    final error = _results.error;
+    final title = _window != null
+        ? 'Dans cette zone'
+        : _area != null
+        ? 'Les plus proches'
+        : _query.isEmpty
+        ? 'Explorer ${_city.name}'
+        : 'Résultats';
+    return SliverPadding(
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+      sliver: SliverMainAxisGroup(
+        slivers: [
+          SliverToBoxAdapter(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        title,
+                        style: const TextStyle(
+                          fontSize: 22,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: -.6,
+                          color: _pine,
+                        ),
+                      ),
+                    ),
+                    if (items.isNotEmpty || _window != null)
+                      TextButton.icon(
+                        onPressed: () => setState(() => _showMap = !_showMap),
+                        icon: Icon(
+                          _showMap
+                              ? Icons.format_list_bulleted_rounded
+                              : Icons.map_outlined,
+                          size: 18,
+                        ),
+                        label: Text(_showMap ? 'Liste' : 'Carte'),
+                      ),
+                  ],
+                ),
+                SizedBox(
+                  height: 3,
+                  child: waiting && items.isEmpty
+                      ? const LinearProgressIndicator(
+                          semanticsLabel: 'Chargement des mosquées',
+                        )
+                      : null,
+                ),
+                if (_showMap && (items.isNotEmpty || _window != null))
+                  _SearchMap(
+                    mosques: items,
+                    origin: _area?.center,
+                    window: _window,
+                    onSearch: _searchWindow,
+                  ),
+                if (waiting && items.isEmpty)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 22),
+                    child: Text('Recherche des lieux de prière…'),
+                  ),
+                if (!waiting && items.isEmpty && error == null) ...[
+                  gap,
+                  Text(
+                    _window != null
+                        ? 'Aucune mosquée dans cette zone. Déplacez la carte ou élargissez la vue.'
+                        : _area == null
+                        ? 'Aucune mosquée trouvée.'
+                        : 'Aucune mosquée dans ce rayon. Modifiez le rayon ou revenez à la recherche sans GPS.',
+                  ),
+                  if (_query.isNotEmpty)
+                    TextButton(
+                      onPressed: () {
+                        _search.clear();
+                        _submit('');
+                      },
+                      child: Text(
+                        _area == null && _window == null
+                            ? 'Afficher toutes les mosquées'
+                            : 'Effacer le filtre',
+                      ),
+                    ),
+                ],
+              ],
+            ),
+          ),
+          if (!_showMap)
+            SliverList.builder(
+              itemCount: items.length,
+              itemBuilder: (context, i) => MosqueTile(mosque: items[i]),
+            ),
+          SliverToBoxAdapter(
+            child: Column(
+              children: [
+                if (error != null) ...[
+                  gap,
+                  Text(error),
+                  TextButton(
+                    onPressed: _results.hasMore
+                        ? _results.more
+                        : () => _submit(_search.text, refresh: true),
+                    child: const Text('Réessayer'),
+                  ),
+                ] else if (_results.hasMore) ...[
+                  gap,
+                  Text(
+                    '${items.length} lieux affichés · Autres résultats disponibles',
+                  ),
+                  if (waiting)
+                    const LinearProgressIndicator(
+                      semanticsLabel: 'Chargement de la suite',
+                    )
+                  else
+                    OutlinedButton.icon(
+                      onPressed: _results.more,
+                      icon: const Icon(Icons.expand_more),
+                      label: const Text('Voir plus'),
+                    ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -79,7 +245,12 @@ class _MosqueSearchPageState extends State<MosqueSearchPage> {
                       if (mounted) _submit(_search.text, refresh: true);
                     }),
                     const SizedBox(height: 10),
-                    if (MediaQuery.sizeOf(context).height > 650) const _Cover(),
+                    if (MediaQuery.sizeOf(context).height > 650)
+                      _Cover(
+                        _window == null
+                            ? '${_city.name}  •  ${_city.country}'.toUpperCase()
+                            : 'ZONE DE LA CARTE',
+                      ),
                     const SizedBox(height: 16),
                     Material(
                       color: Colors.white,
@@ -91,11 +262,13 @@ class _MosqueSearchPageState extends State<MosqueSearchPage> {
                         valueListenable: _search,
                         builder: (context, value, _) => TextField(
                           controller: _search,
+                          maxLength: 120,
                           onChanged: _onChanged,
                           onSubmitted: _submit,
                           textInputAction: TextInputAction.search,
                           decoration: InputDecoration(
                             filled: false,
+                            counterText: '',
                             border: InputBorder.none,
                             contentPadding: const EdgeInsets.symmetric(
                               vertical: 17,
@@ -126,123 +299,60 @@ class _MosqueSearchPageState extends State<MosqueSearchPage> {
                     const SizedBox(height: 8),
                     Align(
                       alignment: Alignment.centerLeft,
-                      child: _NearbyControl(
-                        area: _area,
-                        locate: widget.locate,
-                        onChange: (area) {
-                          _area = area;
-                          _submit(_search.text, refresh: true);
-                        },
+                      child: Wrap(
+                        spacing: 8,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          TextButton.icon(
+                            onPressed: _chooseCity,
+                            icon: const Icon(
+                              Icons.location_on_outlined,
+                              size: 18,
+                            ),
+                            label: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    _window == null
+                                        ? _city.name
+                                        : 'Changer de ville',
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                                const Icon(Icons.expand_more, size: 17),
+                              ],
+                            ),
+                          ),
+                          if (_window != null)
+                            InputChip(
+                              label: const Text('Zone de la carte'),
+                              deleteButtonTooltipMessage: 'Revenir à la ville',
+                              onDeleted: () {
+                                _window = null;
+                                _submit(_search.text, refresh: true);
+                              },
+                            )
+                          else
+                            _NearbyControl(
+                              key: ValueKey(_cityVersion),
+                              area: _area,
+                              locate: widget.locate,
+                              onChange: (area) {
+                                _area = area;
+                                _submit(_search.text, refresh: true);
+                              },
+                            ),
+                        ],
                       ),
                     ),
                   ],
                 ),
               ),
             ),
-            FutureBuilder<List<Mosque>>(
-              future: _results,
-              builder: (context, snapshot) {
-                final items = snapshot.connectionState == ConnectionState.done
-                    ? snapshot.data ?? const <Mosque>[]
-                    : const <Mosque>[];
-                final waiting =
-                    snapshot.connectionState != ConnectionState.done;
-                return SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
-                  sliver: SliverList.list(
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              _area != null
-                                  ? 'Les plus proches'
-                                  : _query.isEmpty
-                                  ? 'Explorer Cotonou'
-                                  : 'Résultats',
-                              style: const TextStyle(
-                                fontSize: 22,
-                                fontWeight: FontWeight.w700,
-                                letterSpacing: -.6,
-                                color: _pine,
-                              ),
-                            ),
-                          ),
-                          if (items.isNotEmpty)
-                            TextButton.icon(
-                              onPressed: () =>
-                                  setState(() => _showMap = !_showMap),
-                              icon: Icon(
-                                _showMap
-                                    ? Icons.format_list_bulleted_rounded
-                                    : Icons.map_outlined,
-                                size: 18,
-                              ),
-                              label: Text(_showMap ? 'Liste' : 'Carte'),
-                            ),
-                        ],
-                      ),
-                      SizedBox(
-                        height: 3,
-                        child: waiting
-                            ? const LinearProgressIndicator(
-                                semanticsLabel: 'Chargement des mosquées',
-                              )
-                            : null,
-                      ),
-                      if (waiting && items.isEmpty) ...[
-                        const Padding(
-                          padding: EdgeInsets.symmetric(vertical: 22),
-                          child: Text('Recherche des lieux de prière…'),
-                        ),
-                      ],
-                      if (snapshot.hasError && !waiting)
-                        _ErrorState(
-                          onRetry: () => _submit(_search.text, refresh: true),
-                        )
-                      else if (items.isEmpty && !waiting)
-                        Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 22),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                _area == null
-                                    ? 'Aucune mosquée trouvée.'
-                                    : 'Aucune mosquée de Cotonou dans ce rayon. Modifiez le rayon ou revenez à la recherche sans GPS.',
-                              ),
-                              if (_query.isNotEmpty)
-                                TextButton(
-                                  onPressed: () {
-                                    _search.clear();
-                                    _submit('');
-                                  },
-                                  child: Text(
-                                    _area == null
-                                        ? 'Afficher toutes les mosquées'
-                                        : 'Effacer le filtre',
-                                  ),
-                                ),
-                            ],
-                          ),
-                        )
-                      else ...[
-                        if (_showMap && items.isNotEmpty) ...[
-                          _MosqueMap(
-                            mosques: items,
-                            origin: _area?.center,
-                            height: 320,
-                            openDetails: true,
-                          ),
-                          const SizedBox(height: 12),
-                        ] else
-                          for (final mosque in items)
-                            MosqueTile(mosque: mosque),
-                      ],
-                    ],
-                  ),
-                );
-              },
+            ListenableBuilder(
+              listenable: _results,
+              builder: (context, _) => _resultSlivers(),
             ),
           ],
         ),
@@ -254,7 +364,12 @@ class _MosqueSearchPageState extends State<MosqueSearchPage> {
               child: FilledButton.icon(
                 onPressed: () => _openForm(context),
                 icon: const Icon(Icons.add_location_alt_outlined),
-                label: const Text('Proposer une mosquée'),
+                label: Text(
+                  _city == pilotCity && _window == null
+                      ? 'Proposer une mosquée'
+                      : 'Proposer une mosquée à Cotonou',
+                  textAlign: TextAlign.center,
+                ),
               ),
             ),
     );
@@ -272,7 +387,7 @@ class _ErrorState extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Text('Impossible de charger les mosquées.'),
+          const Text('Impossible de charger les villes.'),
           const SizedBox(height: 8),
           FilledButton(onPressed: onRetry, child: const Text('Réessayer')),
         ],
@@ -308,7 +423,8 @@ class _Brand extends StatelessWidget {
 }
 
 class _Cover extends StatelessWidget {
-  const _Cover();
+  const _Cover(this.label);
+  final String label;
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, box) {
@@ -330,9 +446,11 @@ class _Cover extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text(
-              'COTONOU  •  BÉNIN',
-              style: TextStyle(
+            Text(
+              label,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
                 fontWeight: FontWeight.w700,
                 color: Color(0xffffda96),
                 fontSize: 11,
@@ -420,8 +538,8 @@ class MosqueTile extends StatelessWidget {
                   const SizedBox(height: 5),
                   Text(
                     title != mosque.name
-                        ? 'Cotonou  ·  Démo'
-                        : mosque.address ?? 'Cotonou',
+                        ? '${mosque.city}  ·  Démo'
+                        : mosque.address ?? mosque.city,
                     style: const TextStyle(
                       fontSize: 14,
                       letterSpacing: 0,

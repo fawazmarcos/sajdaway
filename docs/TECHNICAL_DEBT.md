@@ -66,3 +66,7 @@ D07 dispose désormais du parcours de récupération. La notification est chiffr
 ## M03-A · 9 décembre 2026
 
 D08 reste partiellement ouvert. Le filtre géographique SQL précède le calcul exact. Sur une base SQLite temporaire de 50 000 fiches fictives espacées de 0,001 degré en latitude le long du même méridien, une requête locale par rayon a renvoyé 17, 89 et 550 résultats pour 1, 5 et 50 km, dans l’ordre attendu. Temps observés de 249 ms au premier appel, puis 27 et 48 ms. Ces mesures ponctuelles ne représentent ni une charge concurrente ni une zone dense. Borner les réponses et tester la pagination en M03-B.
+
+## M03-B · 9 décembre 2026
+
+D08 dispose d’une pagination par curseur, d’index et d’un tri calculé en base. Sur SQLite temporaire, 50 000 lieux fictifs concentrés dans un rectangle de quelques kilomètres. Les cinq premières pages de 20 ont renvoyé 100 identifiants distincts dans chaque mode. Temps HTTP locaux en millisecondes pour la zone (263, 25, 24, 24, 24) et la proximité (71, 91, 90, 91, 94). La première requête de zone inclut le démarrage à froid. La migration a été annulée et réappliquée sur cette base. Ces observations ne valident ni PostgreSQL ni une charge concurrente. La proximité recalcule les distances des candidats à chaque page.

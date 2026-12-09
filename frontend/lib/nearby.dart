@@ -38,6 +38,7 @@ Future<LocationFix> _currentFix() async {
 
 class _NearbyControl extends StatefulWidget {
   const _NearbyControl({
+    super.key,
     required this.onChange,
     required this.locate,
     required this.area,
@@ -125,7 +126,7 @@ class _NearbyControlState extends State<_NearbyControl> {
                 gap,
                 Text(
                   area == null
-                      ? 'SajdaWay relève votre position une fois. Tant que ce mode est actif, chaque recherche envoie ce point au serveur pour classer les mosquées de Cotonou à vol d’oiseau.'
+                      ? 'SajdaWay relève votre position une fois. Tant que ce mode est actif, chaque recherche envoie ce point au serveur pour classer les mosquées de la ville choisie à vol d’oiseau.'
                       : 'Choisissez le rayon autour de votre dernier point GPS. Les distances sont à vol d’oiseau.',
                 ),
                 gap,

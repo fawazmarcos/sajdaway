@@ -6,12 +6,16 @@ class _MosqueMap extends StatelessWidget {
     required this.height,
     this.openDetails = false,
     this.origin,
+    this.window,
+    this.onMove,
   });
 
   final List<Mosque> mosques;
   final double height;
   final bool openDetails;
   final LatLng? origin;
+  final MapCamera? window;
+  final ValueChanged<MapCamera>? onMove;
 
   @override
   Widget build(BuildContext context) {
@@ -19,25 +23,30 @@ class _MosqueMap extends StatelessWidget {
       ?origin,
       for (final mosque in mosques) mosque.position,
     }.toList();
-    final scheme = Theme.of(context).colorScheme;
+
     return ClipRRect(
       borderRadius: BorderRadius.circular(24),
       child: SizedBox(
         height: height,
         child: FlutterMap(
-          key: ValueKey(Object.hashAll(points)),
+          key: ValueKey(window == null ? Object.hashAll(points) : null),
           options: MapOptions(
-            initialCameraFit: points.length > 1
+            onPositionChanged: (camera, gesture) {
+              if (gesture) onMove?.call(camera);
+            },
+            initialCameraFit: window == null && points.length > 1
                 ? CameraFit.coordinates(
                     coordinates: points,
                     padding: const EdgeInsets.all(44),
                     maxZoom: 16,
                   )
                 : null,
-            initialCenter: points.length == 1
-                ? mosques.first.position
-                : const LatLng(6.37, 2.42),
-            initialZoom: mosques.length == 1 ? 16 : 12,
+            initialCenter:
+                window?.center ??
+                (points.length == 1
+                    ? mosques.first.position
+                    : const LatLng(6.37, 2.42)),
+            initialZoom: window?.zoom ?? (mosques.length == 1 ? 16 : 12),
             backgroundColor: const Color(0xFFE8EEE5),
             interactionOptions: InteractionOptions(
               flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
@@ -70,37 +79,9 @@ class _MosqueMap extends StatelessWidget {
                       ),
                     ),
                   ),
-                for (final mosque in mosques)
-                  Marker(
-                    point: mosque.position,
-                    width: 48,
-                    height: 48,
-                    child: Material(
-                      color: scheme.primary,
-                      shape: const CircleBorder(
-                        side: BorderSide(color: Colors.white, width: 2),
-                      ),
-                      elevation: 3,
-                      child: !openDetails
-                          ? Icon(Icons.mosque_outlined, color: scheme.onPrimary)
-                          : IconButton(
-                              tooltip: [
-                                _placeTitle(mosque),
-                                ?mosque.distanceLabel,
-                              ].join(' · '),
-                              color: scheme.onPrimary,
-                              icon: const Icon(Icons.mosque_outlined),
-                              onPressed: () => Navigator.of(context).push(
-                                MaterialPageRoute<void>(
-                                  builder: (_) =>
-                                      MosqueDetailsPage(mosque: mosque),
-                                ),
-                              ),
-                            ),
-                    ),
-                  ),
               ],
             ),
+            _PlaceMarkers(mosques: mosques, openDetails: openDetails),
             Positioned(
               right: 5,
               bottom: 5,
@@ -128,4 +109,66 @@ class _MosqueMap extends StatelessWidget {
       ),
     );
   }
+}
+
+class _SearchMap extends StatefulWidget {
+  const _SearchMap({
+    required this.mosques,
+    required this.origin,
+    required this.window,
+    required this.onSearch,
+  });
+  final List<Mosque> mosques;
+  final LatLng? origin;
+  final MapCamera? window;
+  final ValueChanged<MapCamera> onSearch;
+  @override
+  State<_SearchMap> createState() => _SearchMapState();
+}
+
+class _SearchMapState extends State<_SearchMap> {
+  MapCamera? _pending;
+  @override
+  void didUpdateWidget(_SearchMap oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.window != widget.window ||
+        oldWidget.mosques.length != widget.mosques.length &&
+            widget.window == null) {
+      _pending = null;
+    }
+  }
+
+  void _move(MapCamera camera) {
+    final changed = _pending == null;
+    _pending = camera;
+    if (changed) setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    alignment: Alignment.topCenter,
+    children: [
+      _MosqueMap(
+        mosques: widget.mosques,
+        origin: widget.origin,
+        window: widget.window,
+        onMove: _move,
+        height: 320,
+        openDetails: true,
+      ),
+      if (_pending != null)
+        Padding(
+          padding: const EdgeInsets.all(10),
+          child: FilledButton.tonalIcon(
+            onPressed: () {
+              final camera = _pending!;
+              setState(() => _pending = null);
+              widget.onSearch(camera);
+            },
+            icon: const Icon(Icons.search),
+            label: const Text('Rechercher dans cette zone'),
+          ),
+        ),
+    ],
+  );
 }

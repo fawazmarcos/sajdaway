@@ -26,9 +26,12 @@ part 'profile.dart';
 part 'password.dart';
 part 'contribution.dart';
 part 'explore.dart';
+part 'directory.dart';
+part 'city_picker.dart';
 part 'nearby.dart';
 part 'place.dart';
 part 'place_map.dart';
+part 'place_markers.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -108,43 +111,6 @@ class MosqueApi {
     'SAJDAWAY_API_URL',
     defaultValue: defaultApiUrl,
   );
-
-  Future<List<Mosque>> list({
-    String? city,
-    String? search,
-    Nearby? nearby,
-  }) async {
-    final query = <String, String>{
-      if (city != null && city.isNotEmpty) 'city': city,
-      if (search != null && search.isNotEmpty) 'search': search,
-    };
-    final uri = Uri.parse('$baseUrl/mosques').replace(queryParameters: query);
-    final response = nearby == null
-        ? await _client.get(uri)
-        : await _client.post(
-            Uri.parse('$baseUrl/mosques/nearby'),
-            headers: {
-              'Content-Type': 'application/json',
-              'Accept': 'application/json',
-            },
-            body: jsonEncode({
-              ...query,
-              'latitude': nearby.center.latitude,
-              'longitude': nearby.center.longitude,
-              'radius_km': nearby.radius,
-            }),
-          );
-    if (response.statusCode != 200) {
-      throw Exception('La recherche des mosquées a échoué.');
-    }
-
-    final json = jsonDecode(response.body) as Map<String, dynamic>;
-    final data = json['data'] as List<dynamic>;
-
-    return data
-        .map((item) => Mosque.fromJson(item as Map<String, dynamic>))
-        .toList(growable: false);
-  }
 
   Future<LoginSession> authenticate({
     required String email,
@@ -307,6 +273,8 @@ class Mosque {
     required this.description,
     this.signature,
     this.distanceKm,
+    this.city = 'Cotonou',
+    this.country = 'Bénin',
     required this.position,
     required this.lastVerifiedAt,
   });
@@ -317,6 +285,8 @@ class Mosque {
       id: json['id'] as int,
       name: json['name'] as String,
       address: json['address'] as String?,
+      city: json['city'] as String? ?? 'Cotonou',
+      country: json['country'] as String? ?? 'Bénin',
       distanceKm: (json['distance_km'] as num?)?.toDouble(),
       signature: json['signature'] as String?,
       description: json['description'] as String?,
@@ -334,6 +304,7 @@ class Mosque {
   final String name;
   final String? address;
   final String? description, signature;
+  final String city, country;
   final double? distanceKm;
   String? get distanceLabel {
     final km = distanceKm;
