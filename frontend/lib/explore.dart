@@ -64,7 +64,9 @@ class _MosqueSearchPageState extends State<MosqueSearchPage> {
                 padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
                 child: Column(
                   children: [
-                    const _Brand(),
+                    _Brand(() {
+                      if (mounted) _submit(_search.text, refresh: true);
+                    }),
                     const SizedBox(height: 10),
                     const _Cover(),
                     const SizedBox(height: 16),
@@ -246,7 +248,8 @@ class _ErrorState extends StatelessWidget {
 const _pine = pine;
 
 class _Brand extends StatelessWidget {
-  const _Brand();
+  const _Brand(this.refresh);
+  final VoidCallback refresh;
   @override
   Widget build(BuildContext context) => Row(
     children: [
@@ -263,7 +266,7 @@ class _Brand extends StatelessWidget {
           ),
         ),
       ),
-      const _AccountButton(),
+      _AccountButton(refresh),
     ],
   );
 }

@@ -21,6 +21,9 @@ part 'editor.dart';
 part 'photos.dart';
 
 part 'account.dart';
+part 'account_api.dart';
+part 'profile.dart';
+part 'password.dart';
 part 'contribution.dart';
 part 'explore.dart';
 part 'place.dart';
@@ -243,6 +246,7 @@ class MosqueApi {
     required double latitude,
     required double longitude,
     required List<XFile> photos,
+    Signature signature = Signature.anonymous,
   }) async {
     final request =
         http.MultipartRequest('POST', Uri.parse('$baseUrl/contributions'))
@@ -255,7 +259,7 @@ class MosqueApi {
             'country': 'Bénin',
             'latitude': latitude.toString(),
             'longitude': longitude.toString(),
-            'visibility': 'anonymous',
+            'visibility': signature.name,
           });
     for (final photo in photos) {
       request.files.add(
@@ -282,6 +286,7 @@ class Mosque {
     required this.name,
     required this.address,
     required this.description,
+    this.signature,
     required this.position,
     required this.lastVerifiedAt,
   });
@@ -292,6 +297,7 @@ class Mosque {
       id: json['id'] as int,
       name: json['name'] as String,
       address: json['address'] as String?,
+      signature: json['signature'] as String?,
       description: json['description'] as String?,
       position: LatLng(
         (coordinates['latitude'] as num).toDouble(),
@@ -306,7 +312,7 @@ class Mosque {
   final int id;
   final String name;
   final String? address;
-  final String? description;
+  final String? description, signature;
   final LatLng position;
   final DateTime? lastVerifiedAt;
 

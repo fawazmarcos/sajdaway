@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Mosque extends Model
 {
@@ -22,6 +23,11 @@ class Mosque extends Model
             'longitude' => 'float',
             'last_verified_at' => 'datetime',
         ];
+    }
+
+    public function source(): BelongsTo
+    {
+        return $this->belongsTo(MosqueContribution::class, 'mosque_contribution_id');
     }
 
     public function scopePublished(Builder $query): Builder

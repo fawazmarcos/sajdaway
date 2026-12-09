@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\LoginRequest;
 use App\Http\Requests\RegisterRequest;
+use App\Http\Requests\UpdateProfileRequest;
 use App\Models\User;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
@@ -43,7 +44,14 @@ class AuthController extends Controller
             }
             $timer->returnEarly();
 
-            return $this->session($user);
+            return DB::transaction(function () use ($user): JsonResponse {
+                $locked = User::query()->lockForUpdate()->findOrFail($user->id);
+                if ($locked->password !== $user->password) {
+                    return response()->json(['message' => 'Identifiants invalides.'], 422);
+                }
+
+                return $this->session($locked);
+            });
         }, 200000);
     }
 
@@ -66,6 +74,25 @@ class AuthController extends Controller
         $expiry = $token->expires_at?->min($limit) ?? $limit;
 
         return response()->json(['user' => ['id' => $user->id], 'expires_at' => $expiry->toISOString()])->header('Cache-Control', 'no-store');
+    }
+
+    public function profile(): JsonResponse
+    {
+        return response()->json(request()->user()->only(['name', 'email', 'pseudonym', 'contributor_visibility']))->header('Cache-Control', 'no-store');
+    }
+
+    public function updateProfile(UpdateProfileRequest $request): JsonResponse
+    {
+        DB::transaction(function () use ($request): void {
+            $user = User::query()->lockForUpdate()->findOrFail($request->user()->id);
+            $user->fill($request->validated());
+            if ($user->isDirty('contributor_visibility')) {
+                $user->contributions()->where('signed_by_author', true)->update(['signed_by_author' => false, 'visibility' => 'anonymous']);
+            }
+            $user->save();
+        });
+
+        return response()->json(['message' => 'Profil enregistré.'])->header('Cache-Control', 'no-store');
     }
 
     public function logout(): JsonResponse

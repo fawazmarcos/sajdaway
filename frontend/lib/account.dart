@@ -246,6 +246,30 @@ class _AuthPageState extends State<AuthPage> {
           _loading,
           _submit,
         ),
+        if (!_register)
+          TextButton(
+            onPressed: _loading
+                ? null
+                : () async {
+                    final email = await Navigator.push<String>(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) =>
+                            PasswordPage(client: _client, email: _email.text),
+                      ),
+                    );
+                    if (!context.mounted || email == null) return;
+                    _email.text = email;
+                    _password.clear();
+                    setState(() => _error = null);
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Mot de passe modifié. Connectez-vous.'),
+                      ),
+                    );
+                  },
+            child: const Text('Mot de passe oublié ?'),
+          ),
         if (!widget.expired) ...[
           gap,
           TextButton(

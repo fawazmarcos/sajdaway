@@ -9,7 +9,16 @@ class MosqueResource extends JsonResource
 {
     public function toArray(Request $request): array
     {
+        $source = $this->source;
+        $author = $source?->contributor;
+        $signed = $source?->signed_by_author && $source->status === 'published' && $author?->contributor_visibility === $source->visibility;
+
         return [
+            'signature' => $signed ? match ($source->visibility) {
+                'public' => $author->name,
+                'pseudonym' => $author->pseudonym,
+                default => null,
+            } : null,
             'id' => $this->id, 'name' => $this->name, 'description' => $this->description,
             'address' => $this->address, 'city' => $this->city, 'country' => $this->country,
             'coordinates' => ['latitude' => $this->latitude, 'longitude' => $this->longitude],

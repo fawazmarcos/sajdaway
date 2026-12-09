@@ -13,7 +13,7 @@ class MosqueController extends Controller
     public function index(ListMosquesRequest $request): AnonymousResourceCollection
     {
         $validated = $request->validated();
-        $query = Mosque::query()->published();
+        $query = Mosque::query()->published()->with('source.contributor');
 
         if (isset($validated['city'])) {
             $query->where('city', 'like', '%'.$validated['city'].'%');
@@ -51,7 +51,7 @@ class MosqueController extends Controller
     {
         abort_unless($mosque->publication_status === 'published', 404);
 
-        return MosqueResource::make($mosque);
+        return MosqueResource::make($mosque->load('source.contributor'));
     }
 
     private function distanceInKilometers(float $latitude, float $longitude, float $mosqueLatitude, float $mosqueLongitude): float

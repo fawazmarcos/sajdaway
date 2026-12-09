@@ -269,8 +269,9 @@ Future<String> _recover(BuildContext context, String? token, int? owner) async {
 }
 
 class _AccountButton extends StatelessWidget {
-  const _AccountButton();
-  Future<void> _logout(BuildContext context, String token) async {
+  const _AccountButton(this.refresh);
+  final VoidCallback refresh;
+  static Future<void> _logout(BuildContext context, String token) async {
     final confirmed = await showModalBottomSheet<bool>(
       context: context,
       showDragHandle: true,
@@ -362,7 +363,12 @@ class _AccountButton extends StatelessWidget {
       }
       return IconButton.filledTonal(
         tooltip: 'Mon compte',
-        onPressed: () => _logout(context, token),
+        onPressed: () => Navigator.push(
+          context,
+          MaterialPageRoute<void>(
+            builder: (_) => ProfilePage(token: token, onSaved: refresh),
+          ),
+        ),
         icon: const Icon(Icons.person_outline_rounded),
       );
     },

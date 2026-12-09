@@ -47,6 +47,7 @@ class RegisterRequest extends FormRequest
             'name' => ['required', 'string', 'max:100'],
             'email' => ['required', 'email:rfc', 'max:255'],
             'password' => ['required', 'confirmed', Password::defaults()],
+            'pseudonym' => ['nullable', 'required_if:contributor_visibility,pseudonym', 'string', 'min:2', 'max:40', 'regex:/^[\pL\pM\pN ._-]+$/u'],
             'contributor_visibility' => ['sometimes', 'required', 'in:anonymous,pseudonym,public'],
         ];
     }

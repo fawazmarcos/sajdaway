@@ -67,6 +67,7 @@ class ContributionWorkflowTest extends TestCase
             'password' => 'Password123!',
             'password_confirmation' => 'Password123!',
             'contributor_visibility' => 'pseudonym',
+            'pseudonym' => 'Voyageur',
         ]);
 
         $registration->assertCreated()->assertJsonStructure(['token', 'user']);

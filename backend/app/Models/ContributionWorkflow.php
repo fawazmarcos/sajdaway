@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use League\Flysystem\FilesystemException;
 
 final class ContributionWorkflow
@@ -22,7 +23,14 @@ final class ContributionWorkflow
     public function submit(User $author, array $fields, array $photos): MosqueContribution
     {
         return DB::transaction(function () use ($author, $fields, $photos): MosqueContribution {
-            $item = $author->contributions()->create($fields + ['status' => 'pending']);
+            $author = User::query()->lockForUpdate()->findOrFail($author->id);
+            $signed = $fields['visibility'] !== 'anonymous';
+            if ($signed && ($fields['visibility'] !== $author->contributor_visibility || ($fields['visibility'] === 'pseudonym' && ! $author->pseudonym))) {
+                throw ValidationException::withMessages(['visibility' => 'Vérifiez votre signature dans Mon compte.']);
+            }
+            $item = $author->contributions()->make($fields + ['status' => 'pending']);
+            $item->signed_by_author = $signed;
+            $item->save();
             foreach ($photos as $file) {
                 $this->storePhoto($item, $file);
             }

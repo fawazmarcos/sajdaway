@@ -125,6 +125,14 @@ class MosqueDetailsPage extends StatelessWidget {
                       description,
                       style: const TextStyle(fontSize: 16, height: 1.5),
                     ),
+                  if (mosque.signature case final String signature)
+                    Text(
+                      'Proposé par $signature',
+                      style: const TextStyle(
+                        color: pine,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
                   Text('Dernière vérification · ${mosque.lastVerifiedLabel}'),
                 ],
                 const SizedBox(height: 18),

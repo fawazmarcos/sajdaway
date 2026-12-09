@@ -58,3 +58,7 @@ D03 et D04 sont corrigés sur SQLite pour les scénarios T02 dans le commit de c
 ## M02-A · 9 décembre 2026
 
 D06 est traité pour les limites d’inscription et de connexion et pour l’expiration des jetons. La limitation spécifique des dépôts reste rattachée à M05. Pour D07, le mobile distingue suppression locale et confirmation distante, avec reprise persistante. La récupération de compte reste ouverte en M02-B. La suppression de l’application avant reprise peut empêcher la révocation distante. La limite de 30 jours reste applicable côté Laravel.
+
+## M02-B · 9 décembre 2026
+
+D07 dispose désormais du parcours de récupération. La notification est chiffrée dans la file et contrôlée avant envoi. Le test traite une tâche de la file en base et utilise un transport en mémoire. Le transport SMTP et la boîte de réception restent à vérifier en M02-C. D13 reste ouvert pour les notifications de modération.

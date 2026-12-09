@@ -12,6 +12,34 @@ class _ContributionPageState extends State<ContributionPage> {
   final _name = TextEditingController(), _address = TextEditingController();
   final _client = http.Client();
   final _owner = mobileSession.userId;
+  Signature _signature = Signature.anonymous;
+  String? _credit;
+  bool _sign = false;
+  bool _signatureFailed = false;
+  @override
+  void initState() {
+    super.initState();
+    final token = mobileSession.token;
+    if (token != null) unawaited(_loadSignature(token));
+  }
+
+  Future<void> _loadSignature(String token) async {
+    try {
+      final profile = await MosqueApi(client: _client).profile(token);
+      if (!mounted || mobileSession.token != token) return;
+      setState(() {
+        _signature = profile.signature;
+        _credit = switch (_signature) {
+          Signature.public => profile.name,
+          Signature.pseudonym => profile.alias,
+          Signature.anonymous => null,
+        };
+      });
+    } on Exception {
+      if (mounted) setState(() => _signatureFailed = true);
+    }
+  }
+
   final _map = MapController();
   final _form = GlobalKey<FormState>();
   final _photos = <XFile>[];
@@ -131,6 +159,7 @@ class _ContributionPageState extends State<ContributionPage> {
           latitude: point.latitude,
           longitude: point.longitude,
           photos: _photos,
+          signature: _sign ? _signature : Signature.anonymous,
         )
         .timeout(const Duration(seconds: 45));
     if (mounted) {
@@ -228,9 +257,32 @@ class _ContributionPageState extends State<ContributionPage> {
         remove: (index) => setState(() => _photos.removeAt(index)),
       ),
       gap,
-      const Text(
-        'Votre nom restera privé. La fiche sera vérifiée avant publication.',
-        style: TextStyle(color: pine, height: 1.4),
+      if (_signatureFailed)
+        TextButton.icon(
+          onPressed: _busy
+              ? null
+              : () {
+                  final token = mobileSession.token;
+                  if (token != null) {
+                    setState(() => _signatureFailed = false);
+                    unawaited(_loadSignature(token));
+                  }
+                },
+          icon: const Icon(Icons.refresh),
+          label: const Text('Signature indisponible. Réessayer'),
+        ),
+      if (_credit != null)
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text('Signer avec « $_credit »'),
+          value: _sign,
+          onChanged: _busy ? null : (v) => setState(() => _sign = v),
+        ),
+      Text(
+        _sign
+            ? 'Votre signature apparaîtra après publication.'
+            : 'Proposition anonyme. La fiche sera vérifiée avant publication.',
+        style: const TextStyle(color: pine, height: 1.4),
       ),
     ],
   );

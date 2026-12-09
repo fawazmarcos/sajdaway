@@ -74,3 +74,11 @@ M02-A couvre M02-01 et la partie sécurité des sessions de M02-02. Le pilote ut
 Sur une base SQLite temporaire, deux comptes ont été inscrits et connectés par HTTP. Après le dépôt de A, la liste personnelle de A contenait une contribution et celle de B était vide. La déconnexion de A a donné 401 sur la consultation de sa session et 200 pour B. Aucun compte du pilote n’a été modifié par ce scénario. Les suites locales comptent 23 tests Laravel (152 assertions) et 19 tests Flutter. Les refus d’accès et limites sont testés côté serveur. Les pannes réseau et le stockage sécurisé sont simulés dans les tests Flutter.
 
 M02 reste ouvert. Étape proposée après revue de A, M02-B pour le profil, les choix d’identité, la modification et la récupération du mot de passe. La recette matérielle complète et la revue de clôture relèvent de M02-C.
+
+## SC-02 · M02-B · 9 décembre 2026
+
+Le compte mobile permet de modifier le nom, le pseudonyme et la signature proposée. Chaque dépôt reste anonyme sauf activation explicite. Le changement de mode retire les signatures antérieures, y compris sur les propositions en attente. Modifier le texte sans changer de mode actualise les fiches signées. Le changement et la récupération du mot de passe ferment les sessions mobiles du compte.
+
+Les 28 tests Laravel (202 assertions) et les 22 tests Flutter passent en local. La migration additive a été appliquée en local. Le simulateur iPhone 17 Pro Max a reçu la nouvelle version. Le verrouillage du Mac a empêché la revue visuelle interactive.
+
+M02 reste ouvert. Proposer M02-C pour la recette sur appareil, le contrôle de la réception du courriel et la revue de clôture avant tout autre module.

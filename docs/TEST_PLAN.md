@@ -88,3 +88,27 @@ Les jetons sont invalides après 30 jours depuis leur création, anciens jetons 
 À la déconnexion hors ligne, la clé active est supprimée et le jeton est conservé séparément dans le coffre uniquement pour sa révocation. La tentative est répétée au lancement, au retour au premier plan et après connexion. Le serveur peut encore accepter ce jeton tant que la révocation n’est pas confirmée et que sa durée de validité n’est pas écoulée.
 
 En recette matérielle, quitter puis relancer avec la même URL d’API, déclencher une expiration pendant un brouillon, essayer un autre compte et vérifier le refus. Réessayer avec le compte initial. Vérifier la saisie et l’absence de renvoi automatique. En mode avion, se déconnecter puis relancer. Rétablir le réseau, remettre l’app au premier plan et vérifier le refus du jeton précédent sur le serveur.
+
+## T03 · Profil et récupération M02-B
+
+Les routes ci-dessous utilisent le préfixe `/api/v1/auth` et acceptent du JSON. Les trois premières exigent le jeton Sanctum. Toute erreur de saisie renvoie 422 avec les erreurs par champ, une session invalide renvoie 401 et une limite dépassée renvoie 429.
+
+| Route | Données et résultat |
+| --- | --- |
+| GET /profile | 200 avec name, email, pseudonym et contributor_visibility. |
+| PATCH /profile | name, pseudonym facultatif sauf en mode pseudonym, contributor_visibility parmi anonymous, pseudonym et public. 200 après enregistrement. Adresse et rôle protégés. |
+| PUT /password | current_password, password et password_confirmation. 200 après révocation des jetons mobiles et du code de récupération. |
+| POST /forgot-password | email. 202 identique pour une adresse connue ou inconnue. Un code par minute au maximum par compte. |
+| POST /reset-password | email, token copié depuis le courriel, password et password_confirmation. 200 après révocation. Code à usage unique valable 60 minutes. |
+
+Les trois routes de mot de passe autorisent chacune cinq tentatives par minute par adresse IP pour la récupération et par utilisateur pour la modification. Exemple de mise à jour du profil avec PATCH /profile.
+
+```json
+{"name":"Amine","pseudonym":"Voyageur","contributor_visibility":"pseudonym"}
+```
+
+Le dépôt accepte visibility à anonymous ou au mode confirmé du profil. La liste et le détail des mosquées exposent signature, chaîne ou null. Les fiches antérieures à la migration restent sans signature. Une fiche déjà chargée sur un autre appareil nécessite une actualisation.
+
+Pour une installation existante, appliquer `php artisan migrate` et faire tourner `php artisan queue:work` avec le transport prévu. Redémarrer les workers après mise à jour. Ne jamais publier le code dans les preuves de recette.
+
+En M02-C, utiliser deux comptes de test et deux appareils. Publier une fiche signée et une anonyme. Vérifier depuis le second compte la modification du pseudonyme, le retrait et l’absence de réapparition après réactivation. Contrôler l’arrivée du code dans la boîte de test, le collage sur téléphone, la reconnexion avec le nouveau mot de passe, le refus des anciens jetons et la conservation de la session du second compte. Vérifier le clavier, les erreurs réseau et la déconnexion hors ligne.
