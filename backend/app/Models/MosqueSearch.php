@@ -99,6 +99,6 @@ final class MosqueSearch
     {
         $a = sin(deg2rad($lat - $latitude) / 2) ** 2 + cos(deg2rad($latitude)) * cos(deg2rad($lat)) * sin(deg2rad($lng - $longitude) / 2) ** 2;
 
-        return self::EARTH_RADIUS_KM * 2 * asin(min(1,sqrt($a)));
+        return self::EARTH_RADIUS_KM * 2 * asin(min(1, sqrt($a)));
     }
 }
