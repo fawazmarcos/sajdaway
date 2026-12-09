@@ -82,6 +82,43 @@ void main() {
     });
   });
   testWidgets(
+    'Une réponse incomplète ou une autre cible conserve le brouillon',
+    (t) async {
+      var calls = 0;
+      try {
+        await openGallery(t, (r) async {
+          calls++;
+          return http.Response(
+            jsonEncode({
+              'data': {
+                'id': 12,
+                'status': 'pending',
+                'mosque_id': 7,
+                'reason': 'closed',
+                if (calls > 1) 'photo_id': calls == 2 ? 58 : null,
+              },
+            }),
+            202,
+          );
+        });
+        await tap(t, 'Signaler cette fiche');
+        await tap(t, 'Choisir un motif');
+        await tap(t, 'Lieu fermé');
+        await t.enterText(find.byType(TextField), 'Depuis lundi');
+        for (var attempt = 1; attempt <= 2; attempt++) {
+          await tap(t, 'Envoyer le signalement');
+          expect(find.textContaining('Envoi non confirmé'), findsOneWidget);
+          expect(find.text('Depuis lundi'), findsOneWidget);
+        }
+        await tap(t, 'Envoyer le signalement');
+        expect(calls, 3);
+        expect(find.byType(ReportsPage), findsNothing);
+      } finally {
+        await mobileSession.clear('session');
+      }
+    },
+  );
+  testWidgets(
     'Photo 2, motif adapté, double appui et reprise sans perte après panne',
     (t) async {
       final response = Completer<http.Response>();
@@ -94,7 +131,17 @@ void main() {
             'details': 'Autre lieu',
           });
           if (++calls == 1) return response.future;
-          return http.Response('{}', 202);
+          return http.Response(
+            jsonEncode({
+              'data': {
+                'id': 9,
+                'status': 'pending',
+                'mosque_id': 7,
+                ...jsonDecode(r.body) as Map<String, dynamic>,
+              },
+            }),
+            202,
+          );
         });
         await t.tap(find.byTooltip('Photo suivante'));
         await settlePhoto(t);

@@ -245,6 +245,24 @@ class MosqueApi {
         _ => 'Impossible d’envoyer le signalement. Réessayez.',
       });
     }
+    // A proxy can return a 202 without the receipt for this particular target.
+    if (jsonDecode(utf8.decode(response.bodyBytes))
+        case {
+          'data': {
+            'id': int reportId,
+            'mosque_id': int place,
+            'photo_id': final photo,
+            'reason': final code,
+            'status': 'pending',
+          },
+        }
+        when reportId > 0 &&
+            place == id &&
+            photo == photoId &&
+            code == reason.code) {
+      return;
+    }
+    throw const FormatException('Accusé de réception invalide.');
   }
 
   Future<void> submitContribution({

@@ -160,3 +160,9 @@ Prochaine étape sur accord du porteur, M06-B pour le suivi personnel, la décis
 Le suivi personnel et la notification de décision sont implémentés. La [recette T08](TEST_PLAN.md#t08--suivi-personnel-m06-b--9-décembre-2026) couvre le simulateur et la capture locale des courriels. Les 74 tests Flutter et les 57 tests Laravel (520 assertions sur chacun des moteurs SQLite et PostgreSQL) passent. La migration est appliquée au pilote local.
 
 M06 reste ouvert. Sur accord du porteur, M06-C réunira le dépôt sur fiche et photo, la revue, la confidentialité, les notifications et les contrôles de non-régression dans une recette de bout en bout avant décision de clôture.
+
+## SC-06 · M06-C · 9 décembre 2026
+
+Recette technique locale validée pour M06-01. Le [plan T08](TEST_PLAN.md#t08--recette-intégrée-m06-c--9-décembre-2026) consigne les contrôles HTTP et les limites de la recette. Deux corrections sécurisent la résolution des identifiants et la confirmation mobile. Les 75 tests Flutter passent, ainsi que 59 tests Laravel et 579 assertions sur chacun des deux moteurs. Pint et l’analyse Dart passent.
+
+L’acceptation finale reste soumise au porteur, avec réception externe et essai sur appareil physique à confirmer. Prochaine étape proposée sur accord, M07-A pour la connexion web des modérateurs, la protection CSRF, les restrictions par rôle et la déconnexion.

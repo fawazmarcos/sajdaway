@@ -31,7 +31,7 @@ flutter test --no-pub -r expanded
 | T05 | Ouvrir une fiche, la retirer côté serveur, rouvrir. Comparer photos validées, absentes et privées. Tester un itinéraire sans application compatible. | Seule la fiche publiée à jour apparaît. L’itinéraire conduit à l’entrée ou une aide s’affiche. | Tests et essais sur simulateurs documentés en T05. Entrées réelles à confirmer. |
 | T06 | Sur iOS et Android, refuser puis autoriser GPS et caméra. Corriger le point. Choisir puis retirer une photo. Tester 0, 1, 5 et 6 fichiers, une image de plus de 5 Mo, un faux JPEG et des coordonnées hors pilote. | Dépôt valide en 202 et privé, aucun envoi sans choix du point. Côté API, fichiers invalides rejetés en 422 et requête trop volumineuse gérée. | GPS et multipart simulés. Stockage Laravel simulé. Appareils physiques à vérifier. |
 | T07 | Tester les trois visibilités, deux lieux proches, un homonyme, une correction et son renvoi. Contrôler mine et la fiche publique depuis un autre compte. | Identité conforme, doublon signalé, historique limité au propriétaire, publication après décision seulement. | M05-C automatisé. Recette croisée sur appareils ouverte. |
-| T08 | Ouvrir puis annuler le panneau, changer le motif, envoyer les six valeurs, dépasser 2 000 caractères, tenter une fiche cachée et deux décisions. | Saisie conservée, 202 valide, 422 invalide, 404 cachée, 403 sans droit de revue, 409 au second traitement. | Dépôt et ciblage vérifiés en M06-A. Suivi personnel vérifié en M06-B. Recette intégrée M06-C à faire. |
+| T08 | Ouvrir puis annuler le panneau, changer le motif, envoyer les six valeurs, dépasser 2 000 caractères, tenter une fiche cachée et deux décisions. | Saisie conservée, 202 valide, 422 invalide, 404 cachée, 403 sans droit de revue, 409 au second traitement. | Dépôt et ciblage vérifiés en M06-A. Suivi personnel vérifié en M06-B. M06-C validée localement. Réception externe à confirmer. |
 | T09 | Accéder directement aux pages et actions sans droit, avec session expirée, puis comme modérateur. Parcourir plusieurs pages sur téléphone et ordinateur. | Session web et CSRF vérifiés, accès refusés, décisions motivées, historique lisible. | En attente de M07. |
 | T10 | Exécuter la file sur un serveur de courrier de test, provoquer une erreur puis relancer le worker. | Destinataires et contenu exacts, un avis par événement, échec traçable, reprise observable. | Notifications simulées uniquement. |
 | T11 | Retirer un rôle, changer de territoire, tester une URL directe avec un autre compte. | Aucun privilège résiduel ni modification hors périmètre. | En attente de M09. |
@@ -251,3 +251,16 @@ Sur iPhone 17 Pro Max simulé sous iOS 26.0, trois dépôts sur une base isolée
 La file a traité cinq tâches sans échec. Le serveur SMTP local a reçu trois alertes de modération et deux décisions pour l’auteur attendu. Les versions texte et HTML des décisions ne contiennent ni note interne, ni précisions, ni réponse. La réception externe reste à vérifier.
 
 Les tests automatisés couvrent notamment l’isolation des comptes, le curseur, le retrait de contenu, l’annulation de transaction, le double traitement, la reprise après erreur, la session expirée et le changement de compte pendant une requête. Le rendu compact est testé en 320 × 640 avec texte agrandi à 150 %.
+
+## T08 · Recette intégrée M06-C · 9 décembre 2026
+
+Le test permanent `ReportLifecycleTest` utilise deux jetons Sanctum et le transport de courriel en mémoire. Le lancer dans backend avec `php artisan test --filter ReportLifecycleTest` sur une base de test isolée.
+
+1. Un contributeur dépose le même motif sur une fiche et sa photo. Les deux demandes apparaissent séparément. La répétition de la première renvoie 409. Le contributeur reçoit 403 sur la file et la décision.
+2. Un modérateur voit deux dossiers dans la file et aucun dans son historique. Une décision sans justification échoue. La fiche est résolue avec réponse et la photo classée sans suite. Une deuxième décision sur la fiche renvoie 409. La file est vide.
+3. L’auteur retrouve les décisions sans note interne. Son jeton révoqué ne permet plus ni lecture ni dépôt. Les quatre messages attendus sont adressés aux bons comptes. Les versions HTML et texte excluent les précisions, la note et la réponse.
+4. Les identifiants invalides donnent 404 sur les deux routes. Avant correction, PostgreSQL renvoyait 500 pour 1.0. Le test Flutter de dépôt vérifie aussi la conservation du brouillon si le reçu est incomplet ou désigne une autre cible.
+
+Un essai HTTP ponctuel entre MosqueApi et Laravel sur PostgreSQL isolé a confirmé les deux dépôts, les décisions par API, la lecture de la réponse accentuée et la séparation des historiques. La photo était représentée par ses métadonnées. Les tests de widgets couvrent la galerie, la panne réseau, la relance, le double appui, le quota et la session expirée. Le parcours visuel documenté en M06-A et B reste distinct de cet essai HTTP.
+
+La réception sur une boîte externe et la recette sur appareil physique restent ouvertes. Le portail de modération relève de M07.

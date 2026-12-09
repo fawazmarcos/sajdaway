@@ -226,3 +226,9 @@ Une fiche retirée donne `mosque: null`. Pour une cible `photo`, le numéro comm
 Sur `PATCH /api/v1/moderation/reports/{report}`, un modérateur peut faire passer un dossier `pending` à `resolved` ou `dismissed`. La note obligatoire `moderator_note` reste interne. Seul le message facultatif `reporter_reply` (2 000 caractères maximum) apparaît dans `reply`. Les anciennes notes restent privées. Sans message, le statut suffit. Une seconde décision retourne 409.
 
 Appliquer les migrations avant activation et faire tourner le worker Laravel. Après validation de la transaction, la file envoie à l’auteur encore présent un courriel indiquant la référence, la décision et le chemin vers l’historique. La réponse reste dans l’application. Sauvegarder les réponses avant tout retour arrière de la migration qui supprime leur colonne.
+
+### Contrat de dépôt vérifié en M06-C
+
+Les identifiants dans les URL de dépôt et de décision sont des entiers positifs de 1 à 18 chiffres sans zéro initial. Une forme invalide retourne 404 avant la résolution du modèle.
+
+Pour confirmer un dépôt, le client exige le statut HTTP 202 et un objet `data` contenant un `id` entier positif, le statut `pending`, le motif `reason` et les identifiants `mosque_id` et `photo_id` correspondant à l’envoi. Pour une fiche, `photo_id` doit être présent et nul. Si le reçu est inexploitable, le brouillon reste affiché. Une nouvelle tentative identique pendant la revue retourne 409 sans créer de seconde alerte.
