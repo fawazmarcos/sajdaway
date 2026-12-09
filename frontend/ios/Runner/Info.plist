@@ -7,7 +7,9 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Frontend</string>
+	<string>SajdaWay</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>SajdaWay utilise votre position pour positionner la mosquée que vous souhaitez ajouter.</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>

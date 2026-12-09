@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
 
@@ -407,6 +408,28 @@ class _ContributionPageState extends State<ContributionPage> {
   final _latitude = TextEditingController(text: '6.3703');
   final _longitude = TextEditingController(text: '2.3912');
   bool _loading = false;
+  LatLng _position = const LatLng(6.3703, 2.3912);
+
+  Future<void> _useCurrentLocation() async {
+    if (!await Geolocator.isLocationServiceEnabled()) {
+      throw Exception('La localisation est désactivée.');
+    }
+    var permission = await Geolocator.checkPermission();
+    if (permission == LocationPermission.denied) {
+      permission = await Geolocator.requestPermission();
+    }
+    if (permission == LocationPermission.denied ||
+        permission == LocationPermission.deniedForever) {
+      throw Exception('La permission de localisation est refusée.');
+    }
+    final location = await Geolocator.getCurrentPosition();
+    if (!mounted) return;
+    setState(() {
+      _position = LatLng(location.latitude, location.longitude);
+      _latitude.text = location.latitude.toStringAsFixed(7);
+      _longitude.text = location.longitude.toStringAsFixed(7);
+    });
+  }
 
   @override
   void dispose() {
@@ -452,6 +475,63 @@ class _ContributionPageState extends State<ContributionPage> {
         children: [
           const Text('La fiche sera vérifiée avant publication.'),
           const SizedBox(height: 16),
+          SizedBox(
+            height: 220,
+            child: FlutterMap(
+              options: MapOptions(
+                initialCenter: _position,
+                initialZoom: 14,
+                onTap: (_, point) {
+                  setState(() {
+                    _position = point;
+                    _latitude.text = point.latitude.toStringAsFixed(7);
+                    _longitude.text = point.longitude.toStringAsFixed(7);
+                  });
+                },
+              ),
+              children: [
+                TileLayer(
+                  urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                  userAgentPackageName: 'com.sajdaway.app',
+                ),
+                MarkerLayer(
+                  markers: [
+                    Marker(
+                      point: _position,
+                      width: 48,
+                      height: 48,
+                      child: const Icon(
+                        Icons.location_on,
+                        size: 42,
+                        color: Colors.red,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            onPressed: () async {
+              final messenger = ScaffoldMessenger.of(context);
+              try {
+                await _useCurrentLocation();
+              } catch (_) {
+                if (!mounted) return;
+                messenger.showSnackBar(
+                  const SnackBar(
+                    content: Text(
+                      'Position indisponible. Vérifiez vos permissions.',
+                    ),
+                  ),
+                );
+              }
+            },
+            icon: const Icon(Icons.my_location),
+            label: const Text('Utiliser ma position actuelle'),
+          ),
+          const SizedBox(height: 12),
           TextField(
             controller: _name,
             decoration: const InputDecoration(labelText: 'Nom de la mosquée'),
