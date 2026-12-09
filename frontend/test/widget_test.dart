@@ -10,4 +10,3 @@ void main() {
     expect(find.textContaining('SajdaWay vous aidera bientôt'), findsOneWidget);
   });
 }
-

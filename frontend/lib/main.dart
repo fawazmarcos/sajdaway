@@ -31,11 +31,22 @@ class WelcomePage extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.mosque, size: 72, color: Theme.of(context).colorScheme.primary),
+              Icon(
+                Icons.mosque,
+                size: 72,
+                color: Theme.of(context).colorScheme.primary,
+              ),
               const SizedBox(height: 20),
-              Text('Trouvez un lieu de prière', style: Theme.of(context).textTheme.headlineSmall, textAlign: TextAlign.center),
+              Text(
+                'Trouvez un lieu de prière',
+                style: Theme.of(context).textTheme.headlineSmall,
+                textAlign: TextAlign.center,
+              ),
               const SizedBox(height: 12),
-              const Text('SajdaWay vous aidera bientôt à trouver et à recenser les mosquées autour de vous.', textAlign: TextAlign.center),
+              const Text(
+                'SajdaWay vous aidera bientôt à trouver et à recenser les mosquées autour de vous.',
+                textAlign: TextAlign.center,
+              ),
             ],
           ),
         ),
@@ -43,4 +54,3 @@ class WelcomePage extends StatelessWidget {
     );
   }
 }
-
