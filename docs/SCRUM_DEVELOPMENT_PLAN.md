@@ -121,6 +121,8 @@ Ce module couvrira les langues, les formats locaux et les évolutions validées 
 
 Objectif : valider le nom, le périmètre initial, la zone pilote, les décisions de confidentialité et le mode de collaboration.
 
+Décisions désormais confirmées : Cotonou, Bénin est la zone pilote ; les contributions sont publiées uniquement après modération ; les notifications email font partie du socle initial.
+
 Livrables :
 
 - périmètre MVP confirmé ;
