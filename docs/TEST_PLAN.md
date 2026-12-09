@@ -205,3 +205,24 @@ Consulter le [choix de la source](recette/m05/m5b-source.png) et la [sélection 
 Les tests Laravel vérifient les trois modes de signature, le cloisonnement des comptes, la pagination, les motifs obligatoires, les versions obsolètes, les doubles renvois, la gestion du lot photo et le retrait public. Les notifications sont simulées. Les tests Flutter utilisent un client HTTP de test pour ouvrir le suivi depuis le profil, reconfirmer le point, renvoyer anonymement et actualiser le statut. Une panne en deuxième page conserve la première et permet de reprendre la lecture.
 
 La [capture sur iPhone 17 Pro Max](recette/m05/m5c-history.png) utilise quatre propositions fictives. La recette M05-D doit relier les deux applications avec deux comptes, vérifier la réception des courriels sur une boîte de test autorisée et reprendre les contrôles physiques de T06. Vérifier également le cas de deux lieux proches et d’un homonyme à Cotonou.
+
+## T06 et T07 · Recette intégrée M05-D · 9 décembre 2026
+
+**Décision de recette technique.** Les deux cycles de correction ont abouti. La validation physique et l’acceptation par le porteur restent ouvertes. Les captures ci-dessous sont issues du simulateur connecté à Laravel.
+
+### Reproduction
+
+Sur une instance isolée, utiliser une base SQLite vierge, un stockage privé temporaire, une file en base et un récepteur SMTP local sans relais. Contrôler les chemins effectifs et le serveur SMTP avant tout envoi. Exécuter les migrations, annuler la dernière avec `php artisan migrate:rollback --step=1`, puis la réappliquer. Prévoir deux auteurs, un compte témoin et un modérateur. Aucune action sur les comptes du pilote.
+
+1. Déposer anonymement deux illustrations réordonnées au point fictif 6,3700 N et 2,4200 E. Vérifier la liste publique vide et l’absence de proposition chez le témoin. Le témoin reçoit 403 en essayant de modérer.
+2. Depuis l’API de modération, demander de préciser le nom. Ouvrir [Mes contributions](recette/m05/m5d-history.png), modifier le nom, reconfirmer le point et conserver les photos. Vérifier [le retour en attente](recette/m05/m5d-pending.png) sur le même identifiant, à la révision 2.
+3. Tenter une publication en révision 1 (409), puis publier la révision 2 et répéter la décision (409). Contrôler une seule fiche publique, aucune signature et deux JPEG sans EXIF. Les images doivent rester inaccessibles avant publication.
+4. Rejouer avec le deuxième auteur à 6,3702 N et 2,4200 E. La recherche retourne le premier lieu à 0,02 km. Confirmer explicitement qu’il s’agit d’une autre mosquée au dépôt et à la correction. Vérifier [la publication du deuxième lieu](recette/m05/m5d-published.png).
+5. Après publication, traiter la file isolée avec `php artisan queue:work database --stop-when-empty --tries=1`. Vérifier que les deux alertes vont au modérateur, que les deux décisions vont à l’auteur et que le premier motif est encore exact. Les quatre messages du deuxième cycle ont été contrôlés en HTML et texte brut après correction de la présentation.
+6. Déposer via l’API un homonyme du premier lieu dans la même ville, à une autre adresse. La publication renvoie 409 et laisse le dépôt en attente. Un refus sans motif renvoie 422. Un refus motivé déclenche le courriel au témoin et ferme la possibilité de renvoi (409). Aucun travail en échec ni en attente à la fin.
+
+**Portée des preuves.** Le simulateur iPhone 17 Pro Max sous iOS 26 a utilisé le formulaire Flutter instrumenté et l’API HTTP réelle. Les actions étaient pilotées par le test, les coordonnées et les deux WebP injectés. Les décisions ont été prises par API. La file de notifications et le transport SMTP vers la boîte locale ont réellement fonctionné. Les processus et données temporaires ont été supprimés. Le test Flutter de correction couvre aussi le double appui, une interruption réseau simulée et la reprise de la saisie. Un premier dépôt dont la réponse se perd nécessite de consulter le suivi avant de recommencer.
+
+### Conditions de clôture
+
+Le porteur et le testeur terrain doivent reprendre les vérifications physiques T06 sur iOS et Android à Cotonou, contrôler la position devant une entrée connue, vérifier la réception externe sur une boîte autorisée et consigner leur décision. Deux lieux légitimes portant exactement le même nom dans la même ville restent bloqués par la contrainte actuelle. La règle de distinction doit être décidée avant de la modifier.

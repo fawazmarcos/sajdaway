@@ -228,7 +228,9 @@ class _ContributionPageState extends State<ContributionPage> {
     if (mounted) {
       _finish(
         context,
-        'Proposition reçue. Elle sera vérifiée avant publication.',
+        widget.correction == null
+            ? 'Proposition reçue. Elle sera vérifiée avant publication.'
+            : 'Correction reçue.',
       );
     }
   }

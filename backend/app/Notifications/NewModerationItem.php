@@ -21,6 +21,7 @@ class NewModerationItem extends Notification implements ShouldQueue
     public function toMail(object $notifiable): MailMessage
     {
         return (new MailMessage)
+            ->view(['mail.contribution', 'mail.contribution-plain'])
             ->subject('SajdaWay - Élément à modérer')
             ->greeting('Bonjour '.$notifiable->name)
             ->line('Un nouvel élément nécessite votre attention : '.$this->subjectLabel);

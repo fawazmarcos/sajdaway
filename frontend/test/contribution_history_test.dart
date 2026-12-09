@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -45,6 +46,8 @@ void main() {
       expiresAt: DateTime.now().add(const Duration(hours: 1)),
     );
     var sent = false;
+    var attempts = 0;
+    final firstRequest = Completer<http.Response>();
     final client = MockClient((r) async {
       if (r.url.path.endsWith('/nearby')) return page([]);
       expect(r.headers['Authorization'], 'Bearer test');
@@ -67,6 +70,7 @@ void main() {
       ]) {
         expect(body, contains(field));
       }
+      if (++attempts == 1) return firstRequest.future;
       sent = true;
       return http.Response('{}', 202);
     });
@@ -84,7 +88,19 @@ void main() {
       expect(find.text('Signer avec « Soleil »'), findsOneWidget);
       await t.enterText(find.byType(TextFormField).first, 'Entrée sud');
       await tap(t, 'Confirmer l’entrée');
+      final send = find.text('Renvoyer pour vérification');
+      await t.tap(send);
+      await t.tap(send);
+      await t.pump(const Duration(milliseconds: 200));
+      expect(attempts, 1);
+      expect(find.byType(CircularProgressIndicator), findsWidgets);
+      firstRequest.completeError(http.ClientException('Hors ligne'));
+      await t.pumpAndSettle();
+      expect(find.textContaining('Envoi non confirmé'), findsOneWidget);
+      expect(find.text('Entrée sud'), findsOneWidget);
+      expect(find.text('Entrée confirmée'), findsOneWidget);
       await tap(t, 'Renvoyer pour vérification');
+      expect(attempts, 2);
       expect(sent, isTrue);
       expect(find.text('En attente'), findsOneWidget);
       expect(find.text('Corriger ma proposition'), findsNothing);

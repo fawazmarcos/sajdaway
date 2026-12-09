@@ -136,3 +136,9 @@ M05 reste ouvert. Prochaine étape proposée sur accord du porteur, M05-C pour l
 Le suivi personnel et la correction sur le même identifiant sont implémentés. La migration des révisions est appliquée en local. Les 66 tests Flutter et 44 tests Laravel (361 assertions) passent. Voir le [contrat de correction](MILESTONE_03_CONTRIBUTION_MODERATION.md#m05-c--mes-contributions) et la [recette T07](TEST_PLAN.md#t07--suivi-et-corrections-m05-c--9-décembre-2026).
 
 Étape suivante sur accord du porteur, M05-D pour la recette intégrée des contributions et les contrôles physiques. M05 reste ouvert.
+
+## SC-05 · M05-D · 9 décembre 2026
+
+[Recette intégrée T06 et T07](TEST_PLAN.md#t06-et-t07--recette-intégrée-m05-d--9-décembre-2026) réalisée sur iPhone 17 Pro Max simulé et Laravel isolé. Deux circuits de correction et publication, un refus motivé, une migration réversible et les courriels SMTP locaux ont été vérifiés. Le message de confirmation de correction reste cohérent après une publication rapide. Les notifications de contribution utilisent désormais deux versions françaises, HTML et texte brut. Les 66 tests Flutter et 45 tests Laravel (380 assertions) passent en local.
+
+M05 reste en recette terrain. Clôture après vérification physique, réception externe autorisée, arbitrage des homonymes et acceptation du porteur. M06 reste en attente.

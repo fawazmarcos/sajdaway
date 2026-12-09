@@ -42,6 +42,7 @@ class ContributionStatusChanged extends Notification implements ShouldQueue
         };
 
         return (new MailMessage)
+            ->view(['mail.contribution', 'mail.contribution-plain'])
             ->subject('SajdaWay - Mise à jour de votre contribution')
             ->greeting('Bonjour '.$notifiable->name)
             ->line($this->name)
