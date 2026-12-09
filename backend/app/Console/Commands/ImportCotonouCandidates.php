@@ -69,7 +69,8 @@ class ImportCotonouCandidates extends Command
                     'country' => $candidate['country'],
                 ],
                 [
-                    'address' => $candidate['notes'] ?? null,
+                    'address' => null,
+                    'description' => 'Source : '.$candidate['source_reference'].PHP_EOL.($candidate['notes'] ?? ''),
                     'latitude' => (float) $candidate['latitude'],
                     'longitude' => (float) $candidate['longitude'],
                     'publication_status' => 'published',
