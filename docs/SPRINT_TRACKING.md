@@ -54,3 +54,13 @@ Les journaux du [contrôle précédent](https://github.com/fawazmarcos/sajdaway/
 Sur une extraction vierge, le script de première installation a appliqué les migrations et le worker a quitté la file vide. Une seconde exécution a refusé de remplacer la configuration. Composer et Pint passent. Laravel valide 11 tests et 53 assertions. Flutter valide 14 tests, dont les restrictions de transport de l’API. Les changements du parcours contributeur sont intégrés au dépôt sans déclarer M02 à M06 clos.
 
 La preuve distante à retenir est le résultat de la [CI du dépôt](https://github.com/fawazmarcos/sajdaway/actions/workflows/ci.yml) associé au commit de livraison. La prochaine revue concerne D03 et D04, sans modification des décisions métier pendant A.
+
+## SC-01 · Étape B · Revue du 9 décembre 2026
+
+**M01 en attente de validation produit.** L’étape A a été livrée avec [8a1d6eb](https://github.com/fawazmarcos/sajdaway/actions/runs/48354172727). Pour B, les cinq premiers tests de régression échouaient avant correction. Les sept tests dédiés passent désormais, soit 18 tests Laravel et 105 assertions au total.
+
+Deux processus PHP distincts ont chargé la même proposition pending et attendu une barrière commune avant d’appeler la revue sur une base SQLite temporaire. Les deux essais donnent un succès, un conflit 409 et une seule fiche, avec un opérateur gagnant différent à chaque essai. Les tests HTTP couvrent le rejeu, le retrait et les refus. La concurrence reste à requalifier si le moteur change.
+
+Le retour arrière puis la réapplication de la migration ont réussi sur base isolée. Sur la base locale sauvegardée, les trois fiches sont inchangées après ajout des colonnes. Aucun import ni envoi SMTP. Le contrôle des courriels porte sur le déclenchement après validation de transaction. La remise et la reprise de file relèvent de M08.
+
+Après validation, proposer M02-01 pour le cycle complet de session et les contrôles entre comptes. Aucun démarrage automatique.

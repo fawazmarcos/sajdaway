@@ -48,3 +48,9 @@ Le dépôt écrit la contribution avant les pièces jointes. La publication dép
 | D14 | La permission moderate couvre moderator et admin. Le [registre des candidats](data/README.md) contient 16 lignes à vérifier. | Prouver la séparation administrative et les sources terrain avant ouverture. | M09-01 et M10-01 · T11 et T12 |
 
 Pour chaque correction, ajouter la date, le test avant et après, le commit, le responsable de revue et le résultat. Conserver l’historique en cas de réouverture.
+
+## Historique de résolution · 9 décembre 2026
+
+D01 et D02 ont été corrigés dans 8a1d6eb, avec clone vierge et CI réussie. D05 est traité pour la configuration locale et la protection de l’URL mobile. La qualification d’un hébergement réel reste à réaliser avant lancement.
+
+D03 et D04 sont corrigés sur SQLite pour les scénarios T02 dans le commit de cette entrée. Voir [PublicationIntegrityTest](../backend/tests/Feature/PublicationIntegrityTest.php) et le [registre](SPRINT_TRACKING.md). Le nettoyage compensatoire couvre les annulations SQL normales. Une interruption brutale du processus ou un échec du nettoyage lui-même peut nécessiter une réconciliation des fichiers privés. Le suivi de ce risque résiduel relève de M05-02. D06 à D14 restent ouverts.

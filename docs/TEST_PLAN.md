@@ -59,3 +59,13 @@ Résultat observé sur les trois essais successifs de la copie isolée, 10 tests
 **T02.** Dans un test Laravel avec SQLite en mémoire et notifications simulées, créer un contributeur, une proposition en attente et un modérateur. Envoyer sur la même URL PATCH /api/v1/moderation/contributions/{id} les trois statuts published, archived, published, avec une note à chaque fois. Relire le statut et compter les fiches publiques après chaque requête. Comparer au [constat D03](TECHNICAL_DEBT.md). Tester séparément le double clic avec deux opérateurs sur le moteur cible, car la séquence SQLite ne démontre pas la sûreté concurrente.
 
 Pour les parcours visuels, joindre une capture anonymisée du succès et d’un échec sur petit écran, vérifier le retour arrière, le clavier, le lecteur d’écran et le texte agrandi. Un simulateur ne valide pas la précision GPS terrain.
+
+## T02 · Contrat API après consolidation
+
+Toutes les routes ci-dessous demandent un jeton Sanctum et le rôle moderator ou admin. Un utilisateur non connecté reçoit 401, un contributeur sans droit de revue reçoit 403 et un identifiant absent donne 404 pour un modérateur.
+
+- PATCH /api/v1/moderation/contributions/{id} accepte status parmi published, archived, needs_correction et rejected, avec moderator_note facultative de 2 000 caractères au plus. Seul pending peut changer. Succès 200, décision répétée ou collision de nom dans la même ville et le même pays 409, photo absente ou taille incohérente 503. Une publication échouée laisse la proposition en attente.
+- PATCH /api/v1/moderation/mosques/{id}/withdraw exige un corps JSON tel que `{"reason":"Fermeture confirmée"}`. Motif absent ou dépassant 2 000 caractères 422, succès sans contenu 204, nouvelle tentative 409. Relire la fiche publique après succès doit renvoyer 404. Le statut historique de la contribution reste published. La fiche et les photos liées passent à archived. Le motif de retrait reste interne.
+- POST /api/v1/contributions conserve le contrat multipart avec photos[] et réponse 202. Un échec d’écriture renvoie 503. Les originaux restent sur le disque privé local, à chemin stable. La visibilité dépend des statuts et aucun lien public direct ne doit être fourni.
+
+La migration add_source_and_withdrawal_to_mosques_table ajoute une référence unique nullable et les informations de retrait. Ne pas déduire la provenance des anciennes fiches à partir du nom. Avant tout retour arrière, sauvegarder la base et les traces de retrait. En environnement isolé, si cette migration est bien la dernière, utiliser `php artisan migrate:rollback --step=1` puis `php artisan migrate`. La suppression des colonnes perd leurs valeurs. En présence de décisions réelles, privilégier une correction en avant.
