@@ -166,3 +166,11 @@ M06 reste ouvert. Sur accord du porteur, M06-C réunira le dépôt sur fiche et 
 Recette technique locale validée pour M06-01. Le [plan T08](TEST_PLAN.md#t08--recette-intégrée-m06-c--9-décembre-2026) consigne les contrôles HTTP et les limites de la recette. Deux corrections sécurisent la résolution des identifiants et la confirmation mobile. Les 75 tests Flutter passent, ainsi que 59 tests Laravel et 579 assertions sur chacun des deux moteurs. Pint et l’analyse Dart passent.
 
 L’acceptation finale reste soumise au porteur, avec réception externe et essai sur appareil physique à confirmer. Prochaine étape proposée sur accord, M07-A pour la connexion web des modérateurs, la protection CSRF, les restrictions par rôle et la déconnexion.
+
+## SC-07 · M07-A · 9 décembre 2026
+
+La [nouvelle présentation de Mes signalements](recette/m06/m6c-history.png) distingue le motif, les précisions et la réponse. Vérification sur iPhone 17 Pro Max simulé avec données de démonstration, puis retour au pilote local. Analyse Dart et 75 tests Flutter réussis.
+
+M07-01 est livré localement. Le portail Blade réutilise les comptes Laravel sans nouvelle infrastructure. Les [contrôles T09](TEST_PLAN.md#t09--accès-web-m07-a--9-décembre-2026) couvrent la connexion et la révocation. Les deux moteurs passent chacun 65 tests Laravel et 632 assertions.
+
+Sur accord du porteur, M07-B ajoutera les indicateurs de file et d’ancienneté à l’accueil. Les décisions restent prévues en M07-C et M07-D, puis la traçabilité en M07-E et la recette intégrée en M07-F.

@@ -56,3 +56,12 @@ If you discover a security vulnerability within Laravel, please send an e-mail t
 ## License
 
 The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+
+## Portail de modération
+
+Le serveur Laravel sert directement les vues Blade et les fichiers de public. Ouvrir `/moderation` sur la même origine. Aucun serveur JavaScript séparé ni migration supplémentaire pour M07-A. Le pilote local utilise [la connexion web](http://127.0.0.1:8765/moderation/connexion).
+
+- GET et POST `/moderation/connexion` utilisent le garde web et le limiteur de connexion partagé avec l’API (5 essais par minute et par couple adresse/IP, 30 par IP).
+- GET `/moderation` exige une session valide et la capacité `moderate`. Appliquer le même groupe aux futures actions métier.
+- POST `/moderation/deconnexion` invalide la session courante. Les formulaires exigent la protection CSRF Laravel. Les jetons mobiles restent indépendants.
+- En production, servir exclusivement en HTTPS, désactiver le débogage et vérifier SESSION_SECURE_COOKIE=true, SESSION_HTTP_ONLY=true et SESSION_SAME_SITE=lax. Utiliser les sessions en base, un cache partagé entre instances et des identifiants distincts des comptes de démonstration. Le délai d’inactivité suit SESSION_LIFETIME.
