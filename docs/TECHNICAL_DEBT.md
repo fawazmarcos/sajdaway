@@ -54,3 +54,7 @@ Pour chaque correction, ajouter la date, le test avant et après, le commit, le 
 D01 et D02 ont été corrigés dans 8a1d6eb, avec clone vierge et CI réussie. D05 est traité pour la configuration locale et la protection de l’URL mobile. La qualification d’un hébergement réel reste à réaliser avant lancement.
 
 D03 et D04 sont corrigés sur SQLite pour les scénarios T02 dans le commit de cette entrée. Voir [PublicationIntegrityTest](../backend/tests/Feature/PublicationIntegrityTest.php) et le [registre](SPRINT_TRACKING.md). Le nettoyage compensatoire couvre les annulations SQL normales. Une interruption brutale du processus ou un échec du nettoyage lui-même peut nécessiter une réconciliation des fichiers privés. Le suivi de ce risque résiduel relève de M05-02. D06 à D14 restent ouverts.
+
+## M02-A · 9 décembre 2026
+
+D06 est traité pour les limites d’inscription et de connexion et pour l’expiration des jetons. La limitation spécifique des dépôts reste rattachée à M05. Pour D07, le mobile distingue suppression locale et confirmation distante, avec reprise persistante. La récupération de compte reste ouverte en M02-B. La suppression de l’application avant reprise peut empêcher la révocation distante. La limite de 30 jours reste applicable côté Laravel.

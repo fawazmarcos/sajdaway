@@ -1,3 +1,5 @@
+import 'package:http/testing.dart';
+import 'package:http/http.dart' as http;
 import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -41,9 +43,13 @@ void main() {
     'Session restaurée partagée par ajout et signalement sans modération',
     (t) async {
       FlutterSecureStorage.setMockInitialValues({});
-      await MobileSession().save('session');
+      await mobileSession.save(
+        'session',
+        userId: 1,
+        expiresAt: DateTime.now().add(const Duration(hours: 1)),
+      );
       await mobileSession.restore();
-      addTearDown(() => mobileSession.clear('session'));
+
       await t.pumpWidget(
         MaterialApp(home: MosqueSearchPage(loadMosques: (_) async => [place])),
       );
@@ -62,6 +68,7 @@ void main() {
       await tap(t, 'Signaler cette fiche');
       expect(find.byType(ReportsPage), findsOneWidget);
       expect(find.byType(AuthPage), findsNothing);
+      await mobileSession.clear('session');
     },
   );
   testWidgets('Le signalement exige un motif et conserve les précisions', (
@@ -140,5 +147,43 @@ void main() {
     await tap(t, 'Ma position');
     expect(find.textContaining('Précision GPS ± 7'), findsOneWidget);
     expect(find.text('Ouvrir les réglages'), findsNothing);
+  });
+  testWidgets('Un autre compte ne peut pas reprendre le brouillon', (t) async {
+    final paths = <String>[];
+    final client = MockClient((r) async {
+      paths.add(r.url.path);
+      if (r.url.path.endsWith('/logout')) {
+        expect(r.headers['Authorization'], 'Bearer invalid-owner');
+        return http.Response('{}', 200);
+      }
+      return http.Response(
+        '{"token":"invalid-owner","user":{"id":2},"expires_at":"2039-01-01T00:00:00Z"}',
+        200,
+      );
+    });
+    addTearDown(client.close);
+    await t.pumpWidget(
+      MaterialApp(home: AuthPage(expired: true, owner: 1, client: client)),
+    );
+    await t.enterText(find.byType(TextFormField).first, 'other@example.org');
+    await t.enterText(find.byType(TextFormField).last, 'test-1234');
+    await tap(t, 'Me connecter');
+    expect(find.textContaining('compte utilisé'), findsOneWidget);
+    expect(paths, ['/api/v1/auth/login', '/api/v1/auth/logout']);
+    expect(mobileSession.token, isNull);
+  });
+  testWidgets('Inscription avec confirmation incorrecte bloquée avant envoi', (
+    t,
+  ) async {
+    await t.pumpWidget(const MaterialApp(home: AuthPage(standalone: true)));
+    await tap(t, 'Créer un compte');
+    final fields = find.byType(TextFormField);
+    await t.enterText(fields.at(2), 'test-1234');
+    await t.enterText(fields.at(3), 'test-1235');
+    await tap(t, 'Créer mon compte');
+    expect(
+      find.text('Les mots de passe ne correspondent pas.'),
+      findsOneWidget,
+    );
   });
 }

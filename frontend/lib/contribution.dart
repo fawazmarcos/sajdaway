@@ -11,6 +11,7 @@ class ContributionPage extends StatefulWidget {
 class _ContributionPageState extends State<ContributionPage> {
   final _name = TextEditingController(), _address = TextEditingController();
   final _client = http.Client();
+  final _owner = mobileSession.userId;
   final _map = MapController();
   final _form = GlobalKey<FormState>();
   final _photos = <XFile>[];
@@ -41,7 +42,7 @@ class _ContributionPageState extends State<ContributionPage> {
     try {
       await work();
     } on SessionExpired {
-      if (mounted) _error = await _recover(context, token);
+      if (mounted) _error = await _recover(context, token, _owner);
     } on FormFailure catch (e) {
       _error = e.message;
     } on TimeoutException {

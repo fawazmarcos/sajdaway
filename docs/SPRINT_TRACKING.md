@@ -64,3 +64,13 @@ Deux processus PHP distincts ont chargé la même proposition pending et attendu
 Le retour arrière puis la réapplication de la migration ont réussi sur base isolée. Sur la base locale sauvegardée, les trois fiches sont inchangées après ajout des colonnes. Aucun import ni envoi SMTP. Le contrôle des courriels porte sur le déclenchement après validation de transaction. La remise et la reprise de file relèvent de M08.
 
 Après validation, proposer M02-01 pour le cycle complet de session et les contrôles entre comptes. Aucun démarrage automatique.
+
+## SC-02 · M02-A · 9 décembre 2026
+
+M01 est clôturé avec l’accord du porteur du projet. La [CI de M01-B](https://github.com/fawazmarcos/sajdaway/actions/runs/48356729585) valide les deux applications. M02 devient le seul module actif.
+
+M02-A couvre M02-01 et la partie sécurité des sessions de M02-02. Le pilote utilise des sessions de 30 jours sans prolongation automatique. L’ancienne session mobile reste utilisable si Laravel la reconnaît. L’accès au compte est disponible sur l’accueil. La reprise d’un formulaire expiré exige le même compte et une nouvelle confirmation de l’envoi.
+
+Sur une base SQLite temporaire, deux comptes ont été inscrits et connectés par HTTP. Après le dépôt de A, la liste personnelle de A contenait une contribution et celle de B était vide. La déconnexion de A a donné 401 sur la consultation de sa session et 200 pour B. Aucun compte du pilote n’a été modifié par ce scénario. Les suites locales comptent 23 tests Laravel (152 assertions) et 19 tests Flutter. Les refus d’accès et limites sont testés côté serveur. Les pannes réseau et le stockage sécurisé sont simulés dans les tests Flutter.
+
+M02 reste ouvert. Étape proposée après revue de A, M02-B pour le profil, les choix d’identité, la modification et la récupération du mot de passe. La recette matérielle complète et la revue de clôture relèvent de M02-C.

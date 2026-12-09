@@ -11,10 +11,26 @@ class LoginRequest extends FormRequest
         return true;
     }
 
+    protected function prepareForValidation(): void
+    {
+        if (is_string($this->input('email'))) {
+            $this->merge(['email' => mb_strtolower(trim($this->input('email')))]);
+        }
+    }
+
+    public function messages(): array
+    {
+        return [
+            'email.required' => 'Indiquez une adresse e-mail.',
+            'email.email' => 'Adresse e-mail invalide.',
+            'password.required' => 'Indiquez votre mot de passe.',
+        ];
+    }
+
     public function rules(): array
     {
         return [
-            'email' => ['required', 'email:rfc'],
+            'email' => ['required', 'email:rfc', 'max:255'],
             'password' => ['required', 'string'],
         ];
     }

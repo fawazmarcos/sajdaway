@@ -53,6 +53,7 @@ class ReportsPage extends StatefulWidget {
 class _ReportsPageState extends State<ReportsPage> {
   final _details = TextEditingController();
   final _client = http.Client();
+  final _owner = mobileSession.userId;
   ReportReason? _reason;
   bool _busy = false;
   String? _error;
@@ -102,7 +103,7 @@ class _ReportsPageState extends State<ReportsPage> {
         'Signalement reçu. Merci de nous aider à vérifier cette fiche.',
       );
     } on SessionExpired {
-      if (mounted) _error = await _recover(context, token);
+      if (mounted) _error = await _recover(context, token, _owner);
     } on Exception catch (e) {
       _error = e is FormFailure
           ? e.message

@@ -2,6 +2,8 @@ part of 'main.dart';
 
 final mobileSession = MobileSession();
 
+typedef LoginSession = ({String token, int userId, DateTime expiresAt});
+
 class MobileSession extends ChangeNotifier {
   static const _vault = FlutterSecureStorage(
     iOptions: IOSOptions(
@@ -9,31 +11,166 @@ class MobileSession extends ChangeNotifier {
     ),
   );
   static const _key = 'sajdaway.session.${MosqueApi.baseUrl}';
+  static const _pendingKey = '$_key.pending';
   String? _token;
-  String? get token => _token;
+  int? _userId;
+  DateTime? _expires;
+  Timer? _timer;
   bool restoringFailed = false;
-  Future<void> restore() async {
-    try {
-      _token = await _vault.read(key: _key);
-      restoringFailed = false;
-    } on PlatformException {
-      restoringFailed = true;
-    }
-    notifyListeners();
-  }
+  bool _closing = false;
+  bool get closing => _closing;
+  int? get userId => _userId;
+  String? get token =>
+      _expires?.isAfter(DateTime.now()) == false ? null : _token;
 
-  Future<void> save(String token) async {
-    await _vault.write(key: _key, value: token);
-    _token = token;
+  void _set(String? value, int? owner, DateTime? until) {
+    _timer?.cancel();
+    _token = value;
+    _userId = owner;
+    _expires = until;
+    if (until != null && until.isAfter(DateTime.now())) {
+      _timer = Timer(until.difference(DateTime.now()), notifyListeners);
+    }
     restoringFailed = false;
     notifyListeners();
   }
 
+  Future<void> restore() async {
+    try {
+      final value = await _vault.read(key: _key);
+      if (value == null) {
+        _set(null, null, null);
+        return;
+      }
+      // Previous builds stored a plain Sanctum token in the same secure entry.
+      if (!value.startsWith('{')) {
+        if ((await _readQueue()).contains(value)) {
+          await _clearStored();
+          return;
+        }
+        _set(value, null, null);
+        return;
+      }
+      final data = jsonDecode(value);
+      if (data case {
+        'token': final String raw,
+        'user': final int id,
+        'until': final String iso,
+      }) {
+        if ((await _readQueue()).contains(raw)) {
+          await _clearStored();
+          return;
+        }
+        final expiry = DateTime.parse(iso);
+        if (!expiry.isAfter(DateTime.now())) {
+          await _vault.delete(key: _key);
+          _set(null, null, null);
+          return;
+        }
+        _set(raw, id, expiry);
+      } else {
+        throw const FormatException();
+      }
+    } on Exception {
+      restoringFailed = true;
+      notifyListeners();
+    }
+  }
+
+  Future<void> save(String value, {int? userId, DateTime? expiresAt}) async {
+    final data = expiresAt == null
+        ? value
+        : jsonEncode({
+            'token': value,
+            'user': userId,
+            'until': expiresAt.toUtc().toIso8601String(),
+          });
+    await _vault.write(key: _key, value: data);
+    _set(value, userId, expiresAt);
+  }
+
   Future<void> clear(String expected) async {
     if (_token != expected) return;
+    await _clearStored();
+  }
+
+  Future<void> _clearStored() async {
     await _vault.delete(key: _key);
-    _token = null;
+    _set(null, null, null);
+  }
+
+  // Serialize queue changes so a late network reply cannot remove a newer logout.
+  Future<void> _tail = Future.value();
+  Future<void> _editQueue(void Function(Set<String>) change) {
+    final operation = _tail.then((_) async {
+      final items = await _readQueue();
+      change(items);
+      if (items.isEmpty) {
+        await _vault.delete(key: _pendingKey);
+      } else {
+        await _vault.write(key: _pendingKey, value: jsonEncode(items.toList()));
+      }
+    });
+    _tail = operation.catchError((Object _) {});
+    return operation;
+  }
+
+  Future<Set<String>> _readQueue() async {
+    final raw = await _vault.read(key: _pendingKey);
+    return raw == null
+        ? <String>{}
+        : (jsonDecode(raw) as List).cast<String>().toSet();
+  }
+
+  Future<void> discard(
+    String value,
+    Future<bool> Function(String) revoke,
+  ) async {
+    if (!await revoke(value)) {
+      await _editQueue((q) => q.add(value));
+    }
+  }
+
+  Future<bool> logout(
+    String expected, {
+    required Future<bool> Function(String) revoke,
+  }) async {
+    if (_closing || expected != _token) return false;
+    _closing = true;
     notifyListeners();
+    try {
+      await _editQueue((q) => q.add(expected));
+      await clear(expected);
+      return await retryRevocations(revoke: revoke);
+    } finally {
+      _closing = false;
+      notifyListeners();
+    }
+  }
+
+  Future<bool> retryRevocations({Future<bool> Function(String)? revoke}) async {
+    final client = http.Client();
+    try {
+      await _tail;
+      final queued = await _readQueue();
+      final send = revoke ?? MosqueApi(client: client).revoke;
+      for (final value in queued) {
+        if (value == _token) await clear(value);
+        if (!await send(value)) return false;
+        await _editQueue((q) => q.remove(value));
+      }
+      return true;
+    } on Exception {
+      return false;
+    } finally {
+      client.close();
+    }
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
   }
 }
 
@@ -44,12 +181,57 @@ Future<bool> _authenticate(
   BuildContext context, {
   String? placeName,
   bool expired = false,
+  int? owner,
 }) async {
-  if (mobileSession.token != null) return true;
+  if (mobileSession.closing || mobileSession.restoringFailed) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          mobileSession.closing
+              ? 'Déconnexion en cours…'
+              : 'Déverrouillez votre appareil et relancez la restauration.',
+        ),
+      ),
+    );
+    return false;
+  }
+  final old = mobileSession.token;
+  if (old != null && mobileSession.userId == null) {
+    final client = http.Client();
+    try {
+      final info = await MosqueApi(client: client).current(old);
+      if (mobileSession.token != old) return false;
+      await mobileSession.save(
+        old,
+        userId: info.userId,
+        expiresAt: info.expiresAt,
+      );
+    } on SessionExpired {
+      await mobileSession.clear(old);
+    } on Exception {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Vérification de session indisponible. Réessayez.'),
+          ),
+        );
+      }
+      return false;
+    } finally {
+      client.close();
+    }
+  }
+  if (!context.mounted || ModalRoute.of(context)?.isCurrent == false) {
+    return false;
+  }
+  if (mobileSession.token != null) {
+    return owner == null || owner == mobileSession.userId;
+  }
   return await Navigator.push<bool>(
         context,
         MaterialPageRoute(
-          builder: (_) => AuthPage(placeName: placeName, expired: expired),
+          builder: (_) =>
+              AuthPage(placeName: placeName, expired: expired, owner: owner),
         ),
       ) ==
       true;
@@ -62,7 +244,7 @@ Future<void> _openForm(BuildContext context, {Mosque? mosque}) async {
   )) {
     return;
   }
-  if (!context.mounted) return;
+  if (!context.mounted || ModalRoute.of(context)?.isCurrent == false) return;
   await Navigator.push(
     context,
     MaterialPageRoute<void>(
@@ -73,14 +255,14 @@ Future<void> _openForm(BuildContext context, {Mosque? mosque}) async {
   );
 }
 
-Future<String> _recover(BuildContext context, String? token) async {
+Future<String> _recover(BuildContext context, String? token, int? owner) async {
   try {
     if (token != null) await mobileSession.clear(token);
   } on PlatformException {
     return 'Déverrouillez votre appareil et réessayez.';
   }
   if (!context.mounted) return '';
-  final ok = await _authenticate(context, expired: true);
+  final ok = await _authenticate(context, expired: true, owner: owner);
   return ok
       ? 'Connexion rétablie. Vérifiez votre saisie puis confirmez l’envoi.'
       : 'Votre saisie est conservée. Reconnectez-vous pour envoyer.';
@@ -124,15 +306,17 @@ class _AccountButton extends StatelessWidget {
     if (confirmed != true) return;
     final client = http.Client();
     try {
-      await mobileSession.clear(token);
-      final done = await MosqueApi(client: client).revoke(token);
+      final done = await mobileSession.logout(
+        token,
+        revoke: MosqueApi(client: client).revoke,
+      );
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
               done
                   ? 'Déconnexion réussie.'
-                  : 'Déconnecté sur cet appareil. Révocation serveur non confirmée.',
+                  : 'Déconnecté sur cet appareil. Révocation en attente de connexion.',
             ),
           ),
         );
@@ -153,6 +337,12 @@ class _AccountButton extends StatelessWidget {
     listenable: mobileSession,
     builder: (context, _) {
       final token = mobileSession.token;
+      if (mobileSession.closing) {
+        return const SizedBox.square(
+          dimension: 22,
+          child: CircularProgressIndicator(strokeWidth: 2),
+        );
+      }
       if (mobileSession.restoringFailed) {
         return IconButton(
           tooltip: 'Réessayer la restauration de session',
@@ -160,7 +350,16 @@ class _AccountButton extends StatelessWidget {
           icon: const Icon(Icons.sync_problem),
         );
       }
-      if (token == null) return const SizedBox.shrink();
+      if (token == null) {
+        return IconButton(
+          tooltip: 'Se connecter',
+          onPressed: () => Navigator.push<bool>(
+            context,
+            MaterialPageRoute(builder: (_) => const AuthPage(standalone: true)),
+          ),
+          icon: const Icon(Icons.person_outline_rounded, color: pine),
+        );
+      }
       return IconButton.filledTonal(
         tooltip: 'Mon compte',
         onPressed: () => _logout(context, token),

@@ -1,9 +1,19 @@
 part of 'main.dart';
 
 class AuthPage extends StatefulWidget {
-  const AuthPage({this.expired = false, this.placeName, super.key});
+  const AuthPage({
+    this.expired = false,
+    this.client,
+    this.standalone = false,
+    this.owner,
+    this.placeName,
+    super.key,
+  });
 
+  final bool standalone;
+  final http.Client? client;
   final bool expired;
+  final int? owner;
   final String? placeName;
 
   @override
@@ -13,20 +23,24 @@ class AuthPage extends StatefulWidget {
 class _AuthPageState extends State<AuthPage> {
   final _name = TextEditingController();
   final _email = TextEditingController();
+  final _confirmation = TextEditingController();
   final _password = TextEditingController();
   bool _register = false;
   bool _loading = false;
 
   @override
   void dispose() {
-    _client.close();
+    if (widget.client == null) {
+      _client.close();
+    }
     _name.dispose();
     _email.dispose();
     _password.dispose();
+    _confirmation.dispose();
     super.dispose();
   }
 
-  final _client = http.Client();
+  late final _client = widget.client ?? http.Client();
   final _form = GlobalKey<FormState>();
   bool _hidden = true;
   String? _error;
@@ -42,12 +56,30 @@ class _AuthPageState extends State<AuthPage> {
       final session = await MosqueApi(client: _client).authenticate(
         email: _email.text.trim(),
         password: _password.text,
+        confirmation: _register ? _confirmation.text : null,
         name: _register ? _name.text.trim() : null,
       );
       try {
-        await mobileSession.save(session);
+        if (widget.owner != null && widget.owner != session.userId) {
+          await mobileSession.discard(
+            session.token,
+            MosqueApi(client: _client).revoke,
+          );
+          throw const FormFailure(
+            'Reconnectez-vous au compte utilisé pour ce brouillon.',
+          );
+        }
+        await mobileSession.save(
+          session.token,
+          userId: session.userId,
+          expiresAt: session.expiresAt,
+        );
+        unawaited(mobileSession.retryRevocations());
       } on PlatformException {
-        await MosqueApi(client: _client).revoke(session);
+        await mobileSession.discard(
+          session.token,
+          MosqueApi(client: _client).revoke,
+        );
         throw const FormFailure(
           'Impossible de sécuriser votre session. Déverrouillez l’appareil et réessayez.',
         );
@@ -70,6 +102,7 @@ class _AuthPageState extends State<AuthPage> {
   void _toggle() {
     FocusScope.of(context).unfocus();
     _form.currentState?.clearError();
+    _confirmation.clear();
     setState(() {
       _register = !_register;
       _hidden = true;
@@ -81,7 +114,9 @@ class _AuthPageState extends State<AuthPage> {
   Widget build(BuildContext context) {
     return Journey(
       sending: _loading,
-      category: widget.expired
+      category: widget.standalone
+          ? 'MON COMPTE'
+          : widget.expired
           ? 'SESSION EXPIRÉE'
           : widget.placeName == null
           ? 'CONTRIBUTION'
@@ -91,6 +126,8 @@ class _AuthPageState extends State<AuthPage> {
           ? 'Votre saisie est conservée. Reconnectez-vous pour poursuivre.'
           : _register
           ? 'Votre nom reste privé. Vos contributions sont anonymes par défaut.'
+          : widget.standalone
+          ? 'Retrouvez votre compte pour proposer une mosquée ou signaler une erreur.'
           : widget.placeName == null
           ? 'Connectez-vous pour proposer une mosquée à Cotonou. Chaque fiche est vérifiée avant publication.'
           : 'Connectez-vous pour signaler un problème sur la fiche « ${widget.placeName ?? 'Mosquée'} ».',
@@ -153,7 +190,10 @@ class _AuthPageState extends State<AuthPage> {
                         ? AutofillHints.newPassword
                         : AutofillHints.password,
                   ],
-                  onFieldSubmitted: (_) => _submit(),
+                  textInputAction: _register
+                      ? TextInputAction.next
+                      : TextInputAction.done,
+                  onFieldSubmitted: _register ? null : (_) => _submit(),
                   decoration: InputDecoration(
                     labelText: 'Mot de passe',
                     helperText: _register ? '8 caractères minimum' : null,
@@ -176,6 +216,25 @@ class _AuthPageState extends State<AuthPage> {
                       ? 'Utilisez au moins 8 caractères.'
                       : null,
                 ),
+                if (_register) ...[
+                  gap,
+                  TextFormField(
+                    controller: _confirmation,
+                    enabled: !_loading,
+                    obscureText: _hidden,
+                    autocorrect: false,
+                    enableSuggestions: false,
+                    autofillHints: const [AutofillHints.newPassword],
+                    decoration: const InputDecoration(
+                      labelText: 'Confirmer le mot de passe',
+                      prefixIcon: Icon(Icons.lock_outline),
+                    ),
+                    validator: (v) => v != _password.text
+                        ? 'Les mots de passe ne correspondent pas.'
+                        : null,
+                    onFieldSubmitted: (_) => _submit(),
+                  ),
+                ],
               ],
             ),
           ),

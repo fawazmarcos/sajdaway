@@ -30,11 +30,33 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   validateApiUrl(MosqueApi.baseUrl);
   await mobileSession.restore();
+  unawaited(mobileSession.retryRevocations());
   runApp(const SajdaWayApp());
 }
 
-class SajdaWayApp extends StatelessWidget {
+class SajdaWayApp extends StatefulWidget {
   const SajdaWayApp({super.key});
+  @override
+  State<SajdaWayApp> createState() => _SajdaWayAppState();
+}
+
+class _SajdaWayAppState extends State<SajdaWayApp> {
+  late final AppLifecycleListener _lifecycle;
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(
+      onResume: () {
+        unawaited(mobileSession.retryRevocations());
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -102,16 +124,17 @@ class MosqueApi {
         .toList(growable: false);
   }
 
-  Future<String> authenticate({
+  Future<LoginSession> authenticate({
     required String email,
     required String password,
     String? name,
+    String? confirmation,
   }) async {
     final endpoint = name == null ? 'login' : 'register';
     final payload = <String, dynamic>{'email': email, 'password': password};
     if (name != null) {
       payload['name'] = name;
-      payload['password_confirmation'] = password;
+      payload['password_confirmation'] = confirmation;
       payload['contributor_visibility'] = 'anonymous';
     }
     final response = await _client
@@ -135,7 +158,37 @@ class MosqueApi {
       });
     }
     final data = jsonDecode(response.body) as Map<String, dynamic>;
-    return data['token'] as String;
+    if (data case {
+      'token': final String token,
+      'user': {'id': final int id},
+      'expires_at': final String expiry,
+    }) {
+      return (token: token, userId: id, expiresAt: DateTime.parse(expiry));
+    }
+    throw const FormFailure('Réponse de connexion incomplète. Réessayez.');
+  }
+
+  Future<LoginSession> current(String token) async {
+    final response = await _client
+        .get(
+          Uri.parse('$baseUrl/auth/session'),
+          headers: {
+            'Accept': 'application/json',
+            'Authorization': 'Bearer $token',
+          },
+        )
+        .timeout(const Duration(seconds: 6));
+    if (response.statusCode == 401) throw SessionExpired();
+    if (response.statusCode != 200) {
+      throw const FormFailure('Vérification de session indisponible.');
+    }
+    if (jsonDecode(response.body) case {
+      'user': {'id': final int id},
+      'expires_at': final String expiry,
+    }) {
+      return (token: token, userId: id, expiresAt: DateTime.parse(expiry));
+    }
+    throw const FormFailure('Vérification de session indisponible.');
   }
 
   Future<bool> revoke(String token) async {

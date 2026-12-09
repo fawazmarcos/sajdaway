@@ -69,3 +69,22 @@ Toutes les routes ci-dessous demandent un jeton Sanctum et le rôle moderator ou
 - POST /api/v1/contributions conserve le contrat multipart avec photos[] et réponse 202. Un échec d’écriture renvoie 503. Les originaux restent sur le disque privé local, à chemin stable. La visibilité dépend des statuts et aucun lien public direct ne doit être fourni.
 
 La migration add_source_and_withdrawal_to_mosques_table ajoute une référence unique nullable et les informations de retrait. Ne pas déduire la provenance des anciennes fiches à partir du nom. Avant tout retour arrière, sauvegarder la base et les traces de retrait. En environnement isolé, si cette migration est bien la dernière, utiliser `php artisan migrate:rollback --step=1` puis `php artisan migrate`. La suppression des colonnes perd leurs valeurs. En présence de décisions réelles, privilégier une correction en avant.
+
+## T03 · Contrat de session mobile M02-A
+
+Sous /api/v1, envoyer Accept application/json et conserver les jetons uniquement dans le stockage sécurisé. Les routes protégées attendent Authorization avec le schéma Bearer.
+
+| Action | Contrat |
+|---|---|
+| POST /auth/register | name, email, password, password_confirmation et contributor_visibility facultative. Compte contributeur anonyme par défaut. Succès 201. |
+| POST /auth/login | email et password. Succès 200. Erreur 422 identique pour adresse inconnue et mot de passe incorrect. |
+| GET /auth/session | Renvoie user.id et expires_at sans renvoyer le jeton. Permet la mise à niveau des anciennes sessions. |
+| POST /auth/logout | Révoque le jeton présenté uniquement. Succès 200. Le client considère également 401 comme une session terminée. |
+
+L’inscription et la connexion renvoient user, token et expires_at en UTC avec interdiction de mise en cache. Les erreurs de validation donnent 422. Par minute, limiter les inscriptions à 5 par IP et les connexions à 5 par couple adresse normalisée et IP, avec un plafond global de 30 par IP. Ces quotas incluent les tentatives réussies. La réponse 429 comporte Retry-After.
+
+Les jetons sont invalides après 30 jours depuis leur création, anciens jetons inclus. La purge quotidienne retire les jetons expirés depuis plus de 24 heures. L’invalidation reste effective sans purge. Exécuter le planificateur Laravel pour la maintenance, avec php artisan schedule:work en local ou schedule:run chaque minute sur serveur.
+
+À la déconnexion hors ligne, la clé active est supprimée et le jeton est conservé séparément dans le coffre uniquement pour sa révocation. La tentative est répétée au lancement, au retour au premier plan et après connexion. Le serveur peut encore accepter ce jeton tant que la révocation n’est pas confirmée et que sa durée de validité n’est pas écoulée.
+
+En recette matérielle, quitter puis relancer avec la même URL d’API, déclencher une expiration pendant un brouillon, essayer un autre compte et vérifier le refus. Réessayer avec le compte initial. Vérifier la saisie et l’absence de renvoi automatique. En mode avion, se déconnecter puis relancer. Rétablir le réseau, remettre l’app au premier plan et vérifier le refus du jeton précédent sur le serveur.
