@@ -55,7 +55,18 @@ class _MosqueSearchPageState extends State<MosqueSearchPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('SajdaWay - Cotonou')),
+      appBar: AppBar(
+        title: const Text('SajdaWay - Cotonou'),
+        actions: [
+          IconButton(
+            tooltip: 'Ajouter une mosquée',
+            onPressed: () => Navigator.of(
+              context,
+            ).push(MaterialPageRoute<void>(builder: (_) => const AuthPage())),
+            icon: const Icon(Icons.add_location_alt_outlined),
+          ),
+        ],
+      ),
       body: Column(
         children: [
           Padding(
@@ -232,6 +243,244 @@ class MosqueApi {
     return data
         .map((item) => Mosque.fromJson(item as Map<String, dynamic>))
         .toList(growable: false);
+  }
+
+  Future<String> authenticate({
+    required String email,
+    required String password,
+    String? name,
+  }) async {
+    final endpoint = name == null ? 'login' : 'register';
+    final payload = <String, dynamic>{'email': email, 'password': password};
+    if (name != null) {
+      payload['name'] = name;
+      payload['password_confirmation'] = password;
+      payload['contributor_visibility'] = 'anonymous';
+    }
+    final response = await _client.post(
+      Uri.parse('$baseUrl/auth/$endpoint'),
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+      },
+      body: jsonEncode(payload),
+    );
+    if (response.statusCode != 200 && response.statusCode != 201) {
+      throw Exception('Impossible de créer la session.');
+    }
+    return (jsonDecode(response.body) as Map<String, dynamic>)['token']
+        as String;
+  }
+
+  Future<void> submitContribution({
+    required String token,
+    required String name,
+    required String address,
+    required double latitude,
+    required double longitude,
+  }) async {
+    final response = await _client.post(
+      Uri.parse('$baseUrl/contributions'),
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        'Authorization': 'Bearer $token',
+      },
+      body: jsonEncode({
+        'name': name,
+        'address': address.isEmpty ? null : address,
+        'city': 'Cotonou',
+        'country': 'Bénin',
+        'latitude': latitude,
+        'longitude': longitude,
+        'visibility': 'anonymous',
+      }),
+    );
+    if (response.statusCode != 202) {
+      throw Exception('La contribution n’a pas pu être envoyée.');
+    }
+  }
+}
+
+class AuthPage extends StatefulWidget {
+  const AuthPage({super.key});
+
+  @override
+  State<AuthPage> createState() => _AuthPageState();
+}
+
+class _AuthPageState extends State<AuthPage> {
+  final _name = TextEditingController();
+  final _email = TextEditingController();
+  final _password = TextEditingController();
+  bool _register = false;
+  bool _loading = false;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _email.dispose();
+    _password.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    setState(() => _loading = true);
+    try {
+      final token = await MosqueApi().authenticate(
+        email: _email.text.trim(),
+        password: _password.text,
+        name: _register ? _name.text.trim() : null,
+      );
+      if (!mounted) return;
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(builder: (_) => ContributionPage(token: token)),
+      );
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Vérifiez vos informations et réessayez.'),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(_register ? 'Créer un compte' : 'Se connecter'),
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          if (_register)
+            TextField(
+              controller: _name,
+              decoration: const InputDecoration(labelText: 'Nom'),
+            ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _email,
+            keyboardType: TextInputType.emailAddress,
+            decoration: const InputDecoration(labelText: 'Email'),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _password,
+            obscureText: true,
+            decoration: const InputDecoration(labelText: 'Mot de passe'),
+          ),
+          const SizedBox(height: 20),
+          FilledButton(
+            onPressed: _loading ? null : _submit,
+            child: Text(_loading ? 'Chargement...' : 'Continuer'),
+          ),
+          TextButton(
+            onPressed: _loading
+                ? null
+                : () => setState(() => _register = !_register),
+            child: Text(_register ? 'J’ai déjà un compte' : 'Créer un compte'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class ContributionPage extends StatefulWidget {
+  const ContributionPage({required this.token, super.key});
+
+  final String token;
+
+  @override
+  State<ContributionPage> createState() => _ContributionPageState();
+}
+
+class _ContributionPageState extends State<ContributionPage> {
+  final _name = TextEditingController();
+  final _address = TextEditingController();
+  final _latitude = TextEditingController(text: '6.3703');
+  final _longitude = TextEditingController(text: '2.3912');
+  bool _loading = false;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _address.dispose();
+    _latitude.dispose();
+    _longitude.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    setState(() => _loading = true);
+    try {
+      await MosqueApi().submitContribution(
+        token: widget.token,
+        name: _name.text.trim(),
+        address: _address.text.trim(),
+        latitude: double.parse(_latitude.text),
+        longitude: double.parse(_longitude.text),
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Contribution envoyée pour modération.')),
+      );
+      Navigator.of(context).pop();
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Vérifiez les informations saisies.')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Ajouter une mosquée')),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          const Text('La fiche sera vérifiée avant publication.'),
+          const SizedBox(height: 16),
+          TextField(
+            controller: _name,
+            decoration: const InputDecoration(labelText: 'Nom de la mosquée'),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _address,
+            decoration: const InputDecoration(labelText: 'Adresse ou quartier'),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _latitude,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: const InputDecoration(labelText: 'Latitude'),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _longitude,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: const InputDecoration(labelText: 'Longitude'),
+          ),
+          const SizedBox(height: 20),
+          FilledButton(
+            onPressed: _loading ? null : _submit,
+            child: Text(_loading ? 'Envoi...' : 'Soumettre à la modération'),
+          ),
+        ],
+      ),
+    );
   }
 }
 

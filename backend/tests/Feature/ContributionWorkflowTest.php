@@ -1,0 +1,106 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Mosque;
+use App\Models\MosqueContribution;
+use App\Models\User;
+use App\Notifications\ContributionStatusChanged;
+use App\Notifications\NewModerationItem;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
+use Laravel\Sanctum\Sanctum;
+use Tests\TestCase;
+
+class ContributionWorkflowTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_user_can_register_and_submit_a_pending_contribution(): void
+    {
+        Notification::fake();
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $registration = $this->postJson('/api/v1/auth/register', [
+            'name' => 'Contributeur Cotonou',
+            'email' => 'contributeur@example.com',
+            'password' => 'Password123!',
+            'password_confirmation' => 'Password123!',
+            'contributor_visibility' => 'pseudonym',
+        ]);
+
+        $registration->assertCreated()->assertJsonStructure(['token', 'user']);
+
+        $user = User::query()->where('email', 'contributeur@example.com')->firstOrFail();
+        Sanctum::actingAs($user);
+
+        $response = $this->postJson('/api/v1/contributions', [
+            'name' => 'Nouvelle mosquée',
+            'address' => 'Cotonou',
+            'city' => 'Cotonou',
+            'country' => 'Bénin',
+            'latitude' => 6.37,
+            'longitude' => 2.39,
+            'visibility' => 'pseudonym',
+        ]);
+
+        $response->assertAccepted()->assertJsonPath('data.status', 'pending');
+        $this->assertDatabaseHas('mosque_contributions', [
+            'name' => 'Nouvelle mosquée',
+            'status' => 'pending',
+        ]);
+        Notification::assertSentTo($admin, NewModerationItem::class);
+    }
+
+    public function test_only_a_moderator_can_publish_a_contribution(): void
+    {
+        Notification::fake();
+        $contributor = User::factory()->create();
+        $admin = User::factory()->create(['role' => 'admin']);
+        $contribution = MosqueContribution::query()->create([
+            'user_id' => $contributor->id,
+            'name' => 'Mosquée à publier',
+            'city' => 'Cotonou',
+            'country' => 'Bénin',
+            'latitude' => 6.37,
+            'longitude' => 2.39,
+            'status' => 'pending',
+            'visibility' => 'anonymous',
+        ]);
+
+        Sanctum::actingAs($contributor);
+        $this->patchJson('/api/v1/moderation/contributions/'.$contribution->id, [
+            'status' => 'published',
+        ])->assertForbidden();
+
+        Sanctum::actingAs($admin);
+        $this->patchJson('/api/v1/moderation/contributions/'.$contribution->id, [
+            'status' => 'published',
+        ])->assertOk()->assertJsonPath('data.status', 'published');
+
+        $this->assertDatabaseHas('mosques', ['name' => 'Mosquée à publier']);
+        Notification::assertSentTo($contributor, ContributionStatusChanged::class);
+    }
+
+    public function test_authenticated_user_can_report_a_published_mosque(): void
+    {
+        Notification::fake();
+        $user = User::factory()->create();
+        $moderator = User::factory()->create(['role' => 'moderator']);
+        $mosque = Mosque::factory()->create();
+
+        Sanctum::actingAs($user);
+        $response = $this->postJson('/api/v1/mosques/'.$mosque->id.'/reports', [
+            'reason' => 'wrong_location',
+            'details' => 'La position doit être vérifiée.',
+        ]);
+
+        $response->assertAccepted();
+        $this->assertDatabaseHas('mosque_reports', [
+            'mosque_id' => $mosque->id,
+            'reason' => 'wrong_location',
+            'status' => 'pending',
+        ]);
+        Notification::assertSentTo($moderator, NewModerationItem::class);
+    }
+}

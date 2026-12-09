@@ -1,9 +1,26 @@
 <?php
 
+use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\ContributionController;
 use App\Http\Controllers\Api\V1\MosqueController;
+use App\Http\Controllers\Api\V1\ReportController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function (): void {
+    Route::post('/auth/register', [AuthController::class, 'register']);
+    Route::post('/auth/login', [AuthController::class, 'login']);
     Route::get('/mosques', [MosqueController::class, 'index']);
     Route::get('/mosques/{mosque}', [MosqueController::class, 'show']);
+
+    Route::middleware('auth:sanctum')->group(function (): void {
+        Route::post('/auth/logout', [AuthController::class, 'logout']);
+        Route::post('/contributions', [ContributionController::class, 'store']);
+        Route::get('/contributions/mine', [ContributionController::class, 'mine']);
+        Route::post('/mosques/{mosque}/reports', [ReportController::class, 'store']);
+
+        Route::middleware('can:moderate')->prefix('moderation')->group(function (): void {
+            Route::get('/contributions', [ContributionController::class, 'pending']);
+            Route::patch('/contributions/{contribution}', [ContributionController::class, 'review']);
+        });
+    });
 });
