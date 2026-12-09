@@ -1,0 +1,144 @@
+import 'package:flutter/services.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:sajdaway/main.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:latlong2/latlong.dart';
+
+void main() {
+  Future<void> tap(WidgetTester t, String label) async {
+    final item = find.text(label);
+    await t.pumpAndSettle();
+    await t.ensureVisible(item);
+    await t.pumpAndSettle();
+    await t.tap(item);
+    await t.pumpAndSettle();
+  }
+
+  testWidgets('La connexion valide la saisie et la conserve en inscription', (
+    t,
+  ) async {
+    await t.pumpWidget(const MaterialApp(home: AuthPage()));
+    await tap(t, 'Me connecter');
+    expect(find.text('Indiquez votre mot de passe.'), findsOneWidget);
+    await t.enterText(find.byType(TextFormField).first, 'test@example.org');
+    await tap(t, 'Créer un compte');
+    expect(find.text('test@example.org'), findsOneWidget);
+    await tap(t, 'Créer mon compte');
+    expect(find.text('Indiquez votre nom.'), findsOneWidget);
+    await tap(t, 'J’ai déjà un compte');
+    expect(find.byType(TextFormField), findsNWidgets(2));
+  });
+  const place = Mosque(
+    id: 3,
+    name: 'Akpakpa',
+    address: 'Cotonou',
+    description: null,
+    position: LatLng(6.37, 2.42),
+    lastVerifiedAt: null,
+  );
+  testWidgets(
+    'Session restaurée partagée par ajout et signalement sans modération',
+    (t) async {
+      FlutterSecureStorage.setMockInitialValues({});
+      await MobileSession().save('session');
+      await mobileSession.restore();
+      addTearDown(() => mobileSession.clear('session'));
+      await t.pumpWidget(
+        MaterialApp(home: MosqueSearchPage(loadMosques: (_) async => [place])),
+      );
+      await t.pumpAndSettle();
+      expect(find.text('Modération'), findsNothing);
+      await tap(t, 'Proposer une mosquée');
+      expect(find.byType(ContributionPage), findsOneWidget);
+      await tap(t, 'Montrer l’entrée');
+      expect(find.text('Prendre une photo'), findsOneWidget);
+      expect(find.text('Choisir dans la galerie'), findsOneWidget);
+      Navigator.pop(t.element(find.text('Prendre une photo')));
+      await t.pumpAndSettle();
+      await t.pageBack();
+      await t.pumpAndSettle();
+      await tap(t, 'Akpakpa');
+      await tap(t, 'Signaler cette fiche');
+      expect(find.byType(ReportsPage), findsOneWidget);
+      expect(find.byType(AuthPage), findsNothing);
+    },
+  );
+  testWidgets('Le signalement exige un motif et conserve les précisions', (
+    t,
+  ) async {
+    t.view.physicalSize = const Size(320, 640);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.resetPhysicalSize);
+    addTearDown(t.view.resetDevicePixelRatio);
+    await t.pumpWidget(const MaterialApp(home: ReportsPage(mosque: place)));
+    expect(find.textContaining('Akpakpa'), findsOneWidget);
+    Finder button = find.byWidgetPredicate((w) => w is FilledButton);
+    expect(t.widget<FilledButton>(button).onPressed, isNull);
+    expect(find.text('Doublon'), findsNothing);
+    await tap(t, 'Choisir un motif');
+    expect(find.byType(ListTile).evaluate().length, greaterThanOrEqualTo(6));
+    await tap(t, 'Doublon');
+    expect(t.widget<FilledButton>(button).onPressed, isNotNull);
+    await t.enterText(find.byType(TextField), 'Même adresse');
+    await tap(t, 'Doublon');
+    expect(
+      t
+          .widget<ListTile>(find.widgetWithText(ListTile, 'Doublon').last)
+          .selected,
+      isTrue,
+    );
+    await t.tap(find.byTooltip('Fermer'));
+    await t.pumpAndSettle();
+    expect(find.text('Doublon'), findsOneWidget);
+    expect(find.text('Même adresse'), findsOneWidget);
+    await tap(t, 'Doublon');
+    await tap(t, 'Lieu fermé');
+    expect(find.text('Même adresse'), findsOneWidget);
+    expect(find.text('Lieu fermé'), findsOneWidget);
+    expect(find.text('Doublon'), findsNothing);
+    expect(t.widget<FilledButton>(button).onPressed, isNotNull);
+  });
+  testWidgets('Le centre initial de la carte ne vaut pas sélection GPS', (
+    t,
+  ) async {
+    await t.pumpWidget(const MaterialApp(home: ContributionPage()));
+    await t.enterText(find.byType(TextFormField).first, 'Test');
+    await tap(t, 'Soumettre à la modération');
+    expect(find.textContaining('Choisissez l’emplacement'), findsOneWidget);
+    expect(find.text('Test'), findsOneWidget);
+  });
+  testWidgets('GPS sur demande, refus puis autorisation et placement', (
+    t,
+  ) async {
+    const channel = MethodChannel('flutter.baseflow.com/geolocator');
+    final messenger = t.binding.defaultBinaryMessenger;
+    final calls = <String>[];
+    var allow = false;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      calls.add(call.method);
+      return switch (call.method) {
+        'isLocationServiceEnabled' => true,
+        'checkPermission' => 0,
+        'requestPermission' => allow ? 2 : 0,
+        'getCurrentPosition' => <String, dynamic>{
+          'latitude': 6.3608,
+          'longitude': 2.4541,
+          'accuracy': 7.0,
+          'timestamp': 1,
+        },
+        _ => null,
+      };
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    await t.pumpWidget(const MaterialApp(home: ContributionPage()));
+    expect(calls, isEmpty);
+    await tap(t, 'Ma position');
+    expect(find.text('Ouvrir les réglages'), findsOneWidget);
+    expect(calls, isNot(contains('getCurrentPosition')));
+    allow = true;
+    await tap(t, 'Ma position');
+    expect(find.textContaining('Précision GPS ± 7'), findsOneWidget);
+    expect(find.text('Ouvrir les réglages'), findsNothing);
+  });
+}

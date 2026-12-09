@@ -1,0 +1,160 @@
+part of 'main.dart';
+
+String _placeTitle(Mosque mosque) =>
+    mosque.name.replaceFirst(RegExp(r'^Mosquée de démonstration - '), '');
+
+class MosqueDetailsPage extends StatelessWidget {
+  const MosqueDetailsPage({required this.mosque, super.key});
+
+  final Mosque mosque;
+
+  Future<void> _openDirections(BuildContext context) async {
+    final point = mosque.position;
+    final uri = Uri.https('www.google.com', '/maps/dir/', {
+      'api': '1',
+      'destination': '${point.latitude},${point.longitude}',
+    });
+    try {
+      if (await launchUrl(uri, mode: LaunchMode.externalApplication)) return;
+    } on Exception {
+      // Some devices have no handler for external links.
+    }
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Impossible d’ouvrir l’itinéraire.')),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final title = _placeTitle(mosque);
+    final demo = title != mosque.name;
+    return Scaffold(
+      body: ListView(
+        padding: EdgeInsets.zero,
+        children: [
+          Stack(
+            children: [
+              Hero(
+                tag: 'place-${mosque.id}',
+                child: Image.asset(
+                  _art(mosque),
+                  width: double.infinity,
+                  height: (MediaQuery.sizeOf(context).width * .75).clamp(
+                    240,
+                    380,
+                  ),
+                  fit: BoxFit.cover,
+                  alignment: const Alignment(0, -.45),
+                  semanticLabel: 'Illustration',
+                ),
+              ),
+              SafeArea(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Material(
+                    shape: const CircleBorder(),
+                    color: Colors.white,
+                    child: const BackButton(color: _pine),
+                  ),
+                ),
+              ),
+              Positioned(
+                bottom: 0,
+                left: 0,
+                right: 0,
+                child: Container(
+                  height: 24,
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).scaffoldBackgroundColor,
+                    borderRadius: const BorderRadius.vertical(
+                      top: Radius.circular(24),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(22, 0, 22, 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'COTONOU   /   BÉNIN',
+                  style: TextStyle(
+                    color: _pine,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 1.5,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 32,
+                    fontFamily: 'Georgia',
+                    fontWeight: FontWeight.bold,
+                    color: _pine,
+                    letterSpacing: -.6,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    const Icon(Icons.place_outlined, size: 19, color: _pine),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        mosque.address ?? 'Adresse non renseignée',
+                        style: const TextStyle(fontSize: 16),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 18),
+                if (demo)
+                  const Text(
+                    'Fiche de démonstration. Le lieu et son illustration sont fictifs.',
+                    style: TextStyle(color: Color(0xff80511c), height: 1.45),
+                  )
+                else ...[
+                  if (mosque.description case final String description)
+                    Text(
+                      description,
+                      style: const TextStyle(fontSize: 16, height: 1.5),
+                    ),
+                  Text('Dernière vérification · ${mosque.lastVerifiedLabel}'),
+                ],
+                const SizedBox(height: 18),
+                _MosqueMap(mosques: [mosque], height: 190),
+                const SizedBox(height: 8),
+                TextButton.icon(
+                  onPressed: () => _openForm(context, mosque: mosque),
+                  icon: const Icon(Icons.flag_outlined, size: 19),
+                  label: const Text('Signaler cette fiche'),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+      bottomNavigationBar: SafeArea(
+        minimum: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+        child: FilledButton.icon(
+          onPressed: () => _openDirections(context),
+          icon: const Icon(Icons.near_me_outlined),
+          label: const Text('Ouvrir l’itinéraire'),
+        ),
+      ),
+    );
+  }
+}
+
+String _art(Mosque mosque) => switch (mosque.name) {
+  'Mosquée de démonstration - Akpakpa' => 'assets/places/place0.webp',
+  'Mosquée de démonstration - Cotonou Centre' => 'assets/places/place1.webp',
+  'Mosquée de démonstration - Zongo' => 'assets/places/place2.webp',
+  _ => 'assets/places/cotonou.webp',
+};

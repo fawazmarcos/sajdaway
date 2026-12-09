@@ -22,8 +22,8 @@ jobs:
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.3'
-          extensions: mbstring, dom, fileinfo, sqlite3, pdo_sqlite
+          php-version: '8.4'
+          extensions: gd, mbstring, dom, fileinfo, sqlite3, pdo_sqlite
           tools: composer:v2
           coverage: none
 
@@ -37,7 +37,22 @@ jobs:
         run: vendor/bin/pint --test
 
       - name: Run tests
-        run: php artisan test
+        env:
+          APP_ENV: testing
+          DB_CONNECTION: sqlite
+          DB_DATABASE: ':memory:'
+          MAIL_MAILER: array
+        run: |
+          export APP_KEY="base64:$(openssl rand -base64 32)"
+          php artisan test
+
+      - name: Check clean local startup
+        working-directory: .
+        run: |
+          sh scripts/init-local.sh
+          cd backend
+          php artisan migrate:status
+          php artisan queue:work --stop-when-empty
 
   mobile:
     name: Flutter quality
@@ -51,18 +66,19 @@ jobs:
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
+          flutter-version: '3.44.4'
           channel: stable
           cache: true
 
       - name: Install dependencies
-        run: flutter pub get
+        run: flutter pub get --enforce-lockfile
 
       - name: Check formatting
         run: dart format --output=none --set-exit-if-changed .
 
       - name: Analyze
-        run: flutter analyze
+        run: flutter analyze --no-pub
 
       - name: Run tests
-        run: flutter test
+        run: flutter test --no-pub
 

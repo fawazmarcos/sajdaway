@@ -44,3 +44,13 @@ M01 restera actif jusqu’à validation de T01, T02 et de la définition de term
 ## Format des prochains bilans
 
 Inscrire l’objectif, les identifiants retenus, les preuves datées, le commit livré, les écarts et leur responsable, puis la décision de revue. Conserver les anciens bilans. Signaler explicitement le prochain résultat démontrable et attendre l’accord avant de le commencer.
+
+## SC-01 · Étape A · Exécution du 9 décembre 2026
+
+Le porteur du projet a autorisé M01-A. Cette entrée remplace le statut prévisionnel ci-dessus. M01 reste le seul module actif. Le périmètre couvre M01-01, M01-02 et M01-05. L’étape B reste en attente.
+
+Les journaux du [contrôle précédent](https://github.com/fawazmarcos/sajdaway/actions/runs/48315111060) montrent un conflit PHP 8.3 avec les versions Symfony verrouillées et une dérive de Flutter stable. La CI cible désormais PHP 8.4 avec GD et Flutter 3.44.4. Les fichiers de verrouillage sont conservés. La clé de test est générée pour le processus. Les répertoires nécessaires à Laravel sont suivis sans leurs données.
+
+Sur une extraction vierge, le script de première installation a appliqué les migrations et le worker a quitté la file vide. Une seconde exécution a refusé de remplacer la configuration. Composer et Pint passent. Laravel valide 11 tests et 53 assertions. Flutter valide 14 tests, dont les restrictions de transport de l’API. Les changements du parcours contributeur sont intégrés au dépôt sans déclarer M02 à M06 clos.
+
+La preuve distante à retenir est le résultat de la [CI du dépôt](https://github.com/fawazmarcos/sajdaway/actions/workflows/ci.yml) associé au commit de livraison. La prochaine revue concerne D03 et D04, sans modification des décisions métier pendant A.

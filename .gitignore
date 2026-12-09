@@ -11,10 +11,13 @@ backend/vendor/
 backend/storage/*.key
 backend/storage/app/public/
 backend/storage/framework/cache/data/
-backend/storage/framework/sessions/
+backend/storage/framework/sessions/*
+!backend/storage/framework/sessions/.gitignore
 backend/storage/framework/testing/
-backend/storage/framework/views/
-backend/storage/logs/
+backend/storage/framework/views/*
+!backend/storage/framework/views/.gitignore
+backend/storage/logs/*
+!backend/storage/logs/.gitignore
 backend/database/*.sqlite
 backend/bootstrap/cache/*.php
 

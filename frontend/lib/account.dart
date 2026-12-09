@@ -1,0 +1,200 @@
+part of 'main.dart';
+
+class AuthPage extends StatefulWidget {
+  const AuthPage({this.expired = false, this.placeName, super.key});
+
+  final bool expired;
+  final String? placeName;
+
+  @override
+  State<AuthPage> createState() => _AuthPageState();
+}
+
+class _AuthPageState extends State<AuthPage> {
+  final _name = TextEditingController();
+  final _email = TextEditingController();
+  final _password = TextEditingController();
+  bool _register = false;
+  bool _loading = false;
+
+  @override
+  void dispose() {
+    _client.close();
+    _name.dispose();
+    _email.dispose();
+    _password.dispose();
+    super.dispose();
+  }
+
+  final _client = http.Client();
+  final _form = GlobalKey<FormState>();
+  bool _hidden = true;
+  String? _error;
+
+  Future<void> _submit() async {
+    if (_loading || !_form.currentState!.validate()) return;
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final session = await MosqueApi(client: _client).authenticate(
+        email: _email.text.trim(),
+        password: _password.text,
+        name: _register ? _name.text.trim() : null,
+      );
+      try {
+        await mobileSession.save(session);
+      } on PlatformException {
+        await MosqueApi(client: _client).revoke(session);
+        throw const FormFailure(
+          'Impossible de sécuriser votre session. Déverrouillez l’appareil et réessayez.',
+        );
+      }
+      if (!mounted) return;
+      _password.clear();
+      Navigator.pop(context, true);
+    } on Exception catch (e) {
+      if (mounted) {
+        setState(() {
+          _loading = false;
+          _error = e is FormFailure
+              ? e.message
+              : 'Connexion indisponible. Vérifiez votre réseau et réessayez.';
+        });
+      }
+    }
+  }
+
+  void _toggle() {
+    FocusScope.of(context).unfocus();
+    _form.currentState?.clearError();
+    setState(() {
+      _register = !_register;
+      _hidden = true;
+      _error = null;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Journey(
+      sending: _loading,
+      category: widget.expired
+          ? 'SESSION EXPIRÉE'
+          : widget.placeName == null
+          ? 'CONTRIBUTION'
+          : 'SIGNALEMENT',
+      title: _register ? 'Créer un\ncompte' : 'Se connecter',
+      intro: widget.expired
+          ? 'Votre saisie est conservée. Reconnectez-vous pour poursuivre.'
+          : _register
+          ? 'Votre nom reste privé. Vos contributions sont anonymes par défaut.'
+          : widget.placeName == null
+          ? 'Connectez-vous pour proposer une mosquée à Cotonou. Chaque fiche est vérifiée avant publication.'
+          : 'Connectez-vous pour signaler un problème sur la fiche « ${widget.placeName ?? 'Mosquée'} ».',
+      fields: [
+        Form(
+          key: _form,
+          child: AutofillGroup(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                AnimatedSize(
+                  duration: const Duration(milliseconds: 200),
+                  alignment: Alignment.topCenter,
+                  child: _register
+                      ? Padding(
+                          padding: const EdgeInsets.only(bottom: 16),
+                          child: TextFormField(
+                            controller: _name,
+                            enabled: !_loading,
+                            textInputAction: TextInputAction.next,
+                            autofillHints: const [AutofillHints.name],
+                            decoration: const InputDecoration(
+                              labelText: 'Nom',
+                              prefixIcon: Icon(Icons.person_outline),
+                            ),
+                            validator: (v) => v!.trim().isEmpty
+                                ? 'Indiquez votre nom.'
+                                : v.trim().length > 100
+                                ? '100 caractères maximum.'
+                                : null,
+                          ),
+                        )
+                      : const SizedBox.shrink(),
+                ),
+                TextFormField(
+                  controller: _email,
+                  enabled: !_loading,
+                  keyboardType: TextInputType.emailAddress,
+                  textInputAction: TextInputAction.next,
+                  autofillHints: const [AutofillHints.email],
+                  autocorrect: false,
+                  decoration: const InputDecoration(
+                    labelText: 'Adresse e-mail',
+                    prefixIcon: Icon(Icons.mail_outline),
+                  ),
+                  validator: (v) =>
+                      RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(v!.trim())
+                      ? null
+                      : 'Saisissez une adresse e-mail valide.',
+                ),
+                gap,
+                TextFormField(
+                  controller: _password,
+                  enabled: !_loading,
+                  obscureText: _hidden,
+                  autocorrect: false,
+                  enableSuggestions: false,
+                  autofillHints: [
+                    _register
+                        ? AutofillHints.newPassword
+                        : AutofillHints.password,
+                  ],
+                  onFieldSubmitted: (_) => _submit(),
+                  decoration: InputDecoration(
+                    labelText: 'Mot de passe',
+                    helperText: _register ? '8 caractères minimum' : null,
+                    prefixIcon: const Icon(Icons.lock_outline),
+                    suffixIcon: IconButton(
+                      tooltip: _hidden
+                          ? 'Afficher le mot de passe'
+                          : 'Masquer le mot de passe',
+                      onPressed: () => setState(() => _hidden = !_hidden),
+                      icon: Icon(
+                        _hidden
+                            ? Icons.visibility_outlined
+                            : Icons.visibility_off_outlined,
+                      ),
+                    ),
+                  ),
+                  validator: (v) => v!.isEmpty
+                      ? 'Indiquez votre mot de passe.'
+                      : _register && v.length < 8
+                      ? 'Utilisez au moins 8 caractères.'
+                      : null,
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 24),
+        FormNotice(_error),
+        SendAction(
+          _register ? 'Créer mon compte' : 'Me connecter',
+          _loading,
+          _submit,
+        ),
+        if (!widget.expired) ...[
+          gap,
+          TextButton(
+            onPressed: _loading ? null : _toggle,
+            child: Text(_register ? 'J’ai déjà un compte' : 'Créer un compte'),
+          ),
+        ],
+      ],
+    );
+  }
+}

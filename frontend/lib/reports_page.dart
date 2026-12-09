@@ -1,253 +1,326 @@
-import 'dart:convert';
+part of 'main.dart';
 
-import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
+enum ReportReason {
+  closed(
+    'Lieu fermé',
+    Icons.lock_clock_outlined,
+    'Depuis quand le lieu est-il fermé ?',
+  ),
+  duplicate(
+    'Doublon',
+    Icons.copy_rounded,
+    'Quelle autre fiche correspond au même lieu ?',
+  ),
+  wrongLocation(
+    'Position incorrecte',
+    Icons.wrong_location_outlined,
+    'Où se trouve la bonne entrée ?',
+  ),
+  incorrectInformation(
+    'Information incorrecte',
+    Icons.edit_note_rounded,
+    'Quelle information faut-il corriger ?',
+  ),
+  inappropriateContent(
+    'Contenu inapproprié',
+    Icons.hide_image_outlined,
+    'Quel contenu pose problème ?',
+  ),
+  other(
+    'Autre motif',
+    Icons.more_horiz_rounded,
+    'Que souhaitez-vous nous indiquer ?',
+  );
 
-const reportReasons = {
-  'closed': 'Lieu fermé',
-  'duplicate': 'Doublon',
-  'wrong_location': 'Position incorrecte',
-  'incorrect_information': 'Information incorrecte',
-  'inappropriate_content': 'Contenu inapproprié',
-  'other': 'Autre motif',
-};
+  const ReportReason(this.label, this.icon, this.hint);
+  final String label, hint;
+  final IconData icon;
+  String get code => switch (this) {
+    wrongLocation => 'wrong_location',
+    incorrectInformation => 'incorrect_information',
+    inappropriateContent => 'inappropriate_content',
+    _ => name,
+  };
+}
 
 class ReportsPage extends StatefulWidget {
-  const ReportsPage({
-    required this.baseUrl,
-    required this.token,
-    this.mosqueId,
-    super.key,
-  });
-
-  final String baseUrl;
-  final String token;
-  final int? mosqueId;
-
+  const ReportsPage({required this.mosque, super.key});
+  final Mosque mosque;
   @override
   State<ReportsPage> createState() => _ReportsPageState();
 }
 
 class _ReportsPageState extends State<ReportsPage> {
   final _details = TextEditingController();
-  String? _reason;
+  final _client = http.Client();
+  ReportReason? _reason;
   bool _busy = false;
-  late Future<List<Map<String, Object?>>> _queue;
-
-  bool get _moderating => widget.mosqueId == null;
-
-  Map<String, String> get _headers => {
-    'Authorization': 'Bearer ${widget.token}',
-    'Accept': 'application/json',
-    'Content-Type': 'application/json',
-  };
-
-  Uri _uri(String path) => Uri.parse('${widget.baseUrl}/$path');
-
-  @override
-  void initState() {
-    super.initState();
-    if (_moderating) _queue = _loadQueue();
-  }
-
+  String? _error;
   @override
   void dispose() {
     _details.dispose();
+    _client.close();
     super.dispose();
   }
 
-  Future<List<Map<String, Object?>>> _loadQueue() async {
-    final response = await http
-        .get(_uri('moderation/reports'), headers: _headers)
-        .timeout(const Duration(seconds: 15));
-    if (response.statusCode != 200) throw StateError('File indisponible');
-    final body = jsonDecode(response.body) as Map<String, Object?>;
-    return (body['data'] as List<Object?>).cast<Map<String, Object?>>();
+  Future<void> _chooseReason() async {
+    FocusScope.of(context).unfocus();
+    final choice = await showModalBottomSheet<ReportReason>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      showDragHandle: true,
+      backgroundColor: const Color(0xfffcfaf5),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      builder: (_) => _ReasonSheet(selected: _reason),
+    );
+    if (!mounted || choice == null || choice == _reason) return;
+    setState(() {
+      _reason = choice;
+      _error = null;
+    });
   }
 
-  Future<void> _save({int? id, String? decision, String? note}) async {
-    if (_busy) return;
-    setState(() => _busy = true);
+  Future<void> _send() async {
+    if (_busy || _reason == null) return;
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    final token = mobileSession.token;
     try {
-      final response =
-          await (id == null
-                  ? http.post(
-                      _uri('mosques/${widget.mosqueId}/reports'),
-                      headers: _headers,
-                      body: jsonEncode({
-                        'reason': _reason,
-                        'details': _details.text.trim(),
-                      }),
-                    )
-                  : http.patch(
-                      _uri('moderation/reports/$id'),
-                      headers: _headers,
-                      body: jsonEncode({
-                        'status': decision,
-                        'moderator_note': note,
-                      }),
-                    ))
-              .timeout(const Duration(seconds: 15));
+      if (token == null) throw SessionExpired();
+      await MosqueApi(
+        client: _client,
+      ).report(token, widget.mosque.id, _reason!, _details.text.trim());
       if (!mounted) return;
-      final success = response.statusCode == (id == null ? 202 : 200);
-      if (id != null && (success || response.statusCode == 409)) {
-        setState(() => _queue = _loadQueue());
-      }
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            success
-                ? (id == null ? 'Signalement envoyé.' : 'Décision enregistrée.')
-                : response.statusCode == 409
-                ? 'Ce signalement a déjà été traité.'
-                : 'Action impossible. Vérifiez votre accès ou réessayez.',
-          ),
-        ),
+      _finish(
+        context,
+        'Signalement reçu. Merci de nous aider à vérifier cette fiche.',
       );
-      if (success && id == null) Navigator.of(context).pop();
-    } on Exception {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Connexion indisponible. Réessayez.')),
-      );
+    } on SessionExpired {
+      if (mounted) _error = await _recover(context, token);
+    } on Exception catch (e) {
+      _error = e is FormFailure
+          ? e.message
+          : 'Envoi non confirmé. Vérifiez votre connexion.';
     } finally {
       if (mounted) setState(() => _busy = false);
     }
   }
 
-  Future<void> _review(int id) async {
-    final decision = await showDialog<({String status, String note})>(
-      context: context,
-      builder: (_) => const _DecisionDialog(),
-    );
-    if (!mounted || decision == null) return;
-    await _save(id: id, decision: decision.status, note: decision.note);
-  }
-
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: Text(_moderating ? 'Signalements' : 'Signaler cette fiche'),
-    ),
-    body: _moderating
-        ? FutureBuilder(
-            future: _queue,
-            builder: (context, snapshot) {
-              if (snapshot.connectionState != ConnectionState.done) {
-                return const Center(child: CircularProgressIndicator());
-              }
-              if (snapshot.hasError) {
-                return Center(
-                  child: TextButton(
-                    onPressed: () => setState(() => _queue = _loadQueue()),
-                    child: const Text('File indisponible. Réessayer'),
-                  ),
-                );
-              }
-              final reports = snapshot.data!;
-              if (reports.isEmpty) {
-                return const Center(
-                  child: Text('Aucun signalement en attente.'),
-                );
-              }
-              return ListView.builder(
-                itemCount: reports.length,
-                itemBuilder: (context, index) {
-                  final report = reports[index];
-                  final mosque = report['mosque'] as Map<String, Object?>?;
-                  final reason =
-                      reportReasons[report['reason']] ?? 'Motif inconnu';
-                  return ListTile(
-                    title: Text(mosque?['name'] as String? ?? 'Mosquée'),
-                    subtitle: Text(
-                      [
-                        reason,
-                        if (report['details'] case final String details)
-                          details,
-                      ].join('\n'),
-                    ),
-                    trailing: TextButton(
-                      onPressed: _busy
-                          ? null
-                          : () => _review(report['id'] as int),
-                      child: const Text('Traiter'),
-                    ),
-                  );
-                },
-              );
-            },
-          )
-        : ListView(
-            padding: const EdgeInsets.all(16),
+  Widget build(BuildContext context) {
+    final place = widget.mosque;
+    return _Editor(
+      title: 'Signaler une fiche',
+      busy: _busy,
+      error: _error,
+      action: SendAction(
+        'Envoyer le signalement',
+        _busy,
+        _reason == null ? null : _send,
+      ),
+      children: [
+        Container(
+          decoration: BoxDecoration(
+            color: pine,
+            borderRadius: BorderRadius.circular(21),
+          ),
+          padding: const EdgeInsets.all(12),
+          child: Row(
             children: [
-              DropdownButtonFormField<String>(
-                decoration: const InputDecoration(labelText: 'Motif'),
-                items: [
-                  for (final entry in reportReasons.entries)
-                    DropdownMenuItem(
-                      value: entry.key,
-                      child: Text(entry.value),
-                    ),
-                ],
-                isExpanded: true,
-                onChanged: _busy
-                    ? null
-                    : (value) => setState(() => _reason = value),
-              ),
-              TextField(
-                controller: _details,
-                enabled: !_busy,
-                maxLength: 2000,
-                maxLines: 3,
-                decoration: const InputDecoration(
-                  labelText: 'Précisions facultatives',
+              ClipRRect(
+                borderRadius: BorderRadius.circular(13),
+                child: Image.asset(
+                  _art(place),
+                  width: 76,
+                  height: 76,
+                  fit: BoxFit.cover,
                 ),
               ),
-              FilledButton(
-                onPressed: _busy || _reason == null ? null : () => _save(),
-                child: Text(_busy ? 'Envoi…' : 'Envoyer le signalement'),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'FICHE CONCERNÉE',
+                      style: TextStyle(
+                        color: Color(0xffffda96),
+                        fontSize: 11,
+                        letterSpacing: 1.2,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    Text(
+                      _placeTitle(place),
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontFamily: 'Georgia',
+                        fontSize: 22,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    Text(
+                      place.address ?? 'Cotonou',
+                      style: const TextStyle(color: Colors.white70),
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
-  );
+        ),
+        const _Section('Quel est le problème ?'),
+        Material(
+          color: Colors.white,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+            side: BorderSide(
+              color: _reason == null ? const Color(0xffdedfd7) : pine,
+            ),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: ListTile(
+            enabled: !_busy,
+            leading: Icon(_reason?.icon ?? Icons.flag_outlined, color: pine),
+            title: Text(
+              _reason?.label ?? 'Choisir un motif',
+              style: TextStyle(
+                color: _reason == null ? const Color(0xff526a63) : pine,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+            trailing: const Icon(
+              Icons.keyboard_arrow_down_rounded,
+              color: pine,
+            ),
+            onTap: _chooseReason,
+          ),
+        ),
+        const _Section('Précisions', optional: true),
+        TextField(
+          controller: _details,
+          enabled: !_busy,
+          maxLength: 2000,
+          minLines: 2,
+          maxLines: 5,
+          decoration: InputDecoration(
+            hintText:
+                _reason?.hint ?? 'Ajoutez un détail utile à la vérification.',
+          ),
+        ),
+        const Text(
+          'Notre équipe examinera votre signalement avant toute modification.',
+          style: TextStyle(color: Color(0xff506860)),
+        ),
+      ],
+    );
+  }
 }
 
-class _DecisionDialog extends StatefulWidget {
-  const _DecisionDialog();
+class _ReasonSheet extends StatelessWidget {
+  const _ReasonSheet({required this.selected});
+  final ReportReason? selected;
 
   @override
-  State<_DecisionDialog> createState() => _DecisionDialogState();
-}
-
-class _DecisionDialogState extends State<_DecisionDialog> {
-  String _note = '';
-
-  void _finish(String status) =>
-      Navigator.of(context).pop((status: status, note: _note.trim()));
-
-  @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Traiter le signalement'),
-    scrollable: true,
-    content: TextField(
-      maxLength: 2000,
-      maxLines: 3,
-      decoration: const InputDecoration(labelText: 'Justification obligatoire'),
-      onChanged: (value) => setState(() => _note = value),
+  Widget build(BuildContext context) => SafeArea(
+    top: false,
+    child: SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 18),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(left: 6, bottom: 14),
+            child: Row(
+              children: [
+                const Expanded(
+                  child: Text(
+                    'Quel est le problème ?',
+                    style: TextStyle(
+                      fontFamily: 'Georgia',
+                      color: pine,
+                      fontSize: 22,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Fermer',
+                  onPressed: () => Navigator.pop(context),
+                  icon: const Icon(Icons.close_rounded, color: pine),
+                ),
+              ],
+            ),
+          ),
+          Material(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(20),
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              children: [
+                for (final reason in ReportReason.values) ...[
+                  if (reason.index != 0)
+                    const Divider(
+                      height: 1,
+                      indent: 66,
+                      color: Color(0xffefeee8),
+                    ),
+                  ListTile(
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 5,
+                    ),
+                    selected: reason == selected,
+                    selectedTileColor: const Color(0xffe4f0e9),
+                    leading: Container(
+                      width: 38,
+                      height: 38,
+                      decoration: BoxDecoration(
+                        color: reason == selected
+                            ? pine
+                            : const Color(0xffedf4ee),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Icon(
+                        reason.icon,
+                        color: reason == selected ? Colors.white : pine,
+                        size: 21,
+                      ),
+                    ),
+                    title: Text(
+                      reason.label,
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: reason == selected
+                            ? FontWeight.w700
+                            : FontWeight.w500,
+                        letterSpacing: 0,
+                        color: const Color(0xff163d36),
+                      ),
+                    ),
+                    trailing: Icon(
+                      reason == selected
+                          ? Icons.check_circle_rounded
+                          : Icons.circle_outlined,
+                      color: reason == selected
+                          ? pine
+                          : const Color(0xffb0c2bc),
+                      size: 21,
+                    ),
+                    onTap: () => Navigator.pop(context, reason),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
     ),
-    actions: [
-      TextButton(
-        onPressed: () => Navigator.of(context).pop(),
-        child: const Text('Annuler'),
-      ),
-      TextButton(
-        onPressed: _note.trim().isEmpty ? null : () => _finish('dismissed'),
-        child: const Text('Classer sans suite'),
-      ),
-      FilledButton(
-        onPressed: _note.trim().isEmpty ? null : () => _finish('resolved'),
-        child: const Text('Marquer comme traité'),
-      ),
-    ],
   );
 }
