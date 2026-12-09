@@ -232,3 +232,9 @@ Appliquer les migrations avant activation et faire tourner le worker Laravel. Ap
 Les identifiants dans les URL de dépôt et de décision sont des entiers positifs de 1 à 18 chiffres sans zéro initial. Une forme invalide retourne 404 avant la résolution du modèle.
 
 Pour confirmer un dépôt, le client exige le statut HTTP 202 et un objet `data` contenant un `id` entier positif, le statut `pending`, le motif `reason` et les identifiants `mosque_id` et `photo_id` correspondant à l’envoi. Pour une fiche, `photo_id` doit être présent et nul. Si le reçu est inexploitable, le brouillon reste affiché. Une nouvelle tentative identique pendant la revue retourne 409 sans créer de seconde alerte.
+
+## Consultation des files de modération
+
+Les routes Sanctum `GET /api/v1/moderation/contributions` et `GET /api/v1/moderation/reports` exigent le droit de modération. La réponse conserve la clé `data`. Depuis M07-F, chaque client doit suivre `next_page_url` jusqu’à la valeur `null` pour lire au-delà des 25 premiers dossiers. Le paramètre facultatif `page` accepte un entier de 1 à 1 000 000. Une page invalide renvoie 422, une session absente 401 et un rôle insuffisant 403.
+
+Les propositions en attente sont triées par date décroissante puis par identifiant décroissant. Après une décision, recharger la première page car le contenu se décale. La file et la réponse de décision fournissent le lieu, la révision, le statut et les dates. Elles excluent l’identité du contributeur et les notes de traitement. Les identifiants numériques dans les chemins de l’API v1 doivent être des entiers positifs sur 18 chiffres au plus, sans zéro initial. Un format invalide renvoie 404.

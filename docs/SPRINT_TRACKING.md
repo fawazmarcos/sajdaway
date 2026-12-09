@@ -198,3 +198,9 @@ Prochaine étape sur accord du porteur, M07-E pour journaliser les décisions et
 Le journal et les chronologies sont livrés localement. Les 89 tests Laravel et 859 assertions passent sur SQLite et PostgreSQL. La [recette T09](TEST_PLAN.md#t09--journal-m07-e--9-décembre-2026) documente la reprise et les protections. La migration locale a conservé les trois lieux et n’a trouvé aucune décision à reprendre.
 
 M07 reste ouvert. Sur accord du porteur, M07-F réunira la recette des accès, du tableau de bord, des deux files, des retraits, du journal et de la synchronisation avec le mobile, puis le bilan de clôture.
+
+## M07-F · Recette intégrée du 9 décembre 2026
+
+La [recette T09](TEST_PLAN.md#t09--recette-intégrée-m07-f--9-décembre-2026) clôt le volet technique local de M07. Les files API sont bornées, les réponses des propositions excluent les données personnelles superflues et les chemins refusent les identifiants mal formés avant interrogation SQL. Aucun changement de schéma. La validation par le porteur sur appareil réel reste à confirmer.
+
+Prochaine étape proposée sur accord du porteur, M08-A. Vérifier pour chaque événement les destinataires, le contenu, la confidentialité et le nombre d’avis remis. M08-B couvrira les pannes, la surveillance et la reprise sans doublon.

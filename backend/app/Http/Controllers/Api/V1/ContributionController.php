@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\CorrectContributionRequest;
+use App\Http\Requests\ModerationQueueRequest;
 use App\Http\Requests\ReviewContributionRequest;
 use App\Http\Requests\StoreContributionRequest;
 use App\Http\Requests\WithdrawMosqueRequest;
@@ -16,6 +17,11 @@ use Illuminate\Http\Response;
 
 class ContributionController extends Controller
 {
+    private const REVIEW_FIELDS = [
+        'id', 'name', 'address', 'description', 'city', 'country', 'latitude', 'longitude',
+        'revision', 'status', 'created_at', 'updated_at',
+    ];
+
     public function __construct(private readonly ContributionWorkflow $workflow) {}
 
     public function store(StoreContributionRequest $request): JsonResponse
@@ -48,11 +54,14 @@ class ContributionController extends Controller
         return response()->json(['data' => $item], 202);
     }
 
-    public function pending(): JsonResponse
+    public function pending(ModerationQueueRequest $request): JsonResponse
     {
-        abort_unless(request()->user()->isModerator(), 403);
-
-        return response()->json(['data' => MosqueContribution::query()->where('status', 'pending')->latest()->get()]);
+        return response()->json(MosqueContribution::query()
+            ->select(self::REVIEW_FIELDS)
+            ->where('status', 'pending')
+            ->latest()->orderByDesc('id')
+            ->simplePaginate(25, ['*'], 'page', $request->integer('page', 1)))
+            ->header('Cache-Control', 'private, no-store');
     }
 
     public function matches(MosqueContribution $contribution, MosqueMatches $matches): JsonResponse
@@ -73,7 +82,7 @@ class ContributionController extends Controller
             $request->validated('distinct_from', []),
         );
 
-        return response()->json(['data' => $item]);
+        return response()->json(['data' => $item->only(self::REVIEW_FIELDS)])->header('Cache-Control', 'private, no-store');
     }
 
     public function withdraw(WithdrawMosqueRequest $request, Mosque $mosque): Response

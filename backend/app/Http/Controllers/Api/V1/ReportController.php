@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ListMyReportsRequest;
+use App\Http\Requests\ModerationQueueRequest;
 use App\Http\Requests\ReviewReportRequest;
 use App\Http\Requests\StoreReportRequest;
 use App\Http\Resources\MyReportResource;
@@ -45,14 +46,14 @@ class ReportController extends Controller
         ])->header('Cache-Control', 'private, no-store');
     }
 
-    public function pending(): JsonResponse
+    public function pending(ModerationQueueRequest $request): JsonResponse
     {
         return response()->json(MosqueReport::query()
             ->select(['id', 'mosque_id', 'photo_id', 'reason', 'details'])
             ->with('mosque:id,name')
             ->where('status', 'pending')
             ->orderBy('id')
-            ->simplePaginate(25))->header('Cache-Control', 'private, no-store');
+            ->simplePaginate(25, ['*'], 'page', $request->integer('page', 1)))->header('Cache-Control', 'private, no-store');
     }
 
     public function review(ReviewReportRequest $request, MosqueReport $report): JsonResponse
