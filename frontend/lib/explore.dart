@@ -1,9 +1,16 @@
 part of 'main.dart';
 
 class MosqueSearchPage extends StatefulWidget {
-  const MosqueSearchPage({this.loadMosques, super.key});
+  const MosqueSearchPage({
+    this.loadMosques,
+    this.client,
+    this.locate = _currentFix,
+    super.key,
+  });
 
   final Future<List<Mosque>> Function(String query)? loadMosques;
+  final Future<LocationFix> Function() locate;
+  final http.Client? client;
 
   @override
   State<MosqueSearchPage> createState() => _MosqueSearchPageState();
@@ -11,7 +18,8 @@ class MosqueSearchPage extends StatefulWidget {
 
 class _MosqueSearchPageState extends State<MosqueSearchPage> {
   final _search = TextEditingController();
-  final _client = http.Client();
+  late final _client = widget.client ?? http.Client();
+  Nearby? _area;
   Timer? _debounce;
   bool _showMap = false;
   String _query = '';
@@ -19,7 +27,9 @@ class _MosqueSearchPageState extends State<MosqueSearchPage> {
 
   Future<List<Mosque>> _load(String query) =>
       (widget.loadMosques?.call(query) ??
-              MosqueApi(client: _client).list(city: 'Cotonou', search: query))
+              MosqueApi(
+                client: _client,
+              ).list(city: 'Cotonou', search: query, nearby: _area))
           .timeout(const Duration(seconds: 12));
 
   @override
@@ -32,7 +42,7 @@ class _MosqueSearchPageState extends State<MosqueSearchPage> {
   void dispose() {
     _debounce?.cancel();
     _search.dispose();
-    _client.close();
+    if (widget.client == null) _client.close();
     super.dispose();
   }
 
@@ -42,7 +52,8 @@ class _MosqueSearchPageState extends State<MosqueSearchPage> {
     if (!refresh && query == _query) return;
     setState(() {
       _query = query;
-      _results = _load(query);
+      // A fast failure may precede the next frame. FutureBuilder still receives it.
+      _results = _load(query)..ignore();
     });
   }
 
@@ -68,7 +79,7 @@ class _MosqueSearchPageState extends State<MosqueSearchPage> {
                       if (mounted) _submit(_search.text, refresh: true);
                     }),
                     const SizedBox(height: 10),
-                    const _Cover(),
+                    if (MediaQuery.sizeOf(context).height > 650) const _Cover(),
                     const SizedBox(height: 16),
                     Material(
                       color: Colors.white,
@@ -112,6 +123,18 @@ class _MosqueSearchPageState extends State<MosqueSearchPage> {
                         ),
                       ),
                     ),
+                    const SizedBox(height: 8),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: _NearbyControl(
+                        area: _area,
+                        locate: widget.locate,
+                        onChange: (area) {
+                          _area = area;
+                          _submit(_search.text, refresh: true);
+                        },
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -119,7 +142,9 @@ class _MosqueSearchPageState extends State<MosqueSearchPage> {
             FutureBuilder<List<Mosque>>(
               future: _results,
               builder: (context, snapshot) {
-                final items = snapshot.data ?? const <Mosque>[];
+                final items = snapshot.connectionState == ConnectionState.done
+                    ? snapshot.data ?? const <Mosque>[]
+                    : const <Mosque>[];
                 final waiting =
                     snapshot.connectionState != ConnectionState.done;
                 return SliverPadding(
@@ -130,7 +155,11 @@ class _MosqueSearchPageState extends State<MosqueSearchPage> {
                         children: [
                           Expanded(
                             child: Text(
-                              _query.isEmpty ? 'Explorer Cotonou' : 'Résultats',
+                              _area != null
+                                  ? 'Les plus proches'
+                                  : _query.isEmpty
+                                  ? 'Explorer Cotonou'
+                                  : 'Résultats',
                               style: const TextStyle(
                                 fontSize: 22,
                                 fontWeight: FontWeight.w700,
@@ -169,7 +198,7 @@ class _MosqueSearchPageState extends State<MosqueSearchPage> {
                       ],
                       if (snapshot.hasError && !waiting)
                         _ErrorState(
-                          onRetry: () => _submit(_query, refresh: true),
+                          onRetry: () => _submit(_search.text, refresh: true),
                         )
                       else if (items.isEmpty && !waiting)
                         Padding(
@@ -177,15 +206,21 @@ class _MosqueSearchPageState extends State<MosqueSearchPage> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text('Aucune mosquée trouvée.'),
+                              Text(
+                                _area == null
+                                    ? 'Aucune mosquée trouvée.'
+                                    : 'Aucune mosquée de Cotonou dans ce rayon. Modifiez le rayon ou revenez à la recherche sans GPS.',
+                              ),
                               if (_query.isNotEmpty)
                                 TextButton(
                                   onPressed: () {
                                     _search.clear();
                                     _submit('');
                                   },
-                                  child: const Text(
-                                    'Afficher toutes les mosquées',
+                                  child: Text(
+                                    _area == null
+                                        ? 'Afficher toutes les mosquées'
+                                        : 'Effacer le filtre',
                                   ),
                                 ),
                             ],
@@ -195,6 +230,7 @@ class _MosqueSearchPageState extends State<MosqueSearchPage> {
                         if (_showMap && items.isNotEmpty) ...[
                           _MosqueMap(
                             mosques: items,
+                            origin: _area?.center,
                             height: 320,
                             openDetails: true,
                           ),
@@ -372,6 +408,15 @@ class MosqueTile extends StatelessWidget {
                       color: Color(0xff152f2a),
                     ),
                   ),
+                  if (mosque.distanceLabel case final distance?)
+                    Text(
+                      distance,
+                      style: const TextStyle(
+                        color: pine,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
                   const SizedBox(height: 5),
                   Text(
                     title != mosque.name

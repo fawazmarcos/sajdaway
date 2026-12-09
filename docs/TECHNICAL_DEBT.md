@@ -62,3 +62,7 @@ D06 est traité pour les limites d’inscription et de connexion et pour l’exp
 ## M02-B · 9 décembre 2026
 
 D07 dispose désormais du parcours de récupération. La notification est chiffrée dans la file et contrôlée avant envoi. Le test traite une tâche de la file en base et utilise un transport en mémoire. Le transport SMTP et la boîte de réception restent à vérifier en M02-C. D13 reste ouvert pour les notifications de modération.
+
+## M03-A · 9 décembre 2026
+
+D08 reste partiellement ouvert. Le filtre géographique SQL précède le calcul exact. Sur une base SQLite temporaire de 50 000 fiches fictives espacées de 0,001 degré en latitude le long du même méridien, une requête locale par rayon a renvoyé 17, 89 et 550 résultats pour 1, 5 et 50 km, dans l’ordre attendu. Temps observés de 249 ms au premier appel, puis 27 et 48 ms. Ces mesures ponctuelles ne représentent ni une charge concurrente ni une zone dense. Borner les réponses et tester la pagination en M03-B.

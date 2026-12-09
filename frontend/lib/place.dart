@@ -114,6 +114,17 @@ class MosqueDetailsPage extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 18),
+                if (mosque.distanceLabel case final distance?)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: Text(
+                      '$distance à vol d’oiseau',
+                      style: const TextStyle(
+                        color: pine,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
                 if (demo)
                   const Text(
                     'Fiche de démonstration. Le lieu et son illustration sont fictifs.',

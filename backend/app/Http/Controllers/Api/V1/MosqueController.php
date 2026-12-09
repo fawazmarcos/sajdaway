@@ -10,10 +10,12 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class MosqueController extends Controller
 {
+    private const EARTH_RADIUS_KM = 6371;
+
     public function index(ListMosquesRequest $request): AnonymousResourceCollection
     {
         $validated = $request->validated();
-        $query = Mosque::query()->published()->with('source.contributor');
+        $query = Mosque::query()->published();
 
         if (isset($validated['city'])) {
             $query->where('city', 'like', '%'.$validated['city'].'%');
@@ -27,11 +29,21 @@ class MosqueController extends Controller
             });
         }
 
-        $mosques = $query->get();
-
         if (isset($validated['latitude'], $validated['longitude'])) {
-            $radius = $validated['radius_km'] ?? 10;
-            $mosques = $mosques->map(function (Mosque $mosque) use ($validated): Mosque {
+            $radius = (float) ($validated['radius_km'] ?? 10);
+            $latitude = (float) $validated['latitude'];
+            $longitude = (float) $validated['longitude'];
+            $angle = $radius / self::EARTH_RADIUS_KM;
+            $dy = rad2deg($angle) + 1e-7;
+            $query->whereBetween('latitude', [$latitude - $dy, $latitude + $dy]);
+            // At a pole or across the date line the exact distance handles longitude.
+            if (abs($latitude) + $dy < 90) {
+                $dx = rad2deg(asin(min(1, sin($angle) / cos(deg2rad($latitude))))) + 1e-7;
+                if (abs($longitude) + $dx < 180) {
+                    $query->whereBetween('longitude', [$longitude - $dx, $longitude + $dx]);
+                }
+            }
+            $mosques = $query->orderBy('id')->get()->map(function (Mosque $mosque) use ($validated): Mosque {
                 $mosque->distance_km = $this->distanceInKilometers(
                     (float) $validated['latitude'], (float) $validated['longitude'],
                     $mosque->latitude, $mosque->longitude,
@@ -41,10 +53,10 @@ class MosqueController extends Controller
             })->filter(fn (Mosque $mosque): bool => $mosque->distance_km <= $radius)
                 ->sortBy('distance_km')->values();
         } else {
-            $mosques = $mosques->sortBy('name')->values();
+            $mosques = $query->orderBy('name')->orderBy('id')->get();
         }
 
-        return MosqueResource::collection($mosques);
+        return MosqueResource::collection($mosques->load('source.contributor'));
     }
 
     public function show(Mosque $mosque): MosqueResource
@@ -56,13 +68,12 @@ class MosqueController extends Controller
 
     private function distanceInKilometers(float $latitude, float $longitude, float $mosqueLatitude, float $mosqueLongitude): float
     {
-        $earthRadius = 6371;
         $latitudeDelta = deg2rad($mosqueLatitude - $latitude);
         $longitudeDelta = deg2rad($mosqueLongitude - $longitude);
         $a = sin($latitudeDelta / 2) ** 2
             + cos(deg2rad($latitude)) * cos(deg2rad($mosqueLatitude))
             * sin($longitudeDelta / 2) ** 2;
 
-        return $earthRadius * 2 * asin(min(1, sqrt($a)));
+        return self::EARTH_RADIUS_KM * 2 * asin(min(1, sqrt($a)));
     }
 }

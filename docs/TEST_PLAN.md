@@ -112,3 +112,19 @@ Le dépôt accepte visibility à anonymous ou au mode confirmé du profil. La li
 Pour une installation existante, appliquer `php artisan migrate` et faire tourner `php artisan queue:work` avec le transport prévu. Redémarrer les workers après mise à jour. Ne jamais publier le code dans les preuves de recette.
 
 En M02-C, utiliser deux comptes de test et deux appareils. Publier une fiche signée et une anonyme. Vérifier depuis le second compte la modification du pseudonyme, le retrait et l’absence de réapparition après réactivation. Contrôler l’arrivée du code dans la boîte de test, le collage sur téléphone, la reconnexion avec le nouveau mot de passe, le refus des anciens jetons et la conservation de la session du second compte. Vérifier le clavier, les erreurs réseau et la déconnexion hors ligne.
+
+## T04 · Proximité à Cotonou · 9 décembre 2026
+
+Recette technique par Codex. Sur l’API locale, point de démonstration 6,37 N et 2,42 E. Les trois essais ont donné les résultats attendus.
+
+| Rayon | Fiches de démonstration par distance croissante |
+| --- | --- |
+| 1 km | Aucune |
+| 2 km | Zongo (1,31 km) |
+| 5 km | Zongo (1,31 km), Cotonou Centre (3,18 km), Akpakpa (3,90 km) |
+
+Sur le simulateur iPhone 17 Pro Max, le point a été injecté dans le client de recette. Le serveur local a calculé les distances. Les captures montrent [l’accueil](recette/m03/m03-home.png), [le consentement](recette/m03/m03-sheet.png), [la liste](recette/m03/m03-near.png) et [la carte](recette/m03/m03-map.png). Le GPS matériel reste à vérifier.
+
+Les tests Flutter couvrent le refus, le service désactivé, l’annulation avant une réponse tardive, la recherche manuelle, le changement de rayon, le passage à la carte et la reprise après une réponse 503. Laravel couvre les coordonnées invalides, la non-publication, le tri, le filtrage et les limites géographiques.
+
+Sur iOS et Android physiques, depuis un point connu, vérifier le consentement système, la position approximative, la précision indiquée et le renouvellement après déplacement. Refuser puis réautoriser depuis les réglages. Comparer la liste avec la carte et contrôler le retour sans GPS. Utiliser des fiches validées pour juger la pertinence sur le terrain.

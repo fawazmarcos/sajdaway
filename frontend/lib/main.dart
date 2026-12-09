@@ -26,6 +26,7 @@ part 'profile.dart';
 part 'password.dart';
 part 'contribution.dart';
 part 'explore.dart';
+part 'nearby.dart';
 part 'place.dart';
 part 'place_map.dart';
 
@@ -108,13 +109,31 @@ class MosqueApi {
     defaultValue: defaultApiUrl,
   );
 
-  Future<List<Mosque>> list({String? city, String? search}) async {
+  Future<List<Mosque>> list({
+    String? city,
+    String? search,
+    Nearby? nearby,
+  }) async {
     final query = <String, String>{
       if (city != null && city.isNotEmpty) 'city': city,
       if (search != null && search.isNotEmpty) 'search': search,
     };
     final uri = Uri.parse('$baseUrl/mosques').replace(queryParameters: query);
-    final response = await _client.get(uri);
+    final response = nearby == null
+        ? await _client.get(uri)
+        : await _client.post(
+            Uri.parse('$baseUrl/mosques/nearby'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+            },
+            body: jsonEncode({
+              ...query,
+              'latitude': nearby.center.latitude,
+              'longitude': nearby.center.longitude,
+              'radius_km': nearby.radius,
+            }),
+          );
     if (response.statusCode != 200) {
       throw Exception('La recherche des mosquées a échoué.');
     }
@@ -287,6 +306,7 @@ class Mosque {
     required this.address,
     required this.description,
     this.signature,
+    this.distanceKm,
     required this.position,
     required this.lastVerifiedAt,
   });
@@ -297,6 +317,7 @@ class Mosque {
       id: json['id'] as int,
       name: json['name'] as String,
       address: json['address'] as String?,
+      distanceKm: (json['distance_km'] as num?)?.toDouble(),
       signature: json['signature'] as String?,
       description: json['description'] as String?,
       position: LatLng(
@@ -313,6 +334,15 @@ class Mosque {
   final String name;
   final String? address;
   final String? description, signature;
+  final double? distanceKm;
+  String? get distanceLabel {
+    final km = distanceKm;
+    if (km == null) return null;
+    if (km < 0.01) return 'Moins de 10 m';
+    if (km < 1) return '${(km * 1000).round()} m';
+    return "${km.toStringAsFixed(1).replaceAll('.', ',')} km";
+  }
+
   final LatLng position;
   final DateTime? lastVerifiedAt;
 

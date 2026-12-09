@@ -88,3 +88,9 @@ M02 reste ouvert. Proposer M02-C pour la recette sur appareil, le contrôle de l
 La [recette technique et les six captures](RECETTE_MOBILE_CONTRIBUTEUR.md#m02-c--9-décembre-2026) couvrent M02-01 à M02-03. Deux corrections sont protégées par des tests. Un échec de révocation laisse passer les autres comptes. Afficher le nouveau mot de passe conserve la preuve d’identité masquée. Les 28 tests Laravel (202 assertions) et les 25 tests Flutter passent en local, ainsi que le formatage et l’analyse Dart.
 
 La réception SMTP est confirmée sur une file isolée. La reprise hors ligne utilise une panne injectée. M02 reste ouvert pour la recette physique iOS et Android et l’acceptation du porteur. M03-01, recherche de proximité, attend cette décision.
+
+## SC-03 · M03-A · 9 décembre 2026
+
+Le feu vert du porteur permet de passer de M02 à M03. Les contrôles sur appareils physiques de M02 restent inscrits dans la recette mobile. M03 est le seul module actif.
+
+M03-01 couvre la recherche de proximité sur demande à Cotonou. La [recette T04](TEST_PLAN.md#t04--proximité-à-cotonou--9-décembre-2026) distingue tests automatisés, rendu sur simulateur et vérifications sur place. La prochaine étape proposée est M03-B, recherche par zone et pagination synchronisée entre liste et carte. Attendre le feu vert.

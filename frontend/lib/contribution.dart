@@ -71,6 +71,9 @@ class _ContributionPageState extends State<ContributionPage> {
       await work();
     } on SessionExpired {
       if (mounted) _error = await _recover(context, token, _owner);
+    } on LocationIssue catch (e) {
+      _settings = e.settings;
+      _error = '${e.message} Touchez la carte pour placer le repère.';
     } on FormFailure catch (e) {
       _error = e.message;
     } on TimeoutException {
@@ -99,33 +102,10 @@ class _ContributionPageState extends State<ContributionPage> {
   }
 
   Future<void> _locate() async {
-    if (!await Geolocator.isLocationServiceEnabled()) {
-      _settings = Geolocator.openLocationSettings;
-      throw const FormFailure(
-        'Localisation désactivée. Activez-la ou touchez la carte.',
-      );
-    }
-    var permission = await Geolocator.checkPermission();
-    if (permission == LocationPermission.denied && mounted) {
-      permission = await Geolocator.requestPermission();
-    }
-    if (permission != LocationPermission.always &&
-        permission != LocationPermission.whileInUse) {
-      _settings = Geolocator.openAppSettings;
-      throw const FormFailure(
-        'Position refusée. Autorisez la localisation pendant l’utilisation ou touchez la carte.',
-      );
-    }
+    final fix = await _currentFix();
     if (!mounted) return;
-    final position = await Geolocator.getCurrentPosition(
-      locationSettings: const LocationSettings(
-        accuracy: LocationAccuracy.high,
-        timeLimit: Duration(seconds: 20),
-      ),
-    );
-    if (!mounted) return;
-    _point = LatLng(position.latitude, position.longitude);
-    _accuracy = position.accuracy.round();
+    _point = fix.point;
+    _accuracy = fix.accuracy;
     _map.move(_point!, 17);
   }
 

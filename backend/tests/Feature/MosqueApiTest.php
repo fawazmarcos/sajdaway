@@ -33,4 +33,32 @@ class MosqueApiTest extends TestCase
         $mosque = Mosque::factory()->create(['publication_status' => 'pending']);
         $this->getJson('/api/v1/mosques/'.$mosque->id)->assertNotFound();
     }
+
+    public function test_nearby_orders_before_rounding_and_combines_all_filters(): void
+    {
+        $origin = ['latitude' => 6.37, 'longitude' => 2.42];
+        foreach (['Far' => 6.378, 'Near' => 6.371, 'Outside' => 6.38, 'Hidden' => 6.37, 'Other' => 6.37] as $name => $lat) {
+            Mosque::factory()->create(['name' => $name, 'latitude' => $lat, 'longitude' => 2.42, 'address' => 'Zongo', 'city' => $name === 'Other' ? 'Porto-Novo' : 'Cotonou', 'publication_status' => $name === 'Hidden' ? 'pending' : 'published']);
+        }
+        Mosque::factory()->create($origin + ['name' => 'Excluded', 'address' => 'Centre']);
+        $this->postJson('/api/v1/mosques/nearby', $origin + ['search' => 'Zongo', 'city' => 'Cotonou', 'radius_km' => 1])
+            ->assertOk()->assertJsonCount(2, 'data')->assertJsonPath('data.0.name', 'Near')
+            ->assertJsonPath('data.0.distance_km', 0.11)->assertJsonPath('data.1.distance_km', 0.89);
+    }
+
+    public function test_nearby_requires_a_valid_position_and_radius(): void
+    {
+        foreach ([[], ['latitude' => 0], ['longitude' => 0], ['latitude' => 91, 'longitude' => 0], ['latitude' => 0, 'longitude' => 181], ['latitude' => 0, 'longitude' => 0, 'radius_km' => 51]] as $input) {
+            $this->postJson('/api/v1/mosques/nearby', $input)->assertUnprocessable();
+        }
+    }
+
+    public function test_nearby_preserves_candidates_at_the_date_line_and_poles(): void
+    {
+        Mosque::factory()->create(['latitude' => 0, 'longitude' => -179.999]);
+        Mosque::factory()->create(['latitude' => 89.999, 'longitude' => -150]);
+        foreach ([[0, 179.999], [89.999, 30]] as [$lat,$lng]) {
+            $this->postJson('/api/v1/mosques/nearby', ['latitude' => $lat, 'longitude' => $lng, 'radius_km' => 1])->assertOk()->assertJsonCount(1, 'data');
+        }
+    }
 }

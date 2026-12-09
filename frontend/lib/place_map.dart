@@ -5,30 +5,36 @@ class _MosqueMap extends StatelessWidget {
     required this.mosques,
     required this.height,
     this.openDetails = false,
+    this.origin,
   });
 
   final List<Mosque> mosques;
   final double height;
   final bool openDetails;
+  final LatLng? origin;
 
   @override
   Widget build(BuildContext context) {
+    final points = <LatLng>{
+      ?origin,
+      for (final mosque in mosques) mosque.position,
+    }.toList();
     final scheme = Theme.of(context).colorScheme;
     return ClipRRect(
       borderRadius: BorderRadius.circular(24),
       child: SizedBox(
         height: height,
         child: FlutterMap(
-          key: ValueKey(mosques.map((mosque) => mosque.id).join(',')),
+          key: ValueKey(Object.hashAll(points)),
           options: MapOptions(
-            initialCameraFit: mosques.length > 1
+            initialCameraFit: points.length > 1
                 ? CameraFit.coordinates(
-                    coordinates: mosques.map((m) => m.position).toList(),
+                    coordinates: points,
                     padding: const EdgeInsets.all(44),
                     maxZoom: 16,
                   )
                 : null,
-            initialCenter: mosques.length == 1
+            initialCenter: points.length == 1
                 ? mosques.first.position
                 : const LatLng(6.37, 2.42),
             initialZoom: mosques.length == 1 ? 16 : 12,
@@ -44,6 +50,26 @@ class _MosqueMap extends StatelessWidget {
             ),
             MarkerLayer(
               markers: [
+                if (origin != null)
+                  Marker(
+                    point: origin!,
+                    child: const Tooltip(
+                      message: 'Votre position',
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: Color(0x33235ed3),
+                        ),
+                        child: Center(
+                          child: Icon(
+                            Icons.my_location_rounded,
+                            color: Color(0xff174fb5),
+                            size: 22,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
                 for (final mosque in mosques)
                   Marker(
                     point: mosque.position,
@@ -58,7 +84,10 @@ class _MosqueMap extends StatelessWidget {
                       child: !openDetails
                           ? Icon(Icons.mosque_outlined, color: scheme.onPrimary)
                           : IconButton(
-                              tooltip: _placeTitle(mosque),
+                              tooltip: [
+                                _placeTitle(mosque),
+                                ?mosque.distanceLabel,
+                              ].join(' · '),
                               color: scheme.onPrimary,
                               icon: const Icon(Icons.mosque_outlined),
                               onPressed: () => Navigator.of(context).push(
