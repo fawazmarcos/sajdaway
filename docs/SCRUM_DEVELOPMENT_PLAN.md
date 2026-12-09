@@ -115,7 +115,47 @@ Ce module ne correspond pas uniquement à du code. Il regroupera la préparation
 
 Ce module couvrira les langues, les formats locaux et les évolutions validées après le pilote : horaires de prière, notifications, mode hors ligne ciblé et outils avancés.
 
-## 6. Ordre des étapes
+## 6. Ordre des jalons fonctionnels
+
+Les étapes techniques internes sont regroupées en jalons plus larges. Le porteur du projet ne sera sollicité qu'à la fin d'un jalon produisant une valeur visible, une décision structurante ou un résultat exploitable.
+
+Un jalon peut contenir plusieurs tâches et plusieurs sous-étapes. Elles seront pilotées en interne et ne feront pas l'objet d'une demande de validation séparée lorsqu'elles restent dans le périmètre déjà approuvé.
+
+### Jalon 1 - Socle fiable du projet
+
+Ce jalon regroupe le cadrage initial, la consolidation des environnements, les contrôles de qualité, la CI, la configuration email et les règles de travail.
+
+Résultat attendu : un projet installable, contrôlé automatiquement et prêt à recevoir le premier module métier.
+
+Statut : terminé.
+
+### Jalon 2 - Première expérience visible de recherche
+
+Ce jalon regroupera la définition du contrat fonctionnel, les données de référence, la base de mosquées de démonstration à Cotonou, l'API de consultation, la recherche, la carte, la liste de résultats et la fiche d'une mosquée.
+
+Résultat attendu : un utilisateur peut ouvrir SajdaWay, consulter les mosquées de Cotonou, rechercher une zone et ouvrir une fiche compréhensible.
+
+### Jalon 3 - Contribution contrôlée et modération
+
+Ce jalon regroupera l'ajout géolocalisé d'une mosquée, la confirmation du marqueur, la visibilité du contributeur, les doublons, les signalements, la file de modération et les notifications email associées.
+
+Résultat attendu : un utilisateur peut proposer une mosquée, mais celle-ci reste invisible au public jusqu'à une décision de modération ; les personnes concernées reçoivent les notifications prévues.
+
+### Jalon 4 - Pilote réel à Cotonou
+
+Ce jalon regroupera les photos, la préparation des données réelles, les tests sur appareils, les tests terrain, les retours utilisateurs, les indicateurs de qualité et les corrections nécessaires au pilote.
+
+Résultat attendu : SajdaWay fonctionne dans une zone limitée avec un processus réel de contribution et de modération.
+
+### Jalon 5 - Préparation de l'expansion
+
+Ce jalon regroupera l'internationalisation, les outils des responsables de mosquées, les améliorations de qualité des données et les fonctions avancées validées par le pilote.
+
+Résultat attendu : le produit peut être étendu à d'autres villes sans dégrader la qualité ni la capacité de modération.
+
+## 7. Sous-étapes pilotées en interne
+
+Les éléments suivants restent nécessaires, mais ils seront traités à l'intérieur des jalons et ne déclencheront pas de demande de validation séparée :
 
 ### Étape 0 - Validation du cadre de travail
 
@@ -253,7 +293,7 @@ Travaux :
 - indicateurs de qualité ;
 - évolutions priorisées par les retours du pilote.
 
-## 7. Backlog initial priorisé
+## 8. Backlog initial priorisé
 
 ### Priorité P0 - Indispensable
 
@@ -291,26 +331,25 @@ Travaux :
 - dons ;
 - fonctions communautaires supplémentaires.
 
-## 8. Première étape proposée
+## 9. Prochain jalon proposé
 
-La première étape à démarrer est :
+Le prochain jalon à démarrer est :
 
-**Étape 0 - Validation du cadre de travail**
+**Jalon 2 - Première expérience visible de recherche**
 
-Avant d'écrire de nouvelles fonctionnalités, il faut confirmer les décisions qui influencent tout le reste :
+Ce jalon regroupera plusieurs sous-étapes et ne fera l'objet que d'un bilan global. Il devra notamment :
 
-- ville ou zone pilote ;
-- informations minimales d'une fiche ;
-- connexion obligatoire ou non pour contribuer ;
-- publication immédiate ou modération préalable ;
-- visibilité par défaut du contributeur ;
-- règles initiales de signalement ;
-- fournisseur cartographique à tester ;
-- objectif de la première version pilote.
+- définir les informations minimales d'une fiche ;
+- préparer les données de démonstration de Cotonou ;
+- exposer la consultation via l'API ;
+- afficher la carte et les résultats dans Flutter ;
+- présenter une fiche de mosquée exploitable ;
+- gérer les états de chargement, vide, erreur et nouvelle tentative ;
+- vérifier le parcours sur mobile.
 
-Après validation de cette étape, l'étape suivante sera l'audit et la consolidation du socle technique existant.
+Le bilan ne sera présenté qu'une fois cette première expérience visible et testable.
 
-## 9. Rituels de suivi
+## 10. Rituels de suivi
 
 À chaque étape :
 
@@ -321,5 +360,5 @@ Après validation de cette étape, l'étape suivante sera l'audit et la consolid
 - un bilan est présenté ;
 - l'étape suivante est proposée et attend la validation.
 
-Le projet avancera donc de manière maîtrisée, sans multiplier les fonctionnalités incomplètes.
+Le projet avancera donc de manière maîtrisée, sans multiplier les fonctionnalités incomplètes et sans interrompre inutilement le développement pour des validations intermédiaires sans valeur utilisateur.
 
