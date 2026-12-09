@@ -104,26 +104,37 @@ class _ProfilePageState extends State<ProfilePage> {
             OutlinedButton(onPressed: _run, child: const Text('Réessayer')),
           ],
         ] else ...[
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.volunteer_activism_outlined, color: pine),
-            title: const Text(
-              'Mes contributions',
-              style: TextStyle(color: pine, fontWeight: FontWeight.bold),
+          for (final entry in [
+            (
+              label: 'Mes contributions',
+              icon: Icons.volunteer_activism_outlined,
+              page: () =>
+                  ContributionHistory(token: widget.token, client: _client),
             ),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: _busy
-                ? null
-                : () => Navigator.push<void>(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => ContributionHistory(
-                        token: widget.token,
-                        client: _client,
-                      ),
+            (
+              label: 'Mes signalements',
+              icon: Icons.outlined_flag_rounded,
+              page: () => ReportHistory(token: widget.token, client: _client),
+            ),
+          ])
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(entry.icon, color: pine),
+              title: Text(
+                entry.label,
+                style: const TextStyle(
+                  color: pine,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: _busy
+                  ? null
+                  : () => Navigator.push<void>(
+                      context,
+                      MaterialPageRoute(builder: (_) => entry.page()),
                     ),
-                  ),
-          ),
+            ),
           gap,
           Form(
             key: _form,

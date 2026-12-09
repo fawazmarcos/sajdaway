@@ -31,6 +31,7 @@ Route::prefix('v1')->group(function (): void {
         Route::post('/contributions', [ContributionController::class, 'store']);
         Route::post('/contributions/{id}/correct', [ContributionController::class, 'correct'])->whereNumber('id')->middleware('throttle:10,1,correction');
         Route::get('/contributions/mine', [ContributionController::class, 'mine']);
+        Route::get('/reports/mine', [ReportController::class, 'mine'])->middleware('throttle:60,1,my-reports');
         Route::post('/mosques/{mosque}/reports', [ReportController::class, 'store'])->middleware('throttle:10,1,reports');
 
         Route::middleware('can:moderate')->prefix('moderation')->group(function (): void {

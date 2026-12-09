@@ -154,3 +154,9 @@ Le développement M05 est terminé. L’acceptation reste ouverte pour la recett
 Le feu vert du porteur ouvre M06. Les contrôles terrain de M05 restent inscrits au plan. Le [signalement authentifié](MILESTONE_03_CONTRIBUTION_MODERATION.md#m06-a--signalement-dune-fiche-ou-dune-photo) distingue fiche et photo. La [recette T08](TEST_PLAN.md#t08--signalements-m06-a--9-décembre-2026) confirme les deux dépôts. Résultats locaux de 70 tests Flutter et 53 tests Laravel (484 assertions) sur SQLite et PostgreSQL. La migration locale conserve les trois lieux de démonstration.
 
 Prochaine étape sur accord du porteur, M06-B pour le suivi personnel, la décision et les notifications destinées à l’auteur. M06-C clôturera la recette intégrée.
+
+## SC-06 · M06-B · 9 décembre 2026
+
+Le suivi personnel et la notification de décision sont implémentés. La [recette T08](TEST_PLAN.md#t08--suivi-personnel-m06-b--9-décembre-2026) couvre le simulateur et la capture locale des courriels. Les 74 tests Flutter et les 57 tests Laravel (520 assertions sur chacun des moteurs SQLite et PostgreSQL) passent. La migration est appliquée au pilote local.
+
+M06 reste ouvert. Sur accord du porteur, M06-C réunira le dépôt sur fiche et photo, la revue, la confidentialité, les notifications et les contrôles de non-régression dans une recette de bout en bout avant décision de clôture.

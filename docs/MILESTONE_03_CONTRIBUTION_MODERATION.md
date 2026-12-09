@@ -197,3 +197,32 @@ Le serveur renvoie 202 avec `data` contenant id, mosque_id, photo_id, reason, st
 ### Migration
 
 SQLite et PostgreSQL utilisent deux index uniques partiels pour les dossiers en attente. Traiter les éventuels doublons historiques avant la migration 230000. Le retour arrière est bloqué si une photo a déjà été ciblée, afin de ne pas convertir silencieusement son signalement en signalement de fiche.
+
+## M06-B · Suivi personnel des signalements
+
+Dans **Mon compte → Mes signalements**, l’auteur retrouve ses envois du plus récent au plus ancien. Il ouvre une ligne pour relire ses précisions et consulter la décision. Le traitement d’un signalement ne retire pas automatiquement la photo ou la fiche.
+
+### Historique privé
+
+`GET /api/v1/reports/mine` exige un jeton Bearer. Même un modérateur y voit uniquement ses propres envois. Le serveur renvoie au plus 20 entrées par ordre décroissant d’identifiant et interdit la mise en cache. Pour continuer, passer la valeur de `next_before_id` dans `?before_id=42` par exemple. La borne est exclusive. Une valeur de retour nulle marque la fin.
+
+```json
+{
+  "data": [{
+    "id": 42, "status": "resolved", "reason": "other",
+    "details": "Le nom a changé.", "target": "mosque", "photo_number": null,
+    "mosque": {"id": 7, "name": "Mosquée exemple", "city": "Cotonou", "address": null},
+    "created_at": "2026-12-09T09:00:00+00:00",
+    "reviewed_at": "2026-12-09T10:00:00+00:00", "reply": "Nom corrigé."
+  }],
+  "next_before_id": null
+}
+```
+
+Une fiche retirée donne `mosque: null`. Pour une cible `photo`, le numéro commence à 1 et correspond à la galerie publique actuelle. Il reste nul si la photo est indisponible. Aucun chemin de fichier ne figure dans la réponse. Les erreurs prévues sont 401 sans session valide, 422 pour un curseur invalide et 429 au-delà de 60 requêtes par minute.
+
+### Décision et confidentialité
+
+Sur `PATCH /api/v1/moderation/reports/{report}`, un modérateur peut faire passer un dossier `pending` à `resolved` ou `dismissed`. La note obligatoire `moderator_note` reste interne. Seul le message facultatif `reporter_reply` (2 000 caractères maximum) apparaît dans `reply`. Les anciennes notes restent privées. Sans message, le statut suffit. Une seconde décision retourne 409.
+
+Appliquer les migrations avant activation et faire tourner le worker Laravel. Après validation de la transaction, la file envoie à l’auteur encore présent un courriel indiquant la référence, la décision et le chemin vers l’historique. La réponse reste dans l’application. Sauvegarder les réponses avant tout retour arrière de la migration qui supprime leur colonne.

@@ -31,7 +31,7 @@ flutter test --no-pub -r expanded
 | T05 | Ouvrir une fiche, la retirer côté serveur, rouvrir. Comparer photos validées, absentes et privées. Tester un itinéraire sans application compatible. | Seule la fiche publiée à jour apparaît. L’itinéraire conduit à l’entrée ou une aide s’affiche. | Tests et essais sur simulateurs documentés en T05. Entrées réelles à confirmer. |
 | T06 | Sur iOS et Android, refuser puis autoriser GPS et caméra. Corriger le point. Choisir puis retirer une photo. Tester 0, 1, 5 et 6 fichiers, une image de plus de 5 Mo, un faux JPEG et des coordonnées hors pilote. | Dépôt valide en 202 et privé, aucun envoi sans choix du point. Côté API, fichiers invalides rejetés en 422 et requête trop volumineuse gérée. | GPS et multipart simulés. Stockage Laravel simulé. Appareils physiques à vérifier. |
 | T07 | Tester les trois visibilités, deux lieux proches, un homonyme, une correction et son renvoi. Contrôler mine et la fiche publique depuis un autre compte. | Identité conforme, doublon signalé, historique limité au propriétaire, publication après décision seulement. | M05-C automatisé. Recette croisée sur appareils ouverte. |
-| T08 | Ouvrir puis annuler le panneau, changer le motif, envoyer les six valeurs, dépasser 2 000 caractères, tenter une fiche cachée et deux décisions. | Saisie conservée, 202 valide, 422 invalide, 404 cachée, 403 sans droit de revue, 409 au second traitement. | Dépôt et ciblage vérifiés en M06-A. Suivi personnel prévu en M06-B. |
+| T08 | Ouvrir puis annuler le panneau, changer le motif, envoyer les six valeurs, dépasser 2 000 caractères, tenter une fiche cachée et deux décisions. | Saisie conservée, 202 valide, 422 invalide, 404 cachée, 403 sans droit de revue, 409 au second traitement. | Dépôt et ciblage vérifiés en M06-A. Suivi personnel vérifié en M06-B. Recette intégrée M06-C à faire. |
 | T09 | Accéder directement aux pages et actions sans droit, avec session expirée, puis comme modérateur. Parcourir plusieurs pages sur téléphone et ordinateur. | Session web et CSRF vérifiés, accès refusés, décisions motivées, historique lisible. | En attente de M07. |
 | T10 | Exécuter la file sur un serveur de courrier de test, provoquer une erreur puis relancer le worker. | Destinataires et contenu exacts, un avis par événement, échec traçable, reprise observable. | Notifications simulées uniquement. |
 | T11 | Retirer un rôle, changer de territoire, tester une URL directe avec un autre compte. | Aucun privilège résiduel ni modification hors périmètre. | En attente de M09. |
@@ -243,3 +243,11 @@ Sur un iPhone 17 Pro Max simulé, le parcours instrumenté utilise Laravel en HT
 4. La migration a été annulée et réappliquée sans cible photo sur SQLite et PostgreSQL. Après les deux dépôts de recette, le retour arrière sur la base isolée a été refusé et les deux lignes préservées.
 
 Le transport externe de courriels reste désactivé pendant cette recette. Les notifications sont vérifiées par tests. La vérification intégrée du suivi et de la décision relève de M06-C.
+
+## T08 · Suivi personnel M06-B · 9 décembre 2026
+
+Sur iPhone 17 Pro Max simulé sous iOS 26.0, trois dépôts sur une base isolée ont été suivis de deux décisions par un autre compte via l’API. L’ouverture depuis le profil montre [les trois états](recette/m06/m6b-list.png) et [la réponse dépliée](recette/m06/m6b-reply.png). La photo de test utilisait des métadonnées sans téléchargement du média.
+
+La file a traité cinq tâches sans échec. Le serveur SMTP local a reçu trois alertes de modération et deux décisions pour l’auteur attendu. Les versions texte et HTML des décisions ne contiennent ni note interne, ni précisions, ni réponse. La réception externe reste à vérifier.
+
+Les tests automatisés couvrent notamment l’isolation des comptes, le curseur, le retrait de contenu, l’annulation de transaction, le double traitement, la reprise après erreur, la session expirée et le changement de compte pendant une requête. Le rendu compact est testé en 320 × 640 avec texte agrandi à 150 %.

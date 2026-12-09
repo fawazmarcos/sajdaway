@@ -3,8 +3,10 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\ListMyReportsRequest;
 use App\Http\Requests\ReviewReportRequest;
 use App\Http\Requests\StoreReportRequest;
+use App\Http\Resources\MyReportResource;
 use App\Models\Mosque;
 use App\Models\MosqueReport;
 use App\Models\SubmitReport;
@@ -23,6 +25,26 @@ class ReportController extends Controller
             ->header('Cache-Control', 'private, no-store');
     }
 
+    public function mine(ListMyReportsRequest $request): JsonResponse
+    {
+        $before = $request->validated('before_id');
+        $page = MosqueReport::query()
+            ->select(['id', 'mosque_id', 'photo_id', 'reason', 'details', 'status', 'created_at', 'reviewed_at', 'reporter_reply'])
+            ->where('user_id', $request->user()->id)
+            ->when($before, fn ($query) => $query->where('id', '<', $before))
+            ->with([
+                'mosque:id,name,city,address,publication_status,mosque_contribution_id',
+                'mosque.source:id,status',
+                'mosque.source.photos' => fn ($query) => $query->select(['id', 'mosque_contribution_id'])->where('status', 'published')->orderBy('id'),
+            ])
+            ->orderByDesc('id')->simplePaginate(20, ['*'], 'page', 1);
+
+        return response()->json([
+            'data' => MyReportResource::collection($page->getCollection()),
+            'next_before_id' => $page->hasMorePages() ? $page->last()->id : null,
+        ])->header('Cache-Control', 'private, no-store');
+    }
+
     public function pending(): JsonResponse
     {
         return response()->json(MosqueReport::query()
@@ -35,13 +57,12 @@ class ReportController extends Controller
 
     public function review(ReviewReportRequest $request, MosqueReport $report): JsonResponse
     {
-        $updated = MosqueReport::query()->whereKey($report->id)->where('status', 'pending')->update([
-            ...$request->validated(),
-            'reviewed_by' => $request->user()->id,
-            'reviewed_at' => now(),
-        ]);
-
-        abort_if($updated === 0, 409, 'Ce signalement a déjà été traité.');
+        $report->decide(
+            $request->user(),
+            $request->validated('status'),
+            $request->validated('moderator_note'),
+            $request->validated('reporter_reply'),
+        );
 
         return response()->json(['message' => 'Décision enregistrée.']);
     }
