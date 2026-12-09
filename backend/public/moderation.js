@@ -20,3 +20,23 @@ for (const form of document.forms) {
 window.addEventListener('pageshow', event => {
     if (event.persisted) location.reload();
 });
+
+const refresh = document.getElementById('refresh');
+if (refresh) {
+    const syncNavigation = () => {
+        for (const link of document.querySelectorAll('nav a')) {
+            if (link.hash === (location.hash || '#overview')) {
+                link.setAttribute('aria-current', 'location');
+            } else {
+                link.removeAttribute('aria-current');
+            }
+        }
+    };
+    syncNavigation();
+    window.addEventListener('hashchange', syncNavigation);
+    refresh.addEventListener('click', event => {
+        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        refresh.setAttribute('aria-busy', 'true');
+        refresh.textContent = 'Actualisation…';
+    });
+}

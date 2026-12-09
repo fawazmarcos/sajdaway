@@ -174,3 +174,9 @@ La [nouvelle présentation de Mes signalements](recette/m06/m6c-history.png) dis
 M07-01 est livré localement. Le portail Blade réutilise les comptes Laravel sans nouvelle infrastructure. Les [contrôles T09](TEST_PLAN.md#t09--accès-web-m07-a--9-décembre-2026) couvrent la connexion et la révocation. Les deux moteurs passent chacun 65 tests Laravel et 632 assertions.
 
 Sur accord du porteur, M07-B ajoutera les indicateurs de file et d’ancienneté à l’accueil. Les décisions restent prévues en M07-C et M07-D, puis la traçabilité en M07-E et la recette intégrée en M07-F.
+
+## SC-07 · M07-B · 9 décembre 2026
+
+Tableau de bord livré sur la route web protégée. Les 69 tests Laravel passent avec 661 assertions sur SQLite et PostgreSQL. Pint et les contrôles Chrome de la [recette T09](TEST_PLAN.md#t09--tableau-de-bord-m07-b--9-décembre-2026) passent. Aucun changement du client mobile ou du schéma.
+
+Étape suivante sur accord, M07-C pour examiner les propositions dans une file paginée, consulter les preuves privées, contrôler les doublons et enregistrer une décision motivée avec gestion des conflits.

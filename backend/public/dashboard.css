@@ -1,0 +1,63 @@
+body { background:#f7f7f1; --pine:#005349; --gold:#ed9d39; --line:#e3e7df; overflow-wrap:anywhere }
+header { position:fixed; width:246px; height:100dvh; overflow:auto; padding:34px 22px; flex-direction:column; align-items:stretch; justify-content:start; background:linear-gradient(#003c37 54%,#003c37cc 72%,#002d2adc),url(cotonou.webp) 78% bottom/auto 46% no-repeat,#003c37 }
+.brand { font-size:26px; padding-left:10px }
+nav { margin:46px 0 auto; padding-bottom:70px; display:grid; gap:7px }
+nav a { color:#e3f1eb; padding:11px 13px; text-decoration:none; display:flex; align-items:center; gap:11px; font-weight:550; font-size:15px; border-radius:12px }
+nav span { font:22px/1 Georgia; color:#ffce86 }
+nav b { margin-left:auto; background:#ffda91; color:#473407; border-radius:12px; padding:0 8px; font-size:13px }
+nav a:hover,nav a:focus-visible,nav a[aria-current] { background:#ffffff22; color:white }
+.account { padding:16px 4px 2px; border-top:1px solid #ffffff55; color:#d5e9e5; font-size:14px }
+.account strong { display:block; color:white; font-size:16px }
+header button { width:100%; color:white; background:#003d35bb; border-color:#ffffff66 }
+header button:hover { background:#005349 }
+main { display:block; margin-left:246px; padding:38px clamp(24px,4vw,72px); max-width:1540px }
+.heading,.metrics,.insights,li,.legend,#refresh { display:flex; align-items:center; gap:18px }
+.heading { justify-content:space-between; flex-wrap:wrap; margin-bottom:28px }
+h1 { font-size:clamp(32px,3.4vw,48px); margin:9px 0 5px }
+h2 { margin:0; font-size:20px; letter-spacing:-.5px }
+small,time,.legend,.empty { color:#536963; font-size:14px }
+#refresh { background:white; border:1px solid #cbd6cf; padding:10px 16px; border-radius:13px; text-decoration:none; color:var(--pine); font-weight:650; gap:8px; font-size:14px }
+#refresh span { font:23px/1 system-ui }
+#refresh:hover { background:#eaf2ec }
+section,.metrics>div { border:1px solid var(--line); background:white; padding:clamp(16px,2vw,28px); border-radius:22px; min-width:0; scroll-margin:20px }
+.metrics,.insights { border:0; padding:0; background:none; align-items:stretch; margin-bottom:20px; display:grid; grid-template-columns:1.2fr 1fr 1fr }
+.metrics>div { display:flex; flex-direction:column; justify-content:end; font-weight:600; font-size:15px; background:#dfefe8; border:0 }
+.metrics>div:first-child { background:linear-gradient(90deg,#003a35 0%,#003a35c4 41%,#003a3522),url(cotonou.webp) 74% center/cover; color:white }
+.metrics>div:last-child { background:#fcebd3; color:#6e4214 }
+.metrics strong { font-size:42px; letter-spacing:-2px; line-height:1.25 }
+.insights { grid-template-columns:1.35fr 1fr }
+.legend { font-size:13px; margin:20px 0 10px; flex-wrap:wrap; gap:12px }
+.legend span:before { content:""; display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:6px; background:var(--pine) }
+.legend span+span:before { background:var(--gold) }
+#week svg { width:100%; max-height:240px; fill:var(--pine); font:11px system-ui; text-anchor:middle }
+.report { fill:var(--gold) }
+summary { cursor:pointer; font-size:14px; color:var(--pine); font-weight:650; padding-top:8px }
+table { width:100%; table-layout:fixed; font-size:14px; text-align:center; margin-top:12px }
+ol { padding:0; margin:15px 0 0; list-style:none }
+li { font-size:15px; padding:12px 0; border-top:1px solid var(--line); justify-content:space-between; flex-wrap:wrap; gap:6px }
+li:last-child { padding-bottom:0 }
+#queue time { background:#fff2dc; color:#794509; font-size:13px; border-radius:8px; padding:3px 8px; font-weight:650 }
+#recent li:not(.empty) { display:grid; grid-template-columns:1fr 1fr auto }
+.empty { margin:20px 0; padding:32px 0 }
+@media(max-width:1080px) {
+ header { position:static; width:auto; height:auto; display:grid; grid-template-columns:1fr auto auto; align-items:center; padding:16px 24px; background:#003c37 }
+ nav { display:flex; flex-wrap:wrap; grid-column:1/-1; grid-row:2; padding:0; margin:0 }
+ .account { padding:0; border:0 }
+ main { margin:0; padding:24px }
+}
+@media(max-width:760px) {
+ header { padding:16px; grid-template-columns:1fr auto }
+ .brand { padding:0; font-size:21px }
+ .account { grid-row:2; grid-column:1/-1; font-size:13px }
+ .account strong { display:inline; font-size:13px; margin-right:8px }
+ nav { grid-row:3; display:grid; grid-template-columns:1fr 1fr; gap:4px }
+ nav a { padding:9px 6px; font-size:14px; gap:6px }
+ nav span { display:none }
+ main { padding:24px 14px }
+ .insights { grid-template-columns:100% }
+ .metrics { grid-template-columns:1fr 1fr; gap:10px }
+ .metrics>div:first-child { grid-column:1/-1 }
+ .metrics>div { font-size:14px; justify-content:start }
+ .metrics strong { font-size:34px }
+ #recent li:not(.empty) { grid-template-columns:1fr }
+}

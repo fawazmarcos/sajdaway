@@ -65,3 +65,11 @@ Le serveur Laravel sert directement les vues Blade et les fichiers de public. Ou
 - GET `/moderation` exige une session valide et la capacité `moderate`. Appliquer le même groupe aux futures actions métier.
 - POST `/moderation/deconnexion` invalide la session courante. Les formulaires exigent la protection CSRF Laravel. Les jetons mobiles restent indépendants.
 - En production, servir exclusivement en HTTPS, désactiver le débogage et vérifier SESSION_SECURE_COOKIE=true, SESSION_HTTP_ONLY=true et SESSION_SAME_SITE=lax. Utiliser les sessions en base, un cache partagé entre instances et des identifiants distincts des comptes de démonstration. Le délai d’inactivité suit SESSION_LIFETIME.
+
+### Tableau de bord M07-B
+
+GET `/moderation` calcule les indicateurs à chaque consultation. Le bouton Actualiser relance cette lecture. Aucune tâche programmée ni bibliothèque de graphiques à installer. Le périmètre couvre toute la base du pilote Cotonou, sans filtre géographique. Avant d’ouvrir une autre ville, définir les droits territoriaux.
+
+Les publications suivent la visibilité publique. Les deux compteurs de travail retiennent uniquement le statut `pending`. Le délai d’attente d’une proposition corrigée commence au dernier renvoi. Le graphique représente les premiers dépôts, tous statuts confondus, pour les six jours précédents et la journée en cours au Bénin. Le tableau associé restitue les nombres exacts. Les cinq dossiers les plus anciens et les six dernières mises à jour sont bornés en SQL. L’activité montre un état par dossier. Elle ne remplace pas le journal des décisions prévu en M07-E.
+
+Si une requête d’indicateurs échoue, le serveur retourne 503 avec une option de reprise. Les informations de session, les notes et les coordonnées des contributeurs ne font pas partie des agrégats.
