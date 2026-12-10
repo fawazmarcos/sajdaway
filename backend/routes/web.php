@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AccessController;
 use App\Http\Controllers\ModerationDashboardController;
 use App\Http\Controllers\ModerationJournalController;
 use App\Http\Controllers\ModerationProposalController;
@@ -17,6 +18,12 @@ Route::middleware(SecureModeration::class)->prefix('moderation')->group(function
 
     Route::middleware(['auth:web', 'auth.session', 'can:moderate'])->group(function (): void {
         Route::get('/', ModerationDashboardController::class)->name('moderation.home');
+        Route::middleware('can:manage-access')->prefix('acces')->name('access.')->controller(AccessController::class)
+            ->where(['account' => '[1-9][0-9]{0,17}'])->group(function (): void {
+                Route::get('/', 'index')->name('index');
+                Route::get('/{account}', 'show')->name('show');
+                Route::patch('/{account}', 'update')->middleware('throttle:20,1,role-changes')->name('update');
+            });
         Route::get('/journal', [ModerationJournalController::class, 'index'])->name('journal.index');
         Route::get('/journal/{kind}/{id}', [ModerationJournalController::class, 'show'])
             ->whereIn('kind', ['proposal', 'report', 'mosque'])->where('id', '[1-9][0-9]{0,17}')->name('journal.show');

@@ -18,7 +18,7 @@ Le [cadrage produit](PRODUCT_REQUIREMENTS.md) reste la référence fonctionnelle
 | M06 | Signalement | Formulaire et API présents | Un problème transmis reste traçable et une seule décision est retenue. |
 | M07 | Modération web | Recette technique locale validée en M07-F | Un modérateur traite les deux files sur le web avec historique et droits vérifiés. |
 | M08 | Communications | Recette locale des communications et des reprises validée | Chaque événement attendu est livré au bon destinataire ou repris après échec. |
-| M09 | Administration et territoires | Cotonou codée en dur | Rôles administrables, territoires configurables et accès cloisonnés. |
+| M09 | Administration et territoires | Gestion des rôles livrée. Configuration des territoires à suivre | Rôles administrables, territoires configurables et accès cloisonnés. |
 | M10 | Pilote | 16 candidats à vérifier | Recette terrain documentée, données fiables et décision de lancement explicite. |
 
 Aucun module n’est déclaré terminé. Les fonctionnalités déjà présentes dans les modules suivants restent en attente. La seule activité actuelle est la revue de consolidation. Après accord, M01 ouvre le développement.

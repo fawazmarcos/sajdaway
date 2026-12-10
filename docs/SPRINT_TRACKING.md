@@ -216,3 +216,9 @@ M08 reste ouvert. Sur accord du porteur, M08-B couvrira les pannes SMTP, la visi
 M08 est clôturé techniquement pour le pilote local. Les notifications disposent de reprises progressives, d’un suivi des échecs et d’un rapprochement manuel en cas de confirmation SMTP perdue. La [recette des pannes](TEST_PLAN.md#t10--pannes-et-reprise-m08-b--10-décembre-2026) complète les contrôles des destinataires et de confidentialité. Aucun envoi externe.
 
 Prochaine étape proposée, M09-A. Délimiter les droits d’administration et de modération du portail, protéger les changements de rôle et en conserver la trace. L’administration des territoires suivra dans M09.
+
+## M09-A · Gestion des accès · 10 décembre 2026
+
+Le portail permet aux administrateurs d’attribuer et de retirer les trois rôles du pilote. La [recette T11](TEST_PLAN.md#t11--administration-des-accès-m09-a--10-décembre-2026) confirme les contrôles sur sessions existantes et la traçabilité. La migration ajoute l’historique des changements. L’activation du premier administrateur du pilote local a été enregistrée après sauvegarde de la base.
+
+Prochaine étape proposée, M09-B. Configurer les territoires du pilote, affecter les modérateurs et vérifier le cloisonnement des files, des décisions, du journal et des alertes.

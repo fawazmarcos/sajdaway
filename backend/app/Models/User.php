@@ -16,6 +16,12 @@ class User extends Authenticatable
 {
     use HasApiTokens, HasFactory, Notifiable;
 
+    public const ROLE_LABELS = [
+        'contributor' => 'Contributeur',
+        'moderator' => 'Modérateur',
+        'admin' => 'Administrateur',
+    ];
+
     protected function casts(): array
     {
         return [

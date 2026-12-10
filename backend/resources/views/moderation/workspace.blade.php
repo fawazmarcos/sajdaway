@@ -11,6 +11,9 @@
     <a href="{{ route('proposals.index') }}" @if(request()->routeIs('proposals.*')) aria-current="page" @endif><span aria-hidden="true">▤</span> Propositions</a>
     <a href="{{ route('reports.index') }}" @if(request()->routeIs('reports.*')) aria-current="page" @endif><span aria-hidden="true">⚑</span> Signalements</a>
     <a href="{{ route('journal.index') }}" @if(request()->routeIs('journal.*')) aria-current="page" @endif><span aria-hidden="true">◴</span> Journal</a>
+    @can('manage-access')
+        <a href="{{ route('access.index') }}" @if(request()->routeIs('access.*')) aria-current="page" @endif><span aria-hidden="true">⚿</span> Gestion des accès</a>
+    @endcan
     @if(isset($proposals))
         <a href="#queue"><span aria-hidden="true">◷</span> À traiter <b>{{ $proposals + $reports }}</b></a>
         <a href="#week"><span aria-hidden="true">↗</span> Dépôts</a>

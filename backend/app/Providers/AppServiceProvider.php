@@ -35,6 +35,7 @@ class AppServiceProvider extends ServiceProvider
             ];
         });
 
+        Gate::define('manage-access', fn (User $user): bool => $user->role === 'admin');
         Gate::define('moderate', fn (User $user): bool => $user->isModerator());
     }
 }

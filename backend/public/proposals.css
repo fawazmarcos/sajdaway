@@ -71,3 +71,9 @@ main a:hover { color:#844905 }
 @media(max-width:480px) {
  .confirm-actions button { flex-basis:100% }
 }
+
+.access-review { margin:24px 0; }
+.role-reason { display:grid; gap:10px; }
+.role-history article + article { border-top:1px solid #d7e0d7; padding-top:16px; }
+.role-history small { display:block; margin-top:4px; }
+.role-history p, .role-reason, .case-title, .ticket { overflow-wrap:anywhere; }
