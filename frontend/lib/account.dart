@@ -270,6 +270,7 @@ class _AuthPageState extends State<AuthPage> {
                   },
             child: const Text('Mot de passe oublié ?'),
           ),
+        const _InformationLink(),
         if (!widget.expired) ...[
           gap,
           TextButton(
@@ -278,6 +279,36 @@ class _AuthPageState extends State<AuthPage> {
           ),
         ],
       ],
+    );
+  }
+}
+
+class _InformationLink extends StatelessWidget {
+  const _InformationLink();
+
+  @override
+  Widget build(BuildContext context) {
+    return TextButton(
+      child: const Text('Confidentialité et conditions d’utilisation'),
+      onPressed: () async {
+        final uri = Uri.parse(MosqueApi.baseUrl).replace(path: '/informations');
+        try {
+          if (await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+            return;
+          }
+        } on PlatformException {
+          // The platform may have no browser available.
+        }
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text(
+                'Impossible d’ouvrir la page. Réessayez depuis votre navigateur.',
+              ),
+            ),
+          );
+        }
+      },
     );
   }
 }

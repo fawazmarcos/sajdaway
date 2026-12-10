@@ -11,6 +11,7 @@ use App\Http\Middleware\SecureModeration;
 use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'welcome');
+Route::view('/informations', 'informations')->name('informations');
 
 Route::middleware(SecureModeration::class)->prefix('moderation')->group(function (): void {
     Route::get('/connexion', [ModerationSessionController::class, 'create'])->name('login');

@@ -380,3 +380,7 @@ Pour reproduire la recette, utiliser une instance Laravel locale jetable avec un
       --dart-define=QA_CONTRIBUTOR="$QA_CONTRIBUTOR" --dart-define=QA_PASSWORD="$QA_PASSWORD"
 
 Le rayon initial est de 5 km. Le client envoie le centre et le rayon sans filtre de ville. Une mesure GPS de plus de deux minutes est rejetée. La localisation automatique utilise une permission déjà accordée et se limite au premier plan. Le choix « Sans GPS » est mémorisé, une recherche manuelle de ville ou de zone a priorité sur les réponses GPS en cours. Les tests Flutter couvrent ces transitions. La ville et le pays suggérés par le géocodeur du téléphone restent modifiables. Le repère confirmé reste la référence en cas d’indisponibilité du géocodeur.
+
+### T12 · Recette de lancement
+
+Le [dossier de décision M10](recette/m10/DECISION_PILOTE.md) consigne les contrôles exécutés, la restauration isolée, les preuves terrain manquantes et les conditions de réouverture de la décision.

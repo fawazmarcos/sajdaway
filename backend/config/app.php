@@ -13,6 +13,9 @@ return [
     |
     */
 
+    'publisher' => env('SAJDAWAY_PUBLISHER'),
+    'privacy_email' => env('SAJDAWAY_PRIVACY_EMAIL'),
+
     'name' => env('APP_NAME', 'Laravel'),
 
     /*

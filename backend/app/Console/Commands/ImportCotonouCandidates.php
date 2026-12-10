@@ -31,7 +31,7 @@ class ImportCotonouCandidates extends Command
         }
 
         $headers = fgetcsv($handle);
-        if ($headers === false || ! in_array('verification_status', $headers, true)) {
+        if ($headers === false || count(array_unique($headers)) !== count($headers) || ! in_array('verification_status', $headers, true)) {
             fclose($handle);
             $this->error('Le registre ne contient pas la colonne verification_status.');
 
@@ -41,9 +41,10 @@ class ImportCotonouCandidates extends Command
         $rows = [];
         while (($row = fgetcsv($handle)) !== false) {
             if (count($row) !== count($headers)) {
-                $this->warn('Ligne ignorée : nombre de colonnes invalide.');
+                fclose($handle);
+                $this->error('Registre invalide : nombre de colonnes incohérent.');
 
-                continue;
+                return self::FAILURE;
             }
 
             $candidate = array_combine($headers, $row);
@@ -51,6 +52,22 @@ class ImportCotonouCandidates extends Command
                 continue;
             }
 
+            if (Validator::make($candidate, [
+                'name' => ['required', 'string', 'max:160'],
+                'city' => ['required', 'string', 'max:100'],
+                'country' => ['required', 'string', 'max:100'],
+                'source_reference' => ['required', 'regex:~^https://www\.openstreetmap\.org/(node|way|relation)/[1-9][0-9]*$~D'],
+                'verified_on' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
+                'approval_reference' => ['required', 'string', 'max:160'],
+                'rights' => ['required', 'in:ODbL-1.0'],
+                'latitude' => ['required', 'numeric', 'between:-90,90'],
+                'longitude' => ['required', 'numeric', 'between:-180,180'],
+            ])->fails()) {
+                fclose($handle);
+                $this->error('Ligne vérifiée invalide : contrôler la source OSM, les droits, la décision, la date et la position.');
+
+                return self::FAILURE;
+            }
             $rows[] = $candidate;
         }
         fclose($handle);
@@ -64,18 +81,6 @@ class ImportCotonouCandidates extends Command
 
         $imported = 0;
         foreach ($rows as $candidate) {
-            if (Validator::make($candidate, [
-                'name' => ['required', 'string', 'max:160'],
-                'city' => ['required', 'string', 'max:100'],
-                'country' => ['required', 'string', 'max:100'],
-                'source_reference' => ['required', 'string', 'max:2048'],
-                'latitude' => ['required', 'numeric', 'between:-90,90'],
-                'longitude' => ['required', 'numeric', 'between:-180,180'],
-            ])->fails()) {
-                $this->warn('Identification ou position invalide. Ligne ignorée.');
-
-                continue;
-            }
             $reference = trim($candidate['source_reference']);
             $key = hash('sha256', 'pilot:'.$reference);
             // An import must never edit or reactivate an existing listing, including legacy imports.
@@ -93,9 +98,9 @@ class ImportCotonouCandidates extends Command
             }
             $place = new Mosque([
                 'name' => $candidate['name'], 'city' => $candidate['city'], 'country' => $candidate['country'],
-                'description' => 'Source : '.$reference.PHP_EOL.($candidate['notes'] ?? ''),
+                'description' => 'Source : '.$reference.PHP_EOL.'© les contributeurs OpenStreetMap · ODbL 1.0',
                 'latitude' => (float) $candidate['latitude'], 'longitude' => (float) $candidate['longitude'],
-                'publication_status' => 'published', 'last_verified_at' => now(),
+                'publication_status' => 'published', 'last_verified_at' => $candidate['verified_on'],
             ]);
             $place->source_key = $key;
             $place->save();

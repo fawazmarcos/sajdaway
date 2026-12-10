@@ -232,6 +232,7 @@ class _ProfilePageState extends State<ProfilePage> {
           ),
         ],
         gap,
+        const _InformationLink(),
         TextButton.icon(
           onPressed: _busy && saved != null
               ? null

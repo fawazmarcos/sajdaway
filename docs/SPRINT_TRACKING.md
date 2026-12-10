@@ -234,3 +234,9 @@ Sur accord du porteur, M10-A préparera la vérification des candidats de Cotono
 Le parcours de première contribution dans une ville sans modérateur local est validé sur l’iPhone 17 Pro Max simulé avec le backend et le portail web locaux. Le mobile utilise l’entrée confirmée et sa localité pour les dépôts et corrections. L’accueil recherche automatiquement les mosquées proches lorsque le mode et la permission le permettent.
 
 Après cette recette, M10-A a produit le [carnet terrain des 16 candidats de Cotonou](recette/m10/CARNET_TERRAIN_COTONOU.md). Les critères proposés de précision, de couverture et de suivi des coûts y sont consignés. La vérification physique et les décisions de publication constituent la phase suivante, M10-B.
+
+## M10-B · Recette et décision du 10 décembre 2026
+
+L’import du registre vérifie les justificatifs requis avant écriture et conserve la date du constat. Le seeder de démonstration est réservé au développement et aux tests. La notice publique est accessible depuis le mobile. La restauration SQLite et le contrôle des originaux privés ont été exercés en isolation.
+
+**Décision de recette : ouverture publique différée.** M10 reste ouvert pour les visites, les droits et décisions des fiches retenues, les mesures de coût, la validation de la notice et la reprise sur l’hébergement cible. Le [dossier de décision](recette/m10/DECISION_PILOTE.md) précise les preuves attendues et la prochaine revue.
