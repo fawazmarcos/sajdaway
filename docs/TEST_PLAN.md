@@ -33,7 +33,7 @@ flutter test --no-pub -r expanded
 | T07 | Tester les trois visibilités, deux lieux proches, un homonyme, une correction et son renvoi. Contrôler mine et la fiche publique depuis un autre compte. | Identité conforme, doublon signalé, historique limité au propriétaire, publication après décision seulement. | M05-C automatisé. Recette croisée sur appareils ouverte. |
 | T08 | Ouvrir puis annuler le panneau, changer le motif, envoyer les six valeurs, dépasser 2 000 caractères, tenter une fiche cachée et deux décisions. | Saisie conservée, 202 valide, 422 invalide, 404 cachée, 403 sans droit de revue, 409 au second traitement. | Dépôt et ciblage vérifiés en M06-A. Suivi personnel vérifié en M06-B. M06-C validée localement. Réception externe à confirmer. |
 | T09 | Accéder directement aux pages et actions sans droit, avec session expirée, puis comme modérateur. Parcourir plusieurs pages sur téléphone et ordinateur. | Session web et CSRF vérifiés, accès refusés, décisions motivées, historique lisible. | Accès vérifié en M07-A. Indicateurs validés en M07-B. Propositions vérifiées en M07-C. Signalements vérifiés en M07-D. Journal vérifié en M07-E. Recette intégrée locale validée en M07-F. |
-| T10 | Exécuter la file sur un serveur de courrier de test, provoquer une erreur puis relancer le worker. | Destinataires et contenu exacts, un avis par événement, échec traçable, reprise observable. | M08-A validé sur SMTP local avec deux workers. Panne et reprise à tester en M08-B. |
+| T10 | Exécuter la file sur un serveur de courrier de test, provoquer une erreur puis relancer le worker. | Destinataires et contenu exacts, un avis par événement, échec traçable, reprise observable. | Remise, échecs et reprise vérifiés sur SMTP local en M08-A et M08-B. |
 | T11 | Retirer un rôle, changer de territoire, tester une URL directe avec un autre compte. | Aucun privilège résiduel ni modification hors périmètre. | En attente de M09. |
 | T12 | Suivre le [protocole terrain](PILOT_COTONOU_RUNBOOK.md), vérifier le registre, les droits photo et la restauration d’une sauvegarde isolée. | Chaque lieu ouvert dispose d’une preuve et aucune démonstration n’est confondue avec un lieu réel. Décision de lancement consignée. | Aucun candidat marqué verified dans le CSV audité. |
 
@@ -341,3 +341,16 @@ Pour rejouer les contrôles automatisés depuis backend, lancer `php artisan tes
 Les workers doivent partager le cache et la clé de chiffrement Laravel. Redémarrer les workers après mise à jour. Chaque avis est identifié par sa famille, son événement et le compte destinataire. Un verrou de 120 secondes écarte les traitements simultanés. Après acceptation du message par le transport, une empreinte est conservée sept jours. Une nouvelle révision possède sa propre clé.
 
 Un cache vidé, une reprise tardive ou une interruption entre acceptation SMTP et écriture de l’empreinte peuvent permettre un nouvel envoi. La reprise et le suivi des pannes relèvent de M08-B. Le test local ne démontre ni la livraison en boîte externe ni le rendu dans tous les clients de messagerie.
+
+## T10 · Pannes et reprise M08-B · 10 décembre 2026
+
+Recette avec un worker Laravel database, un relais SMTP sans transfert et des comptes fictifs sur une base dédiée. Les échéances enregistrées de 30, 120 et 600 secondes ont été lues en base puis avancées pour accélérer la recette.
+
+| Incident provoqué | Résultat observé |
+|---|---|
+| Relais arrêté | Trois reprises différées puis échec visible après la quatrième tentative. Après rétablissement, le retry ciblé produit un seul message. |
+| Refus SMTP 451 | Remise différée puis succès après rétablissement. |
+| Refus SMTP 550 | Échec immédiat. Une reprise ciblée après correction produit un message. |
+| Arrêt forcé du worker après réception du message et avant réponse SMTP | Après expiration simulée du verrou et de la réservation, l’empreinte et l’UUID apparaissent dans le contrôle. Une tentative de reprise avant rapprochement reste bloquée. Le Message-ID est retrouvé dans le collecteur. Après confirmation et rejeu, aucun deuxième message. |
+
+Quatre messages reçus au total, quatre Message-ID distincts. Au terme de la recette, la file, les échecs et les remises incertaines sont vides. Les tests permanents couvrent également le refus de rapprochement prématuré, la confirmation d’un refus, le filtrage des travaux sans rapport et un retard de worker. Voir le [mode opératoire](PILOT_COTONOU_RUNBOOK.md#exploiter-la-file-de-courriels). La délivrabilité externe et les alarmes d’infrastructure de l’hébergeur restent à vérifier lors de la mise en service.

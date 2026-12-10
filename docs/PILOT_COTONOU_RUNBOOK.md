@@ -98,3 +98,17 @@ Pour chaque test, consigner :
 
 L'extension à une autre ville ne doit être décidée qu'après analyse des données, des signalements, des coûts, des délais de modération et des retours utilisateurs.
 
+
+## Exploiter la file de courriels
+
+Le pilote utilise le worker Laravel, le scheduler et le cache partagé en base. Aucun service de supervision payant n’est nécessaire. En exploitation, conserver la même clé applicative entre workers et utiliser le transport SMTP. Le transport de développement `log` peut enregistrer le contenu complet des courriels, y compris un code de récupération.
+
+**Installation.** Sauvegarder la base, appliquer les migrations et redémarrer les workers via le superviseur du service. Pour la transition depuis M08-A, terminer les jobs déjà en file avec l’ancienne version avant la bascule. Leur chaîne de traitement sérialisée ne comporte pas la nouvelle protection. Garder le délai de réservation de la file database à 90 secondes au minimum. Le délai d’attente SMTP est de 15 secondes, celui du job de 45 secondes et le verrou expire après 60 secondes. Vérifier que le scheduler exécute `php artisan schedule:run` chaque minute et qu’un superviseur maintient `php artisan queue:work database` actif. Ne pas lancer de second scheduler pour la même instance.
+
+**Contrôle.** Depuis backend, `php artisan mail:status` donne les nombres de notifications en file, en retard de plus de dix minutes, en échec et dont la remise est incertaine depuis deux minutes. La commande renvoie 1 lorsqu’une anomalie existe. Les identifiants affichés sont limités aux vingt premiers de chaque liste. Toutes les cinq minutes, le scheduler du pilote consigne `mail.queue.needs_attention` si le contrôle échoue. Surveiller ce signal hors de la file SMTP. Une file vide ne prouve pas que le scheduler ou le worker tourne.
+
+**Reprise après refus.** Une connexion impossible ou un refus temporaire relance le travail après 30, 120 puis 600 secondes. Au quatrième échec, le travail reste dans les échecs Laravel. Un refus définitif du relais provoque un échec immédiat. Une fois la cause corrigée, reprendre uniquement le travail identifié avec `php artisan queue:retry UUID`, puis contrôler la file et le relais.
+
+**Confirmation perdue ou worker interrompu.** Une tentative persistée empêche un second envoi tant que le résultat est inconnu. Rechercher dans les traces du relais le Message-ID formé de l’empreinte suivie de `@notifications.sajdaway.invalid`. Ce domaine sert uniquement à identifier le message. Si le relais confirme l’acceptation, exécuter `php artisan mail:resolve EMPREINTE accepted` puis retirer l’échec correspondant avec `php artisan queue:forget UUID`. Si le relais confirme le refus, utiliser `php artisan mail:resolve EMPREINTE rejected` puis `php artisan queue:retry UUID`. Sans réponse concluante, garder l’envoi bloqué. L’absence d’un résultat de recherche ne démontre pas un refus. La commande de rapprochement journalise la décision sans envoyer de message.
+
+L’empreinte des envois confirmés reste dans le cache sept jours. Préserver le cache pendant les reprises. Ne pas rejouer en masse des échecs anciens ni supprimer la table des tentatives pendant un incident.

@@ -210,3 +210,9 @@ Prochaine étape proposée sur accord du porteur, M08-A. Vérifier pour chaque �
 La [recette T10](TEST_PLAN.md#t10--notifications-m08-a--9-décembre-2026) valide localement les destinataires, le contenu et la suppression des doublons sur les quatre familles de notifications. Les messages partagent une présentation HTML et texte en français. Le rôle de modération et la validité du code sont contrôlés au départ du courriel.
 
 M08 reste ouvert. Sur accord du porteur, M08-B couvrira les pannes SMTP, la visibilité des échecs et la reprise des travaux interrompus.
+
+## M08-B · Fiabilité des communications · 10 décembre 2026
+
+M08 est clôturé techniquement pour le pilote local. Les notifications disposent de reprises progressives, d’un suivi des échecs et d’un rapprochement manuel en cas de confirmation SMTP perdue. La [recette des pannes](TEST_PLAN.md#t10--pannes-et-reprise-m08-b--10-décembre-2026) complète les contrôles des destinataires et de confidentialité. Aucun envoi externe.
+
+Prochaine étape proposée, M09-A. Délimiter les droits d’administration et de modération du portail, protéger les changements de rôle et en conserver la trace. L’administration des territoires suivra dans M09.

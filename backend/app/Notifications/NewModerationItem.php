@@ -18,7 +18,7 @@ class NewModerationItem extends QueuedMail
 
     public function toMail(object $notifiable): MailMessage
     {
-        return $this->message('Modération', 'Un dossier à examiner')
+        return $this->message($notifiable, 'Modération', 'Un dossier à examiner')
             ->subject('SajdaWay - Élément à modérer')
             ->greeting('Bonjour '.$notifiable->name)
             ->line('Un nouvel élément nécessite votre attention : '.$this->subjectLabel)

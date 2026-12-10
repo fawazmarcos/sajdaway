@@ -32,7 +32,7 @@ class ContributionStatusChanged extends QueuedMail
             default => 'Le statut de votre contribution a changé.',
         };
 
-        return $this->message('Mes contributions', match ($this->status) {
+        return $this->message($notifiable, 'Mes contributions', match ($this->status) {
             'published' => 'Votre fiche est en ligne',
             'needs_correction' => 'Une précision est nécessaire',
             'rejected' => 'Proposition refusée',

@@ -9,10 +9,20 @@ use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 use Illuminate\Queue\Middleware\WithoutOverlapping;
 use Illuminate\Support\Facades\Cache;
+use Symfony\Component\Mime\Email;
 
 abstract class QueuedMail extends Notification implements ShouldBeEncrypted, ShouldQueue
 {
     use Queueable;
+
+    public int $tries = 4;
+
+    public int $timeout = 45;
+
+    public function backoff(): array
+    {
+        return [30, 120, 600];
+    }
 
     protected ?string $eventKey = null;
 
@@ -21,9 +31,13 @@ abstract class QueuedMail extends Notification implements ShouldBeEncrypted, Sho
         return ['mail'];
     }
 
-    protected function message(string $section, string $headline, ?string $code = null): MailMessage
+    protected function message(object $notifiable, string $section, string $headline, ?string $code = null): MailMessage
     {
-        return (new MailMessage)->view(['mail.contribution', 'mail.contribution-plain'], compact('section', 'headline', 'code'));
+        return (new MailMessage)->view(['mail.contribution', 'mail.contribution-plain'], compact('section', 'headline', 'code'))
+            ->withSymfonyMessage(function (Email $mail) use ($notifiable): void {
+                $id = substr($this->receipt($notifiable), -64).'@notifications.sajdaway.invalid';
+                $mail->getHeaders()->addIdHeader('Message-ID', $id);
+            });
     }
 
     private function receipt(object $notifiable): string
@@ -34,7 +48,9 @@ abstract class QueuedMail extends Notification implements ShouldBeEncrypted, Sho
 
     public function middleware(object $notifiable, string $channel): array
     {
-        return [(new WithoutOverlapping($this->receipt($notifiable)))->expireAfter(120)->dontRelease()];
+        $key = $this->receipt($notifiable);
+
+        return [(new WithoutOverlapping($key))->expireAfter(60)->dontRelease(), new GuardMailDelivery($key)];
     }
 
     public function shouldSend(object $notifiable, string $channel): bool

@@ -19,7 +19,7 @@ final class ReportReviewed extends QueuedMail
             'dismissed' => 'classé sans suite',
         };
 
-        return $this->message('Mes signalements', 'Signalement '.$decision)
+        return $this->message($notifiable, 'Mes signalements', 'Signalement '.$decision)
             ->subject('SajdaWay · Votre signalement a été examiné')
             ->greeting('Bonjour,')
             ->line("Votre signalement n° {$this->reportId} a été {$decision}.")
