@@ -85,6 +85,15 @@ class _SajdaWayAppState extends State<SajdaWayApp> {
       title: 'SajdaWay',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
+        bottomSheetTheme: const BottomSheetThemeData(
+          backgroundColor: Colors.white,
+          modalBackgroundColor: Colors.white,
+          surfaceTintColor: Colors.transparent,
+          dragHandleColor: Color(0xffc3cec9),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+          ),
+        ),
         colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF00574C)),
         scaffoldBackgroundColor: const Color(0xFFFCFAF5),
         inputDecorationTheme: InputDecorationTheme(

@@ -49,102 +49,151 @@ class _Photos extends StatelessWidget {
     );
   }
 
+  Future<void> _edit(BuildContext context, int index) async {
+    final bytes = files[index];
+    final action = await showModalBottomSheet<_PhotoAction>(
+      context: context,
+      showDragHandle: true,
+      useSafeArea: true,
+      isScrollControlled: true,
+      builder: (sheet) => SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                index == 0 ? 'Photo de couverture' : 'Photo ${index + 1}',
+                style: const TextStyle(
+                  fontFamily: 'Georgia',
+                  fontWeight: FontWeight.bold,
+                  color: pine,
+                  fontSize: 24,
+                ),
+              ),
+              gap,
+              for (final item in _PhotoAction.values)
+                if (item.available(index, files.length))
+                  ListTile(
+                    leading: Icon(
+                      item.icon,
+                      color: item == _PhotoAction.remove
+                          ? Theme.of(sheet).colorScheme.error
+                          : pine,
+                    ),
+                    title: Text(item.label),
+                    onTap: () => Navigator.pop(sheet, item),
+                  ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (!context.mounted || action == null) return;
+    final current = files.indexOf(bytes);
+    if (current < 0 || !action.available(current, files.length)) return;
+    switch (action) {
+      case _PhotoAction.cover:
+        move(current, 0);
+      case _PhotoAction.earlier:
+        move(current, current - 1);
+      case _PhotoAction.later:
+        move(current, current + 1);
+      case _PhotoAction.remove:
+        remove(current);
+    }
+  }
+
+  Widget _tile(BuildContext context, int index) {
+    final cover = index == 0;
+    return AspectRatio(
+      aspectRatio: cover ? 2.2 : 1.55,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(16),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            Semantics(
+              button: true,
+              label: 'Agrandir la photo ${index + 1}',
+              child: GestureDetector(
+                onTap: enabled ? () => _preview(context, index) : null,
+                child: Image.memory(
+                  files[index],
+                  cacheWidth: cover ? 900 : 460,
+                  fit: BoxFit.cover,
+                  excludeFromSemantics: true,
+                ),
+              ),
+            ),
+            Positioned(
+              left: 8,
+              bottom: 8,
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: Colors.black87,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
+                    child: Text(
+                      cover ? 'Couverture' : '${index + 1}',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            Positioned(
+              right: 0,
+              top: 0,
+              child: IconButton(
+                tooltip: 'Options de la photo ${index + 1}',
+                onPressed: enabled ? () => _edit(context, index) : null,
+                icon: const CircleAvatar(
+                  radius: 15,
+                  backgroundColor: Colors.white,
+                  child: Icon(Icons.more_horiz, size: 21, color: pine),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       if (files.isNotEmpty) ...[
-        Text(
-          'La première photo apparaîtra en couverture.',
-          style: Theme.of(context).textTheme.bodyMedium,
-        ),
-        const SizedBox(height: 10),
-        for (final (index, bytes) in files.indexed)
-          Padding(
-            key: ObjectKey(bytes),
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Material(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(18),
-              clipBehavior: Clip.antiAlias,
-              child: Row(
+        _tile(context, 0),
+        if (files.length > 1) ...[
+          const SizedBox(height: 8),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final width = (constraints.maxWidth - 8) / 2;
+              return Wrap(
+                spacing: 8,
+                runSpacing: 8,
                 children: [
-                  Semantics(
-                    button: true,
-                    label: 'Agrandir la photo ${index + 1}',
-                    child: InkWell(
-                      onTap: enabled ? () => _preview(context, index) : null,
-                      child: Stack(
-                        children: [
-                          Image.memory(
-                            bytes,
-                            width: 94,
-                            height: 94,
-                            cacheWidth: 300,
-                            fit: BoxFit.cover,
-                            excludeFromSemantics: true,
-                          ),
-                          const Positioned(
-                            bottom: 7,
-                            right: 7,
-                            child: CircleAvatar(
-                              backgroundColor: Colors.black54,
-                              radius: 13,
-                              child: Icon(
-                                Icons.open_in_full,
-                                size: 15,
-                                color: Colors.white,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          index == 0 ? 'Couverture' : 'Photo ${index + 1}',
-                          style: const TextStyle(
-                            color: pine,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        Wrap(
-                          children: [
-                            if (index > 0)
-                              IconButton(
-                                tooltip: 'Monter la photo ${index + 1}',
-                                onPressed: enabled
-                                    ? () => move(index, index - 1)
-                                    : null,
-                                icon: const Icon(Icons.arrow_upward_rounded),
-                              ),
-                            if (index < files.length - 1)
-                              IconButton(
-                                tooltip: 'Descendre la photo ${index + 1}',
-                                onPressed: enabled
-                                    ? () => move(index, index + 1)
-                                    : null,
-                                icon: const Icon(Icons.arrow_downward_rounded),
-                              ),
-                            IconButton(
-                              tooltip: 'Retirer la photo ${index + 1}',
-                              onPressed: enabled ? () => remove(index) : null,
-                              icon: const Icon(Icons.delete_outline_rounded),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
+                  for (var index = 1; index < files.length; index++)
+                    SizedBox(width: width, child: _tile(context, index)),
                 ],
-              ),
-            ),
+              );
+            },
           ),
+        ],
+        const SizedBox(height: 10),
       ],
       if (files.length < maxPhotos || loading)
         Material(
@@ -229,65 +278,79 @@ class _Photos extends StatelessWidget {
   );
 }
 
-Future<ImageSource?> _photoSource(
-  BuildContext context,
-  int remaining,
-) => showModalBottomSheet<ImageSource>(
-  context: context,
-  showDragHandle: true,
-  useSafeArea: true,
-  isScrollControlled: true,
-  builder: (context) => SafeArea(
-    top: false,
-    child: SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(20, 0, 20, 18),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const Text(
-            'Ajouter une photo',
-            style: TextStyle(
-              fontFamily: 'Georgia',
-              color: pine,
-              fontWeight: FontWeight.bold,
-              fontSize: 24,
-            ),
-          ),
-          gap,
-          const Text(
-            'Privilégiez une vue nette de l’entrée depuis la rue. Les données GPS des photos seront retirées.',
-          ),
-          gap,
-          for (final camera in [true, false])
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: CircleAvatar(
-                backgroundColor: pine,
-                foregroundColor: Colors.white,
-                child: Icon(
-                  camera
-                      ? Icons.camera_alt_outlined
-                      : Icons.photo_library_outlined,
+enum _PhotoAction {
+  cover('Choisir comme couverture', Icons.photo_outlined),
+  earlier('Avancer dans la galerie', Icons.arrow_upward_rounded),
+  later('Reculer dans la galerie', Icons.arrow_downward_rounded),
+  remove('Retirer de la proposition', Icons.delete_outline_rounded);
+
+  const _PhotoAction(this.label, this.icon);
+  final String label;
+  final IconData icon;
+
+  bool available(int index, int count) => switch (this) {
+    cover => index > 0,
+    earlier => index > 1,
+    later => index < count - 1,
+    remove => true,
+  };
+}
+
+Future<ImageSource?> _photoSource(BuildContext context, int remaining) =>
+    showModalBottomSheet<ImageSource>(
+      context: context,
+      showDragHandle: true,
+      useSafeArea: true,
+      isScrollControlled: true,
+      builder: (context) => SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 18),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Text(
+                'Ajouter une photo',
+                style: TextStyle(
+                  fontFamily: 'Georgia',
+                  color: pine,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 24,
                 ),
               ),
-              title: Text(
-                camera ? 'Prendre une photo' : 'Choisir dans la galerie',
-              ),
-              subtitle: Text(
-                camera
-                    ? 'Utiliser l’appareil photo'
-                    : remaining == 1
-                    ? 'Une place disponible'
-                    : 'Jusqu’à $remaining photos',
-              ),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => Navigator.pop(
-                context,
-                camera ? ImageSource.camera : ImageSource.gallery,
-              ),
-            ),
-        ],
+              gap,
+              const Text('Choisissez une vue de l’entrée depuis la rue.'),
+              gap,
+              for (final camera in [true, false])
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: CircleAvatar(
+                    backgroundColor: const Color(0xffebf3ef),
+                    foregroundColor: pine,
+                    child: Icon(
+                      camera
+                          ? Icons.camera_alt_outlined
+                          : Icons.photo_library_outlined,
+                    ),
+                  ),
+                  title: Text(
+                    camera ? 'Prendre une photo' : 'Choisir dans la galerie',
+                  ),
+                  subtitle: Text(
+                    camera
+                        ? 'Utiliser l’appareil photo'
+                        : remaining == 1
+                        ? 'Une place disponible'
+                        : 'Jusqu’à $remaining photos',
+                  ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.pop(
+                    context,
+                    camera ? ImageSource.camera : ImageSource.gallery,
+                  ),
+                ),
+            ],
+          ),
+        ),
       ),
-    ),
-  ),
-);
+    );

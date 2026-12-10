@@ -34,11 +34,12 @@ void main() {
       );
       await t.pumpAndSettle();
       expect(find.text('Ajouter des photos'), findsNothing);
-      final down = find.byTooltip('Descendre la photo 1');
+      final down = find.byTooltip('Options de la photo 1');
       await t.ensureVisible(down);
       await t.pumpAndSettle();
       await t.tap(down);
       await t.pumpAndSettle();
+      await tap(t, 'Reculer dans la galerie');
       expect(selection.files[1], same(first));
       final preview = find.bySemanticsLabel('Agrandir la photo 2');
       await t.ensureVisible(preview);
@@ -48,11 +49,12 @@ void main() {
       expect(find.byType(InteractiveViewer), findsOneWidget);
       await t.tap(find.byType(CloseButton));
       await t.pumpAndSettle();
-      final remove = find.byTooltip('Retirer la photo 2');
+      final remove = find.byTooltip('Options de la photo 2');
       await t.ensureVisible(remove);
       await t.pumpAndSettle();
       await t.tap(remove);
       await t.pumpAndSettle();
+      await tap(t, 'Retirer de la proposition');
       expect(selection.files, hasLength(4));
       expect(selection.files, isNot(contains(first)));
       await tap(t, 'Ajouter des photos');
