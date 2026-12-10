@@ -228,3 +228,9 @@ Prochaine étape proposée, M09-B. Configurer les territoires du pilote, affecte
 M09 est clôturé techniquement pour le pilote local. L’administrateur configure les territoires et affecte les modérateurs depuis le portail. Les décisions et les affectations sont contrôlées sous transaction. Les alertes ciblent l’équipe du territoire au dépôt puis vérifient l’affectation au traitement. La [recette T11](TEST_PLAN.md#t11--territoires-de-modération-m09-b--10-décembre-2026) couvre le transfert et le retrait sur des sessions ouvertes.
 
 Sur accord du porteur, M10-A préparera la vérification des candidats de Cotonou sur le terrain. Les critères de précision, les preuves de localisation, les droits sur les photos et les conditions de publication seront consignés avant collecte.
+
+## Ajout mondial et M10-A · 10 décembre 2026
+
+Le parcours de première contribution dans une ville sans modérateur local est validé sur l’iPhone 17 Pro Max simulé avec le backend et le portail web locaux. Le mobile utilise l’entrée confirmée et sa localité pour les dépôts et corrections. L’accueil recherche automatiquement les mosquées proches lorsque le mode et la permission le permettent.
+
+Après cette recette, M10-A a produit le [carnet terrain des 16 candidats de Cotonou](recette/m10/CARNET_TERRAIN_COTONOU.md). Les critères proposés de précision, de couverture et de suivi des coûts y sont consignés. La vérification physique et les décisions de publication constituent la phase suivante, M10-B.
