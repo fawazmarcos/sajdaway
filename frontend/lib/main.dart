@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_map/flutter_map.dart';
+import 'package:geocoding/geocoding.dart' as geo;
 import 'package:geolocator/geolocator.dart';
 import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
@@ -269,6 +270,7 @@ class MosqueApi {
     required String token,
     required String name,
     required String address,
+    required City locality,
     required double latitude,
     required double longitude,
     required List<Uint8List> photos,
@@ -291,8 +293,8 @@ class MosqueApi {
           ..fields.addAll({
             'name': name,
             'address': address,
-            'city': correction?.city ?? 'Cotonou',
-            'country': correction?.country ?? 'Bénin',
+            'city': locality.name.trim(),
+            'country': locality.country.trim(),
             if (correction != null) ...{
               'revision': correction.revision.toString(),
               'description': description,
@@ -345,8 +347,8 @@ class Mosque {
     required this.description,
     this.signature,
     this.distanceKm,
-    this.city = 'Cotonou',
-    this.country = 'Bénin',
+    this.city = '',
+    this.country = '',
     required this.position,
     required this.lastVerifiedAt,
   });
@@ -357,8 +359,8 @@ class Mosque {
       id: json['id'] as int,
       name: json['name'] as String,
       address: json['address'] as String?,
-      city: json['city'] as String? ?? 'Cotonou',
-      country: json['country'] as String? ?? 'Bénin',
+      city: json['city'] as String? ?? '',
+      country: json['country'] as String? ?? '',
       distanceKm: (json['distance_km'] as num?)?.toDouble(),
       signature: json['signature'] as String?,
       description: json['description'] as String?,

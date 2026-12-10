@@ -3,7 +3,7 @@ part of 'main.dart';
 class _CityPicker extends StatefulWidget {
   const _CityPicker(this.api, this.current);
   final MosqueApi api;
-  final City current;
+  final City? current;
   @override
   State<_CityPicker> createState() => _CityPickerState();
 }

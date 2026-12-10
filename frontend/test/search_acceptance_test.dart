@@ -20,7 +20,7 @@ void main() {
     );
     await t.pumpWidget(MaterialApp(home: MosqueSearchPage(client: client)));
     await t.pumpAndSettle();
-    await t.tap(find.text('Cotonou').first);
+    await t.tap(find.text('Choisir une ville').first);
     await t.pumpAndSettle();
     expect(find.text('Porto-Novo'), findsOneWidget);
     await t.enterText(find.byType(TextField).last, 'Por');

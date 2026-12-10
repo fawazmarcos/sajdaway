@@ -24,7 +24,11 @@ Future<void> form(
   addTearDown(client.close);
   await t.pumpWidget(
     MaterialApp(
-      home: ContributionPage(client: client, locate: gps),
+      home: ContributionPage(
+        client: client,
+        locate: gps,
+        resolveCity: (_) async => (name: 'Cotonou', country: 'Bénin'),
+      ),
     ),
   );
   await t.pumpAndSettle();
@@ -194,11 +198,52 @@ void main() {
       return page([]);
     }, gps: () async => (point: const LatLng(9.3, 2.6), accuracy: 12));
     await tap(t, 'Ma position');
-    await tap(t, 'Confirmer l’entrée');
-    await tap(t, 'Corriger le repère');
     expect(requests, 0);
-    expect(find.text('Entrée confirmée'), findsNothing);
+    await tap(t, 'Confirmer l’entrée');
+    expect(requests, 1);
+    expect(find.text('Entrée confirmée'), findsOneWidget);
   });
+
+  testWidgets(
+    'Un ancien géocodage ne remplace pas la localité du nouveau repère',
+    (t) async {
+      final first = Completer<City?>();
+      var fixes = 0;
+      await t.pumpWidget(
+        MaterialApp(
+          home: ContributionPage(
+            client: MockClient((_) async => page([])),
+            locate: () async => (
+              point: fixes++ == 0
+                  ? const LatLng(14.7, -17.4)
+                  : const LatLng(48.85, 2.35),
+              accuracy: 5,
+            ),
+            resolveCity: (point) =>
+                point.latitude < 20 ? first.future : Future.value(null),
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      await tap(t, 'Ma position');
+      await tap(t, 'Confirmer l’entrée');
+      await tap(t, 'Modifier le repère');
+      await tap(t, 'Ma position');
+      await tap(t, 'Confirmer l’entrée');
+      final city = find.byWidgetPredicate(
+        (w) => w is TextField && w.decoration?.labelText == 'Ville',
+      );
+      final country = find.byWidgetPredicate(
+        (w) => w is TextField && w.decoration?.labelText == 'Pays',
+      );
+      await t.enterText(city, 'Paris');
+      await t.enterText(country, 'France');
+      first.complete((name: 'Dakar', country: 'Sénégal'));
+      await t.pump();
+      expect(t.widget<TextField>(city).controller!.text, 'Paris');
+      expect(t.widget<TextField>(country).controller!.text, 'France');
+    },
+  );
 
   testWidgets('GPS puis réseau sans réponse, le formulaire reste utilisable', (
     t,

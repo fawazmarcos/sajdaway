@@ -44,6 +44,7 @@ dependencies:
   flutter_secure_storage: ^10.3.4
   image: 4.10.1
   crypto: ^3.0.8
+  geocoding: ^5.1.0
 
 dev_dependencies:
   flutter_test:
@@ -55,6 +56,8 @@ dev_dependencies:
   # package. See that file for information about deactivating specific lint
   # rules and activating additional ones.
   flutter_lints: ^6.0.0
+  integration_test:
+    sdk: flutter
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec

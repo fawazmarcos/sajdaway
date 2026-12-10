@@ -140,7 +140,7 @@ void main() {
           'latitude': 6.3608,
           'longitude': 2.4541,
           'accuracy': 7.0,
-          'timestamp': 1,
+          'timestamp': DateTime.now().millisecondsSinceEpoch,
         },
         _ => null,
       };

@@ -62,9 +62,7 @@ class _MosqueMapState extends State<_MosqueMap> {
                     : null,
                 initialCenter:
                     window?.center ??
-                    (points.length == 1
-                        ? mosques.first.position
-                        : const LatLng(6.37, 2.42)),
+                    (points.length == 1 ? points.first : const LatLng(0, 0)),
                 initialZoom: window?.zoom ?? (mosques.length == 1 ? 16 : 12),
                 backgroundColor: const Color(0xFFE8EEE5),
                 interactionOptions: InteractionOptions(

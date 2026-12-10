@@ -54,7 +54,7 @@ void main() {
       for (final name in ['A', 'B']) {
         result.replace((
           text: name,
-          city: pilotCity,
+          city: (name: 'Cotonou', country: 'Bénin'),
           bounds: null,
           nearby: null,
         ));
@@ -116,7 +116,7 @@ void main() {
     });
     await t.pumpWidget(MaterialApp(home: MosqueSearchPage(client: client)));
     await t.pumpAndSettle();
-    await t.tap(find.text('Cotonou').first);
+    await t.tap(find.text('Choisir une ville').first);
     await t.pumpAndSettle();
     await tap(t, 'Porto-Novo');
     expect(find.text('Zongo'), findsNothing);

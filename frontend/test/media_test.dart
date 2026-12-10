@@ -84,6 +84,7 @@ void main() {
         token: 'test',
         name: 'Test',
         address: '',
+        locality: (name: 'Dakar', country: 'Sénégal'),
         latitude: 6.37,
         longitude: 2.4,
         photos: files,
@@ -101,6 +102,8 @@ void main() {
         point: const LatLng(6.37, 2.42),
         photos: [sample(10), sample(11)],
         missing: false,
+        city: 'Dakar',
+        country: 'Sénégal',
         description: 'Portail',
       );
       await store.save(1, draft);

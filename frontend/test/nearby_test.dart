@@ -67,8 +67,6 @@ void main() {
     expect(calls.last.url.query, isEmpty);
     expect(calls.last.url.path, endsWith('/mosques/nearby'));
     expect(jsonDecode(calls.last.body), {
-      'city': 'Cotonou',
-      'country': 'Bénin',
       'latitude': 6.37,
       'longitude': 2.42,
       'radius_km': 5,
@@ -88,10 +86,7 @@ void main() {
     expect(find.text('Zongo'), findsNothing);
     await press(t, 'Sans GPS');
     expect(calls.last.method, 'GET');
-    expect(calls.last.url.queryParameters, {
-      'city': 'Cotonou',
-      'country': 'Bénin',
-    });
+    expect(calls.last.url.queryParameters, isEmpty);
   });
   testWidgets('Refus du GPS et saisie manuelle sur petit écran', (t) async {
     t.view.physicalSize = const Size(320, 600);
@@ -162,7 +157,7 @@ void main() {
             'latitude': 6.37,
             'longitude': 2.42,
             'accuracy': 8.0,
-            'timestamp': 1,
+            'timestamp': DateTime.now().millisecondsSinceEpoch,
           };
         }
         throw StateError(call.method);

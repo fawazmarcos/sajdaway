@@ -368,3 +368,15 @@ Les tests Laravel couvrent le visiteur, le contributeur, le modérateur et l’a
 En recette isolée, créer des lieux, propositions et signalements à Cotonou et à Ouidah. Ouvrir deux sessions Chrome, une comme administrateur, l’autre comme modérateur de Cotonou. Créer Ouidah dans le portail, transférer le compte puis actualiser la session du modérateur. Les dossiers de Cotonou disparaissent, une URL directe de Cotonou renvoie 404 et les signalements de Ouidah deviennent visibles. Retirer le territoire et vérifier que la file devient vide. La page des territoires a aussi été vérifiée à 390 pixels. [Capture du portail sur données fictives](recette/m09/territoires.png).
 
 Avant le transfert, deux signalements ont produit trois tâches en file. Après retrait, un worker Laravel les a traitées sur un transport en mémoire. Seuls les deux avis à l’administrateur ont été remis. Les tests permanents couvrent également le tableau de bord, les photos privées, les files API, les décisions, le retrait, le journal, les doublons de territoire, la perte du rôle et les formulaires obsolètes. Le retour arrière et la réapplication de la migration ont été exercés sur SQLite isolé.
+
+## Contribution mondiale et découverte automatique · 10 décembre 2026
+
+Sur un iPhone 17 Pro Max simulé à Dakar (14.6928, -17.4467), un contributeur a placé et confirmé le repère, renseigné Dakar et Sénégal, puis envoyé le formulaire. La base de recette ne comportait ni fiche ni modérateur local. La recherche publique est restée vide avant la décision. Après publication depuis le portail par un administrateur, le client a retrouvé le point, la ville et le pays attendus. À la réouverture, les résultats de proximité sont apparus automatiquement. Le marqueur sur la carte a ouvert la fiche.
+
+Pour reproduire la recette, utiliser une instance Laravel locale jetable avec un contributeur, un administrateur et un annuaire vide. Simuler le GPS à Dakar, autoriser la localisation pendant l’utilisation et activer le mode de proximité. Depuis frontend, exécuter le test ci-dessous avec les identifiants de la base de recette. Dans le portail web de cette instance, publier la proposition après constat de son absence dans la recherche publique. Le test attend la publication pendant deux minutes.
+
+    flutter test integration_test/worldwide_contribution_test.dart -d "$SIMULATOR_ID" \
+      --dart-define=SAJDAWAY_API_URL=http://127.0.0.1:18791/api/v1 \
+      --dart-define=QA_CONTRIBUTOR="$QA_CONTRIBUTOR" --dart-define=QA_PASSWORD="$QA_PASSWORD"
+
+Le rayon initial est de 5 km. Le client envoie le centre et le rayon sans filtre de ville. Une mesure GPS de plus de deux minutes est rejetée. La localisation automatique utilise une permission déjà accordée et se limite au premier plan. Le choix « Sans GPS » est mémorisé, une recherche manuelle de ville ou de zone a priorité sur les réponses GPS en cours. Les tests Flutter couvrent ces transitions. La ville et le pays suggérés par le géocodeur du téléphone restent modifiables. Le repère confirmé reste la référence en cas d’indisponibilité du géocodeur.

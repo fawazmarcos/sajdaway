@@ -9,7 +9,7 @@
 	<key>CFBundleDisplayName</key>
 	<string>SajdaWay</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>SajdaWay utilise votre position à votre demande pour trouver les mosquées proches ou situer une mosquée à ajouter.</string>
+	<string>SajdaWay utilise votre position pendant l’utilisation pour afficher les mosquées proches à l’ouverture et vous aider à placer une entrée. Vous pouvez choisir « Sans GPS ».</string>
 	<key>NSCameraUsageDescription</key>
 <string>Photographiez la façade de la mosquée pour aider à la reconnaître.</string>
 <key>NSPhotoLibraryUsageDescription</key>

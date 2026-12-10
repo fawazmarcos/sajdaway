@@ -245,6 +245,7 @@ Future<void> _openForm(
   BuildContext context, {
   Mosque? mosque,
   ReportPhoto? photo,
+  LatLng? initialCenter,
   MosqueApi? api,
 }) async {
   if (!await _authenticate(
@@ -258,7 +259,7 @@ Future<void> _openForm(
     context,
     MaterialPageRoute<void>(
       builder: (_) => mosque == null
-          ? const ContributionPage()
+          ? ContributionPage(initialCenter: initialCenter)
           : ReportsPage(mosque: mosque, photo: photo, api: api),
     ),
   );

@@ -1,9 +1,8 @@
 part of 'main.dart';
 
 typedef City = ({String name, String country});
-const pilotCity = (name: 'Cotonou', country: 'Bénin');
 typedef DirectoryQuery = ({
-  City city,
+  City? city,
   String text,
   Nearby? nearby,
   LatLngBounds? bounds,
@@ -33,10 +32,11 @@ extension DirectoryApi on MosqueApi {
   Future<DirectoryPage> searchPage(DirectoryQuery query, String? cursor) async {
     final nearby = query.nearby;
     final bounds = query.bounds;
+    final city = query.city;
     final params = <String, String>{
-      if (bounds == null) ...{
-        'city': query.city.name,
-        'country': query.city.country,
+      if (city != null && bounds == null && nearby == null) ...{
+        'city': city.name,
+        'country': city.country,
       },
       if (query.text.isNotEmpty) 'search': query.text,
       'cursor': ?cursor,

@@ -21,13 +21,13 @@ Le [cadrage produit](PRODUCT_REQUIREMENTS.md) reste la référence fonctionnelle
 | M09 | Administration et territoires | Recette technique locale des rôles et territoires validée | Rôles administrables, territoires configurables et accès cloisonnés. |
 | M10 | Pilote | 16 candidats à vérifier | Recette terrain documentée, données fiables et décision de lancement explicite. |
 
-Aucun module n’est déclaré terminé. Les fonctionnalités déjà présentes dans les modules suivants restent en attente. La seule activité actuelle est la revue de consolidation. Après accord, M01 ouvre le développement.
+Le registre de sprint indique les étapes clôturées et les travaux en cours. Les constats du tableau reprennent aussi les observations historiques de la revue initiale.
 
 ## Dépendances et limites
 
 Pour terminer chaque module, on inclut le contrat dont il dépend. M01 sécurise l’intégrité de la publication existante. M04 utilise une fiche de test avec un média autorisé. M05 et M06 vérifient les décisions par API et les événements de notification avant de fermer leurs parcours. M07 réalise l’interface opérateur. M08 vérifie la livraison et l’exploitation de la file. Une dépendance manquante bloque le module courant jusqu’à résolution.
 
-La deuxième ville sert de fixture de test pour la recherche. Son ouverture publique est une décision ultérieure. Les revendications par les responsables sont conservées dans le [backlog](PRODUCT_BACKLOG.md) après le pilote. Le choix du fournisseur cartographique et la cible PostgreSQL/PostGIS restent à qualifier en fonction des mesures et du coût. Aucune migration n’est décidée par cet audit.
+SajdaWay accepte une première proposition dans toute ville du monde. Cotonou est la ville de collecte du pilote. Une ville sans équipe locale relève de la modération administrative mondiale. Les revendications par les responsables sont conservées dans le [backlog](PRODUCT_BACKLOG.md) après le pilote. Le choix du fournisseur cartographique et la cible PostgreSQL/PostGIS restent à qualifier en fonction des mesures et du coût. Aucune migration n’est décidée par cet audit.
 
 ## Pilotage
 

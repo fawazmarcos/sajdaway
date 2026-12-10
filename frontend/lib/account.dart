@@ -129,7 +129,7 @@ class _AuthPageState extends State<AuthPage> {
           : widget.standalone
           ? 'Retrouvez votre compte pour proposer une mosquée ou signaler une erreur.'
           : widget.placeName == null
-          ? 'Connectez-vous pour proposer une mosquée à Cotonou. Chaque fiche est vérifiée avant publication.'
+          ? 'Connectez-vous pour proposer une mosquée. Chaque fiche est vérifiée avant publication.'
           : 'Connectez-vous pour signaler un problème sur la fiche « ${widget.placeName ?? 'Mosquée'} ».',
       fields: [
         Form(

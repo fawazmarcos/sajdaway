@@ -1,5 +1,20 @@
 part of 'main.dart';
 
+Future<City?> _cityAtEntrance(LatLng point) async {
+  if (geo.GeocodingPlatformFactory.instance == null) return null;
+  final places = await geo.Geocoding(
+    locale: const Locale('fr'),
+  ).placemarkFromCoordinates(point.latitude, point.longitude);
+  for (final place in places) {
+    final city = place.locality?.trim() ?? '';
+    final country = place.country?.trim() ?? '';
+    if (city.isNotEmpty || country.isNotEmpty) {
+      return (name: city, country: country);
+    }
+  }
+  return null;
+}
+
 enum _Task { photo, send }
 
 class ContributionPage extends StatefulWidget {
@@ -9,11 +24,15 @@ class ContributionPage extends StatefulWidget {
     this.selection,
     this.correction,
     this.locate = _currentFix,
+    this.initialCenter,
+    this.resolveCity = _cityAtEntrance,
   });
   final http.Client? client;
   final PhotoSelection? selection;
   final Proposal? correction;
   final Future<LocationFix> Function() locate;
+  final LatLng? initialCenter;
+  final Future<City?> Function(LatLng) resolveCity;
   @override
   State<ContributionPage> createState() => _ContributionPageState();
 }
@@ -23,6 +42,44 @@ class _ContributionPageState extends State<ContributionPage> {
   late final _client = widget.client ?? http.Client();
   final _owner = mobileSession.userId;
   final _description = TextEditingController();
+  final _city = TextEditingController(), _country = TextEditingController();
+  LatLng? _labelPoint;
+  int _lookup = 0;
+  bool _resolving = false;
+  void _entranceChanged(LatLng? point) {
+    final generation = ++_lookup;
+    setState(() {
+      _confirmed = point;
+      _error = null;
+      _settings = null;
+      _resolving = false;
+      if (point != null && point != _labelPoint) {
+        _city.clear();
+        _country.clear();
+      }
+    });
+    if (point == null) return;
+    _labelPoint = point;
+    if (_city.text.isNotEmpty && _country.text.isNotEmpty) return;
+    setState(() => _resolving = true);
+    unawaited(_suggestCity(point, generation));
+  }
+
+  Future<void> _suggestCity(LatLng point, int generation) async {
+    try {
+      final city = await widget
+          .resolveCity(point)
+          .timeout(const Duration(seconds: 6));
+      if (!mounted || generation != _lookup || city == null) return;
+      if (_city.text.isEmpty) _city.text = city.name;
+      if (_country.text.isEmpty) _country.text = city.country;
+    } on Exception {
+      // The contributor can always identify the locality manually.
+    } finally {
+      if (mounted && generation == _lookup) setState(() => _resolving = false);
+    }
+  }
+
   bool _removePhotos = false;
   Signature _signature = Signature.anonymous;
   String? _credit;
@@ -32,6 +89,9 @@ class _ContributionPageState extends State<ContributionPage> {
   void initState() {
     super.initState();
     if (widget.correction case final item?) {
+      _labelPoint = item.point;
+      _city.text = item.city;
+      _country.text = item.country;
       _name.text = item.name;
       _address.text = item.address;
       _description.text = item.description;
@@ -84,6 +144,8 @@ class _ContributionPageState extends State<ContributionPage> {
   bool get _busy => _task != null;
   @override
   void dispose() {
+    _city.dispose();
+    _country.dispose();
     _name.dispose();
     _description.dispose();
     _address.dispose();
@@ -134,6 +196,9 @@ class _ContributionPageState extends State<ContributionPage> {
       final draft = await _checkpoint.take(_owner);
       // Drain Android's pending result even if it belongs to a different account.
       if (mounted && draft != null && mobileSession.userId == _owner) {
+        _labelPoint = draft.point;
+        _city.text = draft.city;
+        _country.text = draft.country;
         _name.text = draft.name;
         _address.text = draft.address;
         _description.text = draft.description;
@@ -178,6 +243,10 @@ class _ContributionPageState extends State<ContributionPage> {
         point: _entranceKey.currentState?.draft,
         photos: _photos,
         missing: false,
+        city: _labelPoint == _entranceKey.currentState?.draft ? _city.text : '',
+        country: _labelPoint == _entranceKey.currentState?.draft
+            ? _country.text
+            : '',
         description: _description.text,
       ));
       try {
@@ -216,6 +285,7 @@ class _ContributionPageState extends State<ContributionPage> {
           token: token,
           name: _name.text.trim(),
           address: _address.text.trim(),
+          locality: (name: _city.text, country: _country.text),
           latitude: point.latitude,
           longitude: point.longitude,
           correction: widget.correction,
@@ -277,18 +347,6 @@ class _ContributionPageState extends State<ContributionPage> {
         Text(note),
         gap,
       ],
-      Text(
-        widget.correction == null
-            ? 'COTONOU  •  BÉNIN'
-            : '${widget.correction!.city}  •  ${widget.correction!.country}'
-                  .toUpperCase(),
-        style: const TextStyle(
-          fontWeight: FontWeight.bold,
-          color: pine,
-          fontSize: 11,
-          letterSpacing: 1.5,
-        ),
-      ),
       const _Section('Où se trouve l’entrée ?'),
       _EntrancePicker(
         key: _entranceKey,
@@ -296,11 +354,8 @@ class _ContributionPageState extends State<ContributionPage> {
         locate: widget.locate,
         enabled: !_busy,
         confirmed: _confirmed,
-        onChange: (point) => setState(() {
-          _confirmed = point;
-          _error = null;
-          _settings = null;
-        }),
+        initialCenter: widget.initialCenter,
+        onChange: _entranceChanged,
       ),
       const _Section('Le lieu de prière'),
       Form(
@@ -333,6 +388,27 @@ class _ContributionPageState extends State<ContributionPage> {
               validator: (v) =>
                   v!.trim().length > 255 ? '255 caractères maximum.' : null,
             ),
+            if (_confirmed != null) ...[
+              gap,
+              if (_resolving) const Text('Recherche de la ville et du pays…'),
+              const Text('Vérifiez la ville et le pays de cette entrée.'),
+              for (final field in [
+                (controller: _city, label: 'Ville'),
+                (controller: _country, label: 'Pays'),
+              ]) ...[
+                gap,
+                TextFormField(
+                  controller: field.controller,
+                  enabled: !_busy,
+                  textCapitalization: TextCapitalization.words,
+                  decoration: InputDecoration(labelText: field.label),
+                  validator: (value) =>
+                      (value ?? '').trim().isEmpty || value!.trim().length > 100
+                      ? 'Indiquez un libellé de 1 à 100 caractères.'
+                      : null,
+                ),
+              ],
+            ],
             if (widget.correction != null) ...[
               gap,
               TextFormField(

@@ -10,6 +10,7 @@ class _EntrancePicker extends StatefulWidget {
     required this.enabled,
     required this.confirmed,
     required this.onChange,
+    this.initialCenter,
   });
   final MosqueApi api;
   final Future<LocationFix> Function() locate;
@@ -17,6 +18,7 @@ class _EntrancePicker extends StatefulWidget {
   final LatLng? confirmed;
   final ValueChanged<LatLng?> onChange;
 
+  final LatLng? initialCenter;
   @override
   State<_EntrancePicker> createState() => _EntrancePickerState();
 }
@@ -145,34 +147,6 @@ class _EntrancePickerState extends State<_EntrancePicker> {
     });
     LocationIssue? issue;
     try {
-      // Advisory distance only. Cotonou has no approved pilot polygon yet.
-      if (const Distance()(_pilotCenter, point) > 20000) {
-        setState(() => _task = _EntranceTask.reviewing);
-        final proceed = await showDialog<bool>(
-          context: context,
-          builder: (ctx) => AlertDialog(
-            scrollable: true,
-            title: const Text('Loin de Cotonou'),
-            content: const Text(
-              'Le repère est à plus de 20 km du centre de référence. La proposition sera enregistrée à Cotonou. Vérifiez l’entrée avant de continuer.',
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(ctx, true),
-                child: const Text('Continuer quand même'),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.pop(ctx, false),
-                child: const Text('Corriger le repère'),
-              ),
-            ],
-          ),
-        );
-        if (proceed != true || !mounted || id != _generation || _locked) return;
-      }
-      if (_task != _EntranceTask.checking) {
-        setState(() => _task = _EntranceTask.checking);
-      }
       final places = await widget.api.nearbyEntrances(point);
       if (!mounted || id != _generation || _locked) return;
       if (places.isNotEmpty) {
@@ -217,6 +191,7 @@ class _EntrancePickerState extends State<_EntrancePicker> {
       children: [
         _EntranceMap(
           controller: _map,
+          initialCenter: widget.initialCenter,
           point: point,
           confirmed: confirmed,
           onTap: _select,

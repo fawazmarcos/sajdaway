@@ -9,7 +9,18 @@ class LocationIssue implements Exception {
   final Future<bool> Function()? settings;
 }
 
-Future<LocationFix> _currentFix() async {
+Future<LocationFix?> _authorizedFix() async {
+  final permission = await Geolocator.checkPermission();
+  if (permission != LocationPermission.whileInUse &&
+      permission != LocationPermission.always) {
+    return null;
+  }
+  return _readFix(requestPermission: false);
+}
+
+Future<LocationFix> _currentFix() => _readFix(requestPermission: true);
+
+Future<LocationFix> _readFix({required bool requestPermission}) async {
   if (!await Geolocator.isLocationServiceEnabled()) {
     throw const LocationIssue(
       'La localisation est désactivée.',
@@ -17,7 +28,7 @@ Future<LocationFix> _currentFix() async {
     );
   }
   var permission = await Geolocator.checkPermission();
-  if (permission == LocationPermission.denied) {
+  if (requestPermission && permission == LocationPermission.denied) {
     permission = await Geolocator.requestPermission();
   }
   if (permission != LocationPermission.always &&
@@ -33,6 +44,12 @@ Future<LocationFix> _currentFix() async {
       timeLimit: Duration(seconds: 20),
     ),
   );
+  final age = DateTime.now().difference(p.timestamp);
+  if (age > const Duration(minutes: 2) || age < const Duration(seconds: -10)) {
+    throw const LocationIssue(
+      'La mesure GPS est trop ancienne. Actualisez votre position.',
+    );
+  }
   if (!p.latitude.isFinite ||
       !p.longitude.isFinite ||
       p.latitude.abs() > 90 ||
@@ -48,9 +65,11 @@ class _NearbyControl extends StatefulWidget {
   const _NearbyControl({
     super.key,
     required this.onChange,
+    required this.onIntent,
     required this.locate,
     required this.area,
   });
+  final VoidCallback onIntent;
   final ValueChanged<Nearby?> onChange;
   final Future<LocationFix> Function() locate;
   final Nearby? area;
@@ -76,6 +95,7 @@ class _NearbyControlState extends State<_NearbyControl> {
 
   Future<void> _find(int radius) async {
     if (_busy) return;
+    widget.onIntent();
     final id = ++_generation;
     setState(() {
       _busy = true;
@@ -107,6 +127,7 @@ class _NearbyControlState extends State<_NearbyControl> {
   }
 
   Future<void> _choose() async {
+    widget.onIntent();
     FocusScope.of(context).unfocus();
     final area = widget.area;
     var selected = area?.radius ?? 5;
@@ -134,7 +155,7 @@ class _NearbyControlState extends State<_NearbyControl> {
                 gap,
                 Text(
                   area == null
-                      ? 'SajdaWay relève votre position une fois. Tant que ce mode est actif, chaque recherche envoie ce point au serveur pour classer les mosquées de la ville choisie à vol d’oiseau.'
+                      ? 'Avec votre accord, SajdaWay utilise votre position à l’ouverture et au retour sur l’accueil. La recherche envoie ce point au serveur pour afficher les mosquées proches. « Sans GPS » désactive ce mode.'
                       : 'Choisissez le rayon autour de votre dernier point GPS. Les distances sont à vol d’oiseau.',
                 ),
                 gap,
@@ -254,7 +275,9 @@ class _NearbyControlState extends State<_NearbyControl> {
           ),
         if (area != null && !_busy)
           Text(
-            'À vol d’oiseau · Précision GPS ± $_accuracy m',
+            _accuracy == null
+                ? 'À vol d’oiseau'
+                : 'À vol d’oiseau · Précision GPS ± $_accuracy m',
             style: const TextStyle(color: Color(0xff456158), fontSize: 13),
           ),
       ],

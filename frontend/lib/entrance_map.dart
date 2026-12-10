@@ -1,18 +1,18 @@
 part of 'main.dart';
 
-const _pilotCenter = LatLng(6.3703, 2.3912);
-
 class _EntranceMap extends StatefulWidget {
   const _EntranceMap({
     required this.controller,
     required this.point,
     required this.confirmed,
     required this.onTap,
+    this.initialCenter,
   });
   final MapController controller;
   final LatLng? point;
   final bool confirmed;
   final ValueChanged<LatLng> onTap;
+  final LatLng? initialCenter;
   @override
   State<_EntranceMap> createState() => _EntranceMapState();
 }
@@ -39,8 +39,13 @@ class _EntranceMapState extends State<_EntranceMap> {
                   child: FlutterMap(
                     mapController: widget.controller,
                     options: MapOptions(
-                      initialCenter: point ?? _pilotCenter,
-                      initialZoom: point == null ? 14 : 17,
+                      initialCenter:
+                          point ?? widget.initialCenter ?? const LatLng(0, 0),
+                      initialZoom: point != null
+                          ? 17
+                          : widget.initialCenter != null
+                          ? 14
+                          : 2,
                       interactionOptions: InteractionOptions(
                         flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
                       ),

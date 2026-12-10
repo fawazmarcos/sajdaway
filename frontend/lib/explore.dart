@@ -5,11 +5,13 @@ class MosqueSearchPage extends StatefulWidget {
     this.loadMosques,
     this.client,
     this.locate = _currentFix,
+    this.authorizedFix = _authorizedFix,
     super.key,
   });
 
   final Future<List<Mosque>> Function(String query)? loadMosques;
   final Future<LocationFix> Function() locate;
+  final Future<LocationFix?> Function() authorizedFix;
   final http.Client? client;
 
   @override
@@ -23,7 +25,7 @@ class _MosqueSearchPageState extends State<MosqueSearchPage> {
   Timer? _debounce;
   bool _showMap = false;
   String _query = '';
-  City _city = pilotCity;
+  City? _city;
   int _cityVersion = 0;
   MapCamera? _window;
   final _draftWindow = ValueNotifier<MapCamera?>(null);
@@ -34,6 +36,78 @@ class _MosqueSearchPageState extends State<MosqueSearchPage> {
     }
     return _api.searchPage(query, cursor);
   });
+
+  late final AppLifecycleListener _lifecycle;
+  static const _preferences = FlutterSecureStorage();
+  static const _autoKey = 'sajdaway.nearby.enabled';
+  bool _automatic = true;
+  bool _starting = true;
+  int _locationVersion = 0;
+  DateTime? _lastFix;
+
+  Future<void> _rememberNearby(bool enabled) async {
+    try {
+      await _preferences.write(key: _autoKey, value: enabled ? 'yes' : 'no');
+    } on Exception {
+      // The current session still respects the user's selection.
+    }
+  }
+
+  void _manualIntent() {
+    _locationVersion++;
+    _automatic = false;
+    if (_starting) {
+      _starting = false;
+      _submit(_search.text, refresh: true);
+    }
+  }
+
+  Future<void> _refreshNearby({bool initial = false}) async {
+    if (!_automatic ||
+        (!initial &&
+            (ModalRoute.of(context)?.isCurrent != true ||
+                (_lastFix != null &&
+                    DateTime.now().difference(_lastFix!) <
+                        const Duration(minutes: 1))))) {
+      return;
+    }
+    final version = ++_locationVersion;
+    try {
+      if (initial) {
+        String? choice;
+        try {
+          choice = await _preferences
+              .read(key: _autoKey)
+              .timeout(const Duration(seconds: 2));
+        } on Exception {
+          // If the preference cannot be read, wait for an explicit request.
+          choice = 'no';
+        }
+        if (!mounted || version != _locationVersion) return;
+        if (choice == 'no') {
+          _automatic = false;
+          return;
+        }
+      }
+      final fix = await widget.authorizedFix().timeout(
+        const Duration(seconds: 22),
+      );
+      if (!mounted || version != _locationVersion) return;
+      if (fix != null) {
+        _area = (center: fix.point, radius: _area?.radius ?? 5);
+        _lastFix = DateTime.now();
+      } else {
+        _area = null;
+      }
+    } on Exception {
+      if (mounted && version == _locationVersion) _area = null;
+    } finally {
+      if (mounted && version == _locationVersion) {
+        _starting = false;
+        _submit(_search.text, refresh: true);
+      }
+    }
+  }
 
   void _openPlace(Mosque mosque) {
     FocusScope.of(context).unfocus();
@@ -62,6 +136,7 @@ class _MosqueSearchPageState extends State<MosqueSearchPage> {
   }
 
   Future<void> _chooseCity() async {
+    _manualIntent();
     FocusScope.of(context).unfocus();
     final city = await showModalBottomSheet<City>(
       context: context,
@@ -80,6 +155,7 @@ class _MosqueSearchPageState extends State<MosqueSearchPage> {
   }
 
   void _searchWindow(MapCamera camera) {
+    _manualIntent();
     _window = camera;
     _area = null;
     _submit(_search.text, refresh: true);
@@ -88,12 +164,17 @@ class _MosqueSearchPageState extends State<MosqueSearchPage> {
   @override
   void initState() {
     super.initState();
-    _load();
+    _lifecycle = AppLifecycleListener(
+      onPause: () => _locationVersion++,
+      onResume: () => unawaited(_refreshNearby(initial: _starting)),
+    );
+    unawaited(_refreshNearby(initial: true));
   }
 
   @override
   void dispose() {
     _debounce?.cancel();
+    _lifecycle.dispose();
     _draftWindow.dispose();
     _results.dispose();
     _search.dispose();
@@ -122,14 +203,14 @@ class _MosqueSearchPageState extends State<MosqueSearchPage> {
 
   Widget _resultSlivers() {
     final items = _results.items;
-    final waiting = _results.loading;
+    final waiting = _starting || _results.loading;
     final error = _results.error;
     final title = _window != null
         ? 'Dans cette zone'
         : _area != null
         ? 'Les plus proches'
         : _query.isEmpty
-        ? 'Explorer ${_city.name}'
+        ? (_city == null ? 'Explorer les mosquées' : 'Explorer ${_city!.name}')
         : 'Résultats';
     return SliverPadding(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
@@ -203,7 +284,9 @@ class _MosqueSearchPageState extends State<MosqueSearchPage> {
                         _submit('');
                       },
                       child: Text(
-                        _area == null && _window == null
+                        _area == null && _area != null
+                            ? 'AUTOUR DE MOI'
+                            : _window == null
                             ? 'Afficher toutes les mosquées'
                             : 'Effacer le filtre',
                       ),
@@ -273,8 +356,13 @@ class _MosqueSearchPageState extends State<MosqueSearchPage> {
                     const SizedBox(height: 10),
                     if (MediaQuery.sizeOf(context).height > 650)
                       _Cover(
-                        _window == null
-                            ? '${_city.name}  •  ${_city.country}'.toUpperCase()
+                        _area != null
+                            ? 'AUTOUR DE MOI'
+                            : _window == null
+                            ? (_city == null
+                                  ? 'ANNUAIRE MONDIAL'
+                                  : '${_city!.name}  •  ${_city!.country}'
+                                        .toUpperCase())
                             : 'ZONE DE LA CARTE',
                       ),
                     const SizedBox(height: 16),
@@ -341,7 +429,10 @@ class _MosqueSearchPageState extends State<MosqueSearchPage> {
                                 Flexible(
                                   child: Text(
                                     _window == null
-                                        ? _city.name
+                                        ? (_area == null
+                                              ? (_city?.name ??
+                                                    'Choisir une ville')
+                                              : 'Choisir une ville')
                                         : 'Changer de ville',
                                     overflow: TextOverflow.ellipsis,
                                   ),
@@ -364,7 +455,12 @@ class _MosqueSearchPageState extends State<MosqueSearchPage> {
                               key: ValueKey(_cityVersion),
                               area: _area,
                               locate: widget.locate,
+                              onIntent: _manualIntent,
                               onChange: (area) {
+                                _automatic = area != null;
+                                _locationVersion++;
+                                _lastFix = area == null ? null : DateTime.now();
+                                unawaited(_rememberNearby(_automatic));
                                 _area = area;
                                 _submit(_search.text, refresh: true);
                               },
@@ -388,12 +484,13 @@ class _MosqueSearchPageState extends State<MosqueSearchPage> {
           : SafeArea(
               minimum: const EdgeInsets.fromLTRB(22, 8, 22, 12),
               child: FilledButton.icon(
-                onPressed: () => _openForm(context),
+                onPressed: () => _openForm(
+                  context,
+                  initialCenter: _area?.center ?? _window?.center,
+                ),
                 icon: const Icon(Icons.add_location_alt_outlined),
                 label: Text(
-                  _city == pilotCity && _window == null
-                      ? 'Proposer une mosquée'
-                      : 'Proposer une mosquée à Cotonou',
+                  'Proposer une mosquée',
                   textAlign: TextAlign.center,
                 ),
               ),

@@ -2,7 +2,7 @@
 
 ## Objectif
 
-Valider SajdaWay dans une zone limitée avant toute extension à d'autres villes. Le pilote doit mesurer l'utilité réelle de la recherche, la précision des positions, la qualité des contributions et la capacité de modération.
+Effectuer à Cotonou la première recette terrain de SajdaWay, dont les contributions sont ouvertes dans tous les pays. Le pilote doit mesurer l'utilité réelle de la recherche, la précision des positions, la qualité des contributions et la capacité de modération.
 
 ## Règle sur les données
 

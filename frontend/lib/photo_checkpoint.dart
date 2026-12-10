@@ -11,6 +11,8 @@ import 'contribution_photo.dart';
 typedef PhotoDraft = ({
   String name,
   String address,
+  String city,
+  String country,
   String description,
   LatLng? point,
   List<Uint8List> photos,
@@ -47,6 +49,8 @@ class PhotoCheckpoint {
           'created': DateTime.now().millisecondsSinceEpoch,
           'dir': dir.uri.pathSegments.where((s) => s.isNotEmpty).last,
           'name': draft.name,
+          'city': draft.city,
+          'country': draft.country,
           'address': draft.address,
           'description': draft.description,
           'lat': draft.point?.latitude,
@@ -103,6 +107,8 @@ class PhotoCheckpoint {
       final lat = data['lat'] as double?, lng = data['lng'] as double?;
       return (
         name: data['name'] as String,
+        city: data['city'] as String? ?? '',
+        country: data['country'] as String? ?? '',
         address: data['address'] as String,
         description: data['description'] as String? ?? '',
         point: lat == null || lng == null ? null : LatLng(lat, lng),
