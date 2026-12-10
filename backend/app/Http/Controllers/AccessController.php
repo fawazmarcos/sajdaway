@@ -57,6 +57,6 @@ final class AccessController extends Controller
             ]);
         }, 3);
 
-        return to_route('access.show', $account)->with('status','Le nouveau rôle est appliqué.');
+        return to_route('access.show', $account)->with('status', 'Le nouveau rôle est appliqué.');
     }
 }
