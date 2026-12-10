@@ -6,14 +6,17 @@ use Illuminate\Notifications\Messages\MailMessage;
 
 class NewModerationItem extends QueuedMail
 {
-    public function __construct(private readonly string $subjectLabel, ?string $event = null)
+    private ?string $territoryKey = null;
+
+    public function __construct(private readonly string $subjectLabel, ?string $event = null, ?string $territoryKey = null)
     {
         $this->eventKey = $event;
+        $this->territoryKey = $territoryKey;
     }
 
     public function shouldSend(object $notifiable, string $channel): bool
     {
-        return $notifiable->isModerator() && parent::shouldSend($notifiable, $channel);
+        return ($notifiable->role === 'admin' || ($notifiable->role === 'moderator' && $this->territoryKey !== null && $notifiable->territory_key === $this->territoryKey)) && parent::shouldSend($notifiable, $channel);
     }
 
     public function toMail(object $notifiable): MailMessage

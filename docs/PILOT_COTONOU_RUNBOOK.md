@@ -112,3 +112,13 @@ Le pilote utilise le worker Laravel, le scheduler et le cache partagé en base. 
 **Confirmation perdue ou worker interrompu.** Une tentative persistée empêche un second envoi tant que le résultat est inconnu. Rechercher dans les traces du relais le Message-ID formé de l’empreinte suivie de `@notifications.sajdaway.invalid`. Ce domaine sert uniquement à identifier le message. Si le relais confirme l’acceptation, exécuter `php artisan mail:resolve EMPREINTE accepted` puis retirer l’échec correspondant avec `php artisan queue:forget UUID`. Si le relais confirme le refus, utiliser `php artisan mail:resolve EMPREINTE rejected` puis `php artisan queue:retry UUID`. Sans réponse concluante, garder l’envoi bloqué. L’absence d’un résultat de recherche ne démontre pas un refus. La commande de rapprochement journalise la décision sans envoyer de message.
 
 L’empreinte des envois confirmés reste dans le cache sept jours. Préserver le cache pendant les reprises. Ne pas rejouer en masse des échecs anciens ni supprimer la table des tentatives pendant un incident.
+
+## Affecter un modérateur à un territoire
+
+Dans le portail web, ouvrir **Territoires** avec un compte administrateur. Cotonou, Bénin est configuré à l’installation. Pour ajouter une zone, saisir la ville et le pays. Les variantes de casse, d’espacement et d’accents latins sont rapprochées pour éviter les doublons.
+
+Dans **Gestion des accès**, ouvrir le compte modérateur. Sous **Territoire de modération**, choisir la ville, préciser le motif et enregistrer. Le transfert remplace l’affectation précédente. Choisir **Aucun territoire** suspend la visibilité sur les dossiers. L’historique du compte conserve l’auteur et le motif. Un changement de rôle efface l’affectation précédente. Après une promotion au rôle de modérateur, sélectionner le territoire dans ce même écran.
+
+Le territoire d’un dossier provient de sa ville et de son pays déclarés. Un signalement suit le territoire de la fiche visée. Les administrateurs peuvent examiner tous les dossiers, y compris ceux dont la ville reste à configurer. Les modérateurs locaux accèdent au tableau de bord, au journal et aux dossiers de leur seule zone. Les rapprochements de doublons peuvent toujours citer une fiche déjà publique près d’une frontière. Le rattachement administratif par ville ne constitue pas une vérification GPS de l’entrée.
+
+La migration rattache les lieux et les propositions existants à leur ville et pays, et affecte les anciens comptes de rôle modérateur à Cotonou. Redémarrer les workers après mise à jour. Les alertes créées avant cette version ne portent pas de territoire et sont écartées pour les modérateurs locaux.

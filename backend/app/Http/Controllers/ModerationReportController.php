@@ -6,6 +6,7 @@ use App\Http\Requests\DecideReportRequest;
 use App\Http\Requests\FilterReportsRequest;
 use App\Models\MosqueReport;
 use App\Models\ReviewReportedContent;
+use App\Models\TerritoryScope;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -17,7 +18,7 @@ class ModerationReportController extends Controller
     public function index(FilterReportsRequest $request): View
     {
         $filters = $request->safe()->only(['q', 'target', 'reason']);
-        $query = MosqueReport::query()->select(['id', 'mosque_id', 'photo_id', 'reason', 'created_at'])
+        $query = TerritoryScope::current()->reports()->select(['id', 'mosque_id', 'photo_id', 'reason', 'created_at'])
             ->where('status', 'pending')->with('mosque:id,name,city,publication_status');
         if (isset($filters['q'])) {
             $text = $filters['q'];
@@ -44,7 +45,7 @@ class ModerationReportController extends Controller
 
     public function show(int $id): View|Response
     {
-        $item = MosqueReport::with('mosque')->findOrFail($id);
+        $item = TerritoryScope::current()->reports()->with('mosque')->findOrFail($id);
         if ($item->status !== 'pending') {
             return $this->conflict('Ce signalement a déjà été traité.');
         }

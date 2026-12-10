@@ -3,7 +3,7 @@
 @section('content')
 <div class="heading" id="overview">
     <div>
-        <div class="eyebrow">Modération · Cotonou</div>
+        <div class="eyebrow">Modération · {{ $territoryLabel ?? 'Tableau de bord' }}</div>
         <h1>Tableau de bord</h1>
         <small>{{ $now->locale('fr')->isoFormat('D MMMM YYYY [à] HH:mm') }} · Heure du Bénin</small>
     </div>

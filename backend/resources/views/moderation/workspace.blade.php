@@ -12,6 +12,7 @@
     <a href="{{ route('reports.index') }}" @if(request()->routeIs('reports.*')) aria-current="page" @endif><span aria-hidden="true">⚑</span> Signalements</a>
     <a href="{{ route('journal.index') }}" @if(request()->routeIs('journal.*')) aria-current="page" @endif><span aria-hidden="true">◴</span> Journal</a>
     @can('manage-access')
+        <a href="{{ route('territories.index') }}" @if(request()->routeIs('territories.*')) aria-current="page" @endif><span aria-hidden="true">◎</span> Territoires</a>
         <a href="{{ route('access.index') }}" @if(request()->routeIs('access.*')) aria-current="page" @endif><span aria-hidden="true">⚿</span> Gestion des accès</a>
     @endcan
     @if(isset($proposals))

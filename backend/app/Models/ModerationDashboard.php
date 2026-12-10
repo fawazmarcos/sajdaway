@@ -15,7 +15,7 @@ final class ModerationDashboard
             ->groupBy('kind')->selectRaw('kind, count(*) as total')->pluck('total', 'kind');
 
         return [
-            'published' => Mosque::query()->published()->count(),
+            'published' => TerritoryScope::current()->mosques()->published()->count(),
             'proposals' => (int) ($counts['proposal'] ?? 0),
             'reports' => (int) ($counts['report'] ?? 0),
             'oldest' => $this->items(true, $now),
@@ -27,9 +27,9 @@ final class ModerationDashboard
     /** Keep the two queues comparable without loading author or review details. */
     private function dossiers(): Builder
     {
-        $proposals = DB::table('mosque_contributions')
+        $proposals = TerritoryScope::current()->proposals()->toBase()
             ->selectRaw("id, 'proposal' as kind, status, created_at, reviewed_at");
-        $reports = DB::table('mosque_reports')
+        $reports = TerritoryScope::current()->reports()->toBase()
             ->selectRaw("id, 'report' as kind, status, created_at, reviewed_at");
 
         return DB::query()->fromSub($proposals->unionAll($reports), 'd');

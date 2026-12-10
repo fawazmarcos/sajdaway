@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Models\MosqueIdentity;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
@@ -29,6 +30,7 @@ class UserFactory extends Factory
             'email' => fake()->unique()->safeEmail(),
             'email_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),
+            'territory_key' => fn (array $fields) => ($fields['role'] ?? null) === 'moderator' ? MosqueIdentity::territory('Bénin', 'Cotonou') : null,
             'remember_token' => Str::random(10),
         ];
     }

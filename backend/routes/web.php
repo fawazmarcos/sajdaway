@@ -6,6 +6,7 @@ use App\Http\Controllers\ModerationJournalController;
 use App\Http\Controllers\ModerationProposalController;
 use App\Http\Controllers\ModerationReportController;
 use App\Http\Controllers\ModerationSessionController;
+use App\Http\Controllers\TerritoryController;
 use App\Http\Middleware\SecureModeration;
 use Illuminate\Support\Facades\Route;
 
@@ -18,6 +19,11 @@ Route::middleware(SecureModeration::class)->prefix('moderation')->group(function
 
     Route::middleware(['auth:web', 'auth.session', 'can:moderate'])->group(function (): void {
         Route::get('/', ModerationDashboardController::class)->name('moderation.home');
+        Route::middleware('can:manage-access')->prefix('territoires')->name('territories.')->controller(TerritoryController::class)->group(function (): void {
+            Route::get('/', 'index')->name('index');
+            Route::post('/', 'store')->middleware('throttle:20,1,territories')->name('store');
+            Route::patch('/comptes/{account}', 'assign')->where('account', '[1-9][0-9]{0,17}')->middleware('throttle:20,1,assign')->name('assign');
+        });
         Route::middleware('can:manage-access')->prefix('acces')->name('access.')->controller(AccessController::class)
             ->where(['account' => '[1-9][0-9]{0,17}'])->group(function (): void {
                 Route::get('/', 'index')->name('index');

@@ -222,3 +222,9 @@ Prochaine étape proposée, M09-A. Délimiter les droits d’administration et d
 Le portail permet aux administrateurs d’attribuer et de retirer les trois rôles du pilote. La [recette T11](TEST_PLAN.md#t11--administration-des-accès-m09-a--10-décembre-2026) confirme les contrôles sur sessions existantes et la traçabilité. La migration ajoute l’historique des changements. L’activation du premier administrateur du pilote local a été enregistrée après sauvegarde de la base.
 
 Prochaine étape proposée, M09-B. Configurer les territoires du pilote, affecter les modérateurs et vérifier le cloisonnement des files, des décisions, du journal et des alertes.
+
+## M09-B · Territoires de modération · 10 décembre 2026
+
+M09 est clôturé techniquement pour le pilote local. L’administrateur configure les territoires et affecte les modérateurs depuis le portail. Les décisions et les affectations sont contrôlées sous transaction. Les alertes ciblent l’équipe du territoire au dépôt puis vérifient l’affectation au traitement. La [recette T11](TEST_PLAN.md#t11--territoires-de-modération-m09-b--10-décembre-2026) couvre le transfert et le retrait sur des sessions ouvertes.
+
+Sur accord du porteur, M10-A préparera la vérification des candidats de Cotonou sur le terrain. Les critères de précision, les preuves de localisation, les droits sur les photos et les conditions de publication seront consignés avant collecte.

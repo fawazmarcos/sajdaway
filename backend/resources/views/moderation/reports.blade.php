@@ -3,7 +3,7 @@
 @section('content')
 <div class="heading">
     <div>
-        <div class="eyebrow">Cotonou · En attente</div>
+        <div class="eyebrow">{{ auth()->user()->territoryLabel() }} · En attente</div>
         <h1>Signalements</h1>
         <small>{{ $items->total() }} {{ $items->total() === 1 ? 'dossier' : 'dossiers' }} · Du plus ancien au plus récent</small>
     </div>

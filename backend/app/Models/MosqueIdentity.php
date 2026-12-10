@@ -15,6 +15,11 @@ final class MosqueIdentity
         return trim(preg_replace('/[^\pL\pM\pN]+/u', ' ', $folded));
     }
 
+    public static function territory(string $country, string $city): string
+    {
+        return hash('sha256', self::normalize($country).'|'.self::normalize($city));
+    }
+
     public static function key(string $country, string $city, ?string $value): ?string
     {
         $label = self::normalize($value ?? '');

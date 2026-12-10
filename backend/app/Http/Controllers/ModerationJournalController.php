@@ -4,9 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\FilterJournalRequest;
 use App\Models\ModerationJournal;
-use App\Models\Mosque;
-use App\Models\MosqueContribution;
-use App\Models\MosqueReport;
+use App\Models\TerritoryScope;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Query\Builder;
@@ -32,7 +30,7 @@ class ModerationJournalController extends Controller
             $query->where('e.occurred_at', '<', CarbonImmutable::parse($filters['until'], self::ZONE)->addDay()->utc());
         }
         $items = $query->orderByDesc('e.occurred_at')->orderByDesc('e.id')->paginate(20)->appends($filters);
-        $actors = DB::table('moderation_events as e')->leftJoin('users as u', 'u.id', '=', 'e.actor_id')
+        $actors = $this->events()->select('u.name', 'e.actor_id')
             ->whereNotNull('e.actor_id')->distinct()->orderBy('e.actor_id')->pluck('u.name', 'e.actor_id');
 
         return view('moderation.journal', compact('items', 'filters', 'actors') + $this->labels());
@@ -41,9 +39,9 @@ class ModerationJournalController extends Controller
     public function show(string $kind, int $id): View
     {
         $case = match ($kind) {
-            'proposal' => MosqueContribution::query()->findOrFail($id, ['id', 'name', 'created_at', 'status']),
-            'report' => MosqueReport::with('mosque:id,name')->findOrFail($id, ['id', 'mosque_id', 'created_at', 'status', 'reason']),
-            'mosque' => Mosque::query()->findOrFail($id, ['id', 'name', 'created_at']),
+            'proposal' => TerritoryScope::current()->proposals()->findOrFail($id, ['id', 'name', 'created_at', 'status']),
+            'report' => TerritoryScope::current()->reports()->with('mosque:id,name')->findOrFail($id, ['id', 'mosque_id', 'created_at', 'status', 'reason']),
+            'mosque' => TerritoryScope::current()->mosques()->findOrFail($id, ['id', 'name', 'created_at']),
         };
         $name = $kind === 'report' ? $case->mosque->name : $case->name;
         $query = $this->events()->addSelect('e.note', 'e.reply');
@@ -64,9 +62,18 @@ class ModerationJournalController extends Controller
 
     private function events(): Builder
     {
-        return DB::table('moderation_events as e')->leftJoin('users as u', 'u.id', '=', 'e.actor_id')
+        $query = DB::table('moderation_events as e')->leftJoin('users as u', 'u.id', '=', 'e.actor_id')
             ->select(['e.id', 'e.kind', 'e.case_id', 'e.action', 'e.revision', 'e.mosque_id', 'e.photo_id', 'e.actor_id',
                 'u.name as operator', 'e.occurred_at', 'e.imported']);
+        if (request()->user()->role !== 'admin') {
+            $scope = TerritoryScope::current();
+            $query->where(fn ($kinds) => $kinds
+                ->where(fn ($p) => $p->where('e.kind', 'proposal')->whereIn('e.case_id', $scope->proposals()->select('id')))
+                ->orWhere(fn ($r) => $r->where('e.kind', 'report')->whereIn('e.case_id', $scope->reports()->select('id')))
+                ->orWhere(fn ($m) => $m->where('e.kind', 'mosque')->whereIn('e.case_id', $scope->mosques()->select('id'))));
+        }
+
+        return $query;
     }
 
     /** @return array{actions:array<string,string>, cases:array<string,string>, zone:string} */

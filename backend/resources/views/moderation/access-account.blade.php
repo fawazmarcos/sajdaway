@@ -37,4 +37,5 @@
     @endforelse
 </section>
 @include('moderation.journal-pages')
+@include('moderation.assignment')
 @endsection

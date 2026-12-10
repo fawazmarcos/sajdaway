@@ -14,6 +14,7 @@ class ModerationDashboardController extends Controller
 
         try {
             $data = $dashboard->snapshot($now);
+            $data['territoryLabel'] = request()->user()->territoryLabel();
         } catch (QueryException $error) {
             report($error);
 

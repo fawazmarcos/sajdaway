@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\MosqueContribution;
+use App\Models\MosqueIdentity;
 use App\Models\User;
 use App\Notifications\ContributionStatusChanged;
 use App\Notifications\NewModerationItem;
@@ -28,11 +29,11 @@ class NotificationDeliveryTest extends TestCase
         $mod = User::factory()->create(['role' => 'moderator']);
         $admin = User::factory()->create(['role' => 'admin']);
         foreach ([$mod, $admin, $mod] as $user) {
-            $user->notify(new NewModerationItem('Proposition n° 7', 'proposal:7:1'));
+            $user->notify(new NewModerationItem('Proposition n° 7', 'proposal:7:1', MosqueIdentity::territory('Bénin', 'Cotonou')));
         }
         $mod->update(['role' => 'contributor']);
         foreach ([$mod, $admin] as $user) {
-            $user->notify(new NewModerationItem('Proposition corrigée', 'proposal:7:2'));
+            $user->notify(new NewModerationItem('Proposition corrigée', 'proposal:7:2', MosqueIdentity::territory('Bénin', 'Cotonou')));
         }
         $messages = Mail::mailer('array')->getSymfonyTransport()->messages();
         $this->assertCount(3, $messages);

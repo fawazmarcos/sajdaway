@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\MosqueContribution;
+use App\Models\MosqueIdentity;
 use App\Models\User;
 use App\Notifications\ContributionStatusChanged;
 use App\Notifications\NewModerationItem;
@@ -17,6 +18,7 @@ class ContributionMailTest extends TestCase
         config(['mail.default' => 'array']);
         $author = new User(['name' => 'Nom & prénom', 'email' => 'a@example.org']);
         $moderator = new User(['role' => 'moderator', 'name' => 'Équipe', 'email' => 'm@example.org']);
+        $moderator->territory_key = MosqueIdentity::territory('Bénin', 'Cotonou');
         $item = new MosqueContribution([
             'status' => 'needs_correction',
             'name' => 'Lieu <img src="https://example.org/pixel">',
@@ -26,7 +28,7 @@ class ContributionMailTest extends TestCase
         $item->status = 'published';
         $item->moderator_note = null;
         Notification::sendNow($author, $decision);
-        Notification::sendNow($moderator, new NewModerationItem('Proposition corrigée'));
+        Notification::sendNow($moderator, new NewModerationItem('Proposition corrigée', null, MosqueIdentity::territory('Bénin', 'Cotonou')));
         $messages = Mail::mailer('array')->getSymfonyTransport()->messages();
         $this->assertCount(2, $messages);
         foreach ($messages as $index => $sent) {

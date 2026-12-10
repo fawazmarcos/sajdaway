@@ -32,10 +32,10 @@ final class SubmitReport
             } catch (UniqueConstraintViolationException) {
                 abort(409, 'Un signalement identique est déjà en cours de vérification.');
             }
-            DB::afterCommit(static function () use ($report, $photoId): void {
-                $moderators = User::query()->whereIn('role', ['moderator', 'admin'])->get();
+            DB::afterCommit(static function () use ($report, $photoId, $place): void {
+                $moderators = TerritoryScope::recipients($place->territory_key)->get();
                 $label = $photoId === null ? 'Fiche signalée' : 'Photo signalée';
-                Notification::send($moderators, new NewModerationItem($label." · signalement n° {$report->id}", "report:{$report->id}"));
+                Notification::send($moderators, new NewModerationItem($label." · signalement n° {$report->id}", "report:{$report->id}", $place->territory_key));
             });
 
             return $report;

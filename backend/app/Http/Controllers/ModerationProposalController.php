@@ -5,9 +5,9 @@ namespace App\Http\Controllers;
 use App\Http\Requests\DecideProposalRequest;
 use App\Http\Requests\FilterProposalsRequest;
 use App\Models\ContributionWorkflow;
-use App\Models\MosqueContribution;
 use App\Models\MosqueMatches;
 use App\Models\PublishedPhoto;
+use App\Models\TerritoryScope;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Exceptions\HttpResponseException;
@@ -22,7 +22,7 @@ class ModerationProposalController extends Controller
     {
         $filter = $request->validated('filter');
         $q = $request->validated('q');
-        $query = MosqueContribution::query()->where('status', 'pending')
+        $query = TerritoryScope::current()->proposals()->where('status', 'pending')
             ->select(['id', 'name', 'address', 'city', 'revision', 'created_at'])
             ->withCount('photos');
 
@@ -45,7 +45,7 @@ class ModerationProposalController extends Controller
 
     public function show(int $id, MosqueMatches $matches): View|Response
     {
-        $item = MosqueContribution::findOrFail($id);
+        $item = TerritoryScope::current()->proposals()->findOrFail($id);
         if ($item->status !== 'pending') {
             return $this->conflict($id);
         }
@@ -60,7 +60,7 @@ class ModerationProposalController extends Controller
 
     public function photo(int $id, int $photo, PublishedPhoto $preview): Response
     {
-        $item = MosqueContribution::where('status', 'pending')->findOrFail($id);
+        $item = TerritoryScope::current()->proposals()->where('status', 'pending')->findOrFail($id);
         $image = $item->photos()->where('status', 'pending')->findOrFail($photo);
 
         return response($preview->jpeg($image), 200, ['Content-Type' => 'image/jpeg']);
@@ -68,7 +68,7 @@ class ModerationProposalController extends Controller
 
     public function decide(DecideProposalRequest $request, int $id, ContributionWorkflow $workflow): RedirectResponse|Response
     {
-        $item = MosqueContribution::findOrFail($id);
+        $item = TerritoryScope::current()->proposals()->findOrFail($id);
         try {
             $workflow->review($item, $request->user(), $request->validated('status'),
                 $request->validated('moderator_note'), $request->integer('revision'), $request->validated('distinct_from', []));
@@ -97,6 +97,6 @@ class ModerationProposalController extends Controller
 
     private function conflict(int $id, string $message = 'Ce dossier a changé ou a déjà été traité. Aucune nouvelle décision enregistrée.'): Response
     {
-        return response()->view('moderation.conflict', ['retry' => MosqueContribution::whereKey($id)->where('status', 'pending')->exists(), 'id' => $id, 'message' => $message], 409);
+        return response()->view('moderation.conflict', ['retry' => TerritoryScope::current()->proposals()->whereKey($id)->where('status', 'pending')->exists(), 'id' => $id, 'message' => $message], 409);
     }
 }

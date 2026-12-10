@@ -44,8 +44,8 @@ final class ContributionWorkflow
             DB::afterCommit(static function () use ($id, $item): void {
                 $label = $id !== null ? 'Proposition corrigée' : 'Nouvelle contribution de mosquée';
                 $revision = $item->revision ?? 1;
-                $moderators = User::query()->whereIn('role', ['moderator', 'admin'])->get();
-                Notification::send($moderators, new NewModerationItem($label." n° {$item->id} · v{$revision}", "proposal:{$item->id}:{$revision}"));
+                $moderators = TerritoryScope::recipients($item->territory_key)->get();
+                Notification::send($moderators, new NewModerationItem($label." n° {$item->id} · v{$revision}", "proposal:{$item->id}:{$revision}", $item->territory_key));
             });
 
             return $item;
@@ -112,7 +112,9 @@ final class ContributionWorkflow
     public function review(MosqueContribution $item, User $actor, string $status, ?string $note, int $revision = 1, array $distinct = []): MosqueContribution
     {
         return DB::transaction(function () use ($item, $actor, $status, $note, $revision, $distinct): MosqueContribution {
-            $updated = MosqueContribution::query()->whereKey($item->id)->where('revision', $revision)->where('status', 'pending')->update([
+            $scope = TerritoryScope::locked($actor);
+            $scope->proposals()->lockForUpdate()->findOrFail($item->id);
+            $updated = $scope->proposals()->whereKey($item->id)->where('revision', $revision)->where('status', 'pending')->update([
                 'status' => $status,
                 'moderator_note' => $note,
                 'reviewed_by' => $actor->id,
@@ -163,7 +165,9 @@ final class ContributionWorkflow
     public function withdraw(Mosque $mosque, User $actor, string $reason, ?MosqueReport $report = null): void
     {
         DB::transaction(static function () use ($mosque, $actor, $reason, $report): void {
-            $updated = Mosque::query()->whereKey($mosque->id)->published()->update([
+            $scope = TerritoryScope::locked($actor);
+            $scope->mosques()->lockForUpdate()->findOrFail($mosque->id);
+            $updated = $scope->mosques()->whereKey($mosque->id)->published()->update([
                 'publication_status' => 'archived',
                 'withdrawn_by' => $actor->id,
                 'withdrawn_at' => now(),

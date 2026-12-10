@@ -11,7 +11,7 @@ final class ReviewReportedContent
     public function handle(int $id, User $actor, string $status, string $note, ?string $reply, ?string $withdrawal): void
     {
         DB::transaction(function () use ($id, $actor, $status, $note, $reply, $withdrawal): void {
-            $report = MosqueReport::query()->lockForUpdate()->findOrFail($id);
+            $report = TerritoryScope::locked($actor)->reports()->lockForUpdate()->findOrFail($id);
             abort_unless($report->status === 'pending', 409, 'Un autre modérateur a déjà traité ce signalement.');
 
             if ($withdrawal !== null) {

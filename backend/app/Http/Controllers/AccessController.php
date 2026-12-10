@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\ChangeRoleRequest;
+use App\Models\TerritoryAssignment;
 use App\Models\User;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -33,7 +34,10 @@ final class AccessController extends Controller
             ->where('changes.user_id', $account->id)->orderByDesc('changes.id')
             ->paginate(15, ['changes.previous_role', 'changes.new_role', 'changes.reason', 'changes.created_at', 'actors.name as actor_name']);
 
-        return view('moderation.access-account', compact('account', 'items'));
+        $territories = DB::table('territories')->orderBy('country')->orderBy('city')->get();
+        $assignments = DB::table('territory_changes as c')->join('users as u', 'u.id', '=', 'c.actor_id')->where('c.user_id', $account->id)->orderByDesc('c.id')->paginate(10, ['c.*', 'u.name as actor_name'], 'assignments');
+
+        return view('moderation.access-account', compact('account', 'items', 'territories', 'assignments'));
     }
 
     public function update(ChangeRoleRequest $request, User $account): RedirectResponse
@@ -50,6 +54,9 @@ final class AccessController extends Controller
             }
 
             $previous = $target->role;
+            if ($target->territory_key !== null) {
+                TerritoryAssignment::record($target, $actor, null, $request->validated('reason'));
+            }
             $target->update(['role' => $request->validated('role')]);
             DB::table('role_changes')->insert([
                 'actor_id' => $actor->id, 'user_id' => $target->id, 'previous_role' => $previous, 'new_role' => $target->role,

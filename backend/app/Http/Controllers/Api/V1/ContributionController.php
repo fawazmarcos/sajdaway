@@ -12,6 +12,7 @@ use App\Models\ContributionWorkflow;
 use App\Models\Mosque;
 use App\Models\MosqueContribution;
 use App\Models\MosqueMatches;
+use App\Models\TerritoryScope;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response;
 
@@ -56,7 +57,7 @@ class ContributionController extends Controller
 
     public function pending(ModerationQueueRequest $request): JsonResponse
     {
-        return response()->json(MosqueContribution::query()
+        return response()->json(TerritoryScope::current()->proposals()
             ->select(self::REVIEW_FIELDS)
             ->where('status', 'pending')
             ->latest()->orderByDesc('id')
@@ -66,6 +67,7 @@ class ContributionController extends Controller
 
     public function matches(MosqueContribution $contribution, MosqueMatches $matches): JsonResponse
     {
+        TerritoryScope::current()->proposals()->findOrFail($contribution->id);
         abort_unless($contribution->status === 'pending', 409, 'Cette contribution a déjà été traitée.');
 
         return response()->json(['revision' => $contribution->revision, 'matches' => $matches->candidates($contribution)])->header('Cache-Control', 'private, no-store');

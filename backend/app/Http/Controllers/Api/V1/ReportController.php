@@ -11,6 +11,7 @@ use App\Http\Resources\MyReportResource;
 use App\Models\Mosque;
 use App\Models\MosqueReport;
 use App\Models\SubmitReport;
+use App\Models\TerritoryScope;
 use Illuminate\Http\JsonResponse;
 
 class ReportController extends Controller
@@ -48,7 +49,7 @@ class ReportController extends Controller
 
     public function pending(ModerationQueueRequest $request): JsonResponse
     {
-        return response()->json(MosqueReport::query()
+        return response()->json(TerritoryScope::current()->reports()
             ->select(['id', 'mosque_id', 'photo_id', 'reason', 'details'])
             ->with('mosque:id,name')
             ->where('status', 'pending')

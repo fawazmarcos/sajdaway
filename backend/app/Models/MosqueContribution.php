@@ -17,6 +17,20 @@ class MosqueContribution extends Model
         'reviewed_by', 'reviewed_at',
     ];
 
+    // Match the SQL defaults when older callers omit the pilot location.
+    protected $attributes = ['city' => 'Cotonou', 'country' => 'Bénin'];
+
+    protected $hidden = ['territory_key'];
+
+    protected static function booted(): void
+    {
+        static::saving(static function (self $place): void {
+            if (! $place->exists || $place->isDirty(['city', 'country'])) {
+                $place->territory_key = MosqueIdentity::territory($place->country, $place->city);
+            }
+        });
+    }
+
     protected function casts(): array
     {
         return ['latitude' => 'float', 'longitude' => 'float', 'reviewed_at' => 'datetime'];

@@ -33,7 +33,9 @@ class MosqueReport extends Model
     public function decide(User $moderator, string $status, string $note, ?string $reply): void
     {
         DB::transaction(function () use ($moderator, $status, $note, $reply): void {
-            $updated = self::query()->whereKey($this->id)->where('status', 'pending')->update([
+            $scope = TerritoryScope::locked($moderator);
+            $scope->reports()->lockForUpdate()->findOrFail($this->id);
+            $updated = $scope->reports()->whereKey($this->id)->where('status', 'pending')->update([
                 'status' => $status,
                 'moderator_note' => $note,
                 'reporter_reply' => $reply,

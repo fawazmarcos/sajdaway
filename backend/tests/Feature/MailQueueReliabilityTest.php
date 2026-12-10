@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\MosqueIdentity;
 use App\Models\User;
 use App\Notifications\GuardMailDelivery;
 use App\Notifications\NewModerationItem;
@@ -27,7 +28,7 @@ final class MailQueueReliabilityTest extends TestCase
         $this->travel(3)->minutes();
         $this->artisan('mail:status')->assertFailed();
         $this->artisan("mail:resolve $key accepted")->assertSuccessful();
-        $moderator->notify(new NewModerationItem('Dossier', 'event'));
+        $moderator->notify(new NewModerationItem('Dossier', 'event', MosqueIdentity::territory('Bénin', 'Cotonou')));
         $this->assertCount(0, Mail::mailer('array')->getSymfonyTransport()->messages());
         $this->artisan('mail:status')->assertSuccessful();
         $this->artisan("mail:resolve $key accepted")->assertFailed();
@@ -40,7 +41,7 @@ final class MailQueueReliabilityTest extends TestCase
         DB::table('mail_delivery_attempts')->insert(['fingerprint' => $key, 'started_at' => now()->subMinutes(3)]);
         $this->artisan("mail:resolve $key rejected")->assertSuccessful();
         foreach ([1, 2] as $_) {
-            $mod->notify(new NewModerationItem('Dossier', 'event'));
+            $mod->notify(new NewModerationItem('Dossier', 'event', MosqueIdentity::territory('Bénin', 'Cotonou')));
         }
         $mail = Mail::mailer('array')->getSymfonyTransport()->messages()->sole()->getOriginalMessage();
         $this->assertSame($key.'@notifications.sajdaway.invalid', $mail->getHeaders()->get('Message-ID')->getId());
@@ -50,7 +51,7 @@ final class MailQueueReliabilityTest extends TestCase
     public function test_monitor_signals_overdue_mail_but_excludes_other_jobs(): void
     {
         config(['queue.default' => 'database']);
-        User::factory()->create(['role' => 'admin'])->notify(new NewModerationItem('Alerte', 'alert'));
+        User::factory()->create(['role' => 'admin'])->notify(new NewModerationItem('Alerte', 'alert', MosqueIdentity::territory('Bénin', 'Cotonou')));
         $this->artisan('mail:status')->assertSuccessful();
         $this->travel(11)->minutes();
         $this->artisan('mail:status')->assertFailed();
@@ -64,7 +65,7 @@ final class MailQueueReliabilityTest extends TestCase
         $guard = new GuardMailDelivery('sajdaway:mail:'.$key);
         $user = User::factory()->create();
         foreach ([451, 550, 0] as $code) {
-            $job = (new SendQueuedNotifications($user, new NewModerationItem('Alerte', 'test')))->withFakeQueueInteractions();
+            $job = (new SendQueuedNotifications($user, new NewModerationItem('Alerte', 'test', MosqueIdentity::territory('Bénin', 'Cotonou'))))->withFakeQueueInteractions();
             $error = $code ? new UnexpectedResponseException('SMTP private recipient', $code) : new TransportException('Lost connection');
             try {
                 $guard->handle($job, static fn () => throw $error);
