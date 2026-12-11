@@ -13,6 +13,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'api_environment.dart';
+import 'walk_progress.dart';
 import 'contribution_photo.dart';
 import 'photo_checkpoint.dart';
 import 'photo_selection.dart';

@@ -82,7 +82,11 @@ class _DirectionsSheetState extends State<DirectionsSheet> {
       onTap: () => _perform(action),
       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      leading: Icon(icon, color: pine),
+      leading: CircleAvatar(
+        backgroundColor: const Color(0xffe9f2ee),
+        foregroundColor: pine,
+        child: Icon(icon),
+      ),
       title: Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
       trailing: busy
           ? const SizedBox.square(
@@ -113,7 +117,7 @@ class _DirectionsSheetState extends State<DirectionsSheet> {
               children: [
                 const Expanded(
                   child: Text(
-                    'Itinéraire',
+                    'Options du trajet',
                     style: TextStyle(
                       fontFamily: 'Georgia',
                       fontSize: 26,
@@ -130,31 +134,44 @@ class _DirectionsSheetState extends State<DirectionsSheet> {
               ],
             ),
             gap,
-            Row(
-              children: [
-                const Icon(Icons.place_outlined, color: pine),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: pine,
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(Icons.flag_outlined, color: Colors.white),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          title,
+                          style: const TextStyle(
+                            fontFamily: 'Georgia',
+                            fontSize: 23,
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
-                      ),
-                      Text(place.address ?? '${place.city}, ${place.country}'),
-                      SelectableText(
-                        _coordinates,
-                        textDirection: TextDirection.ltr,
-                        style: const TextStyle(color: pine),
-                      ),
-                    ],
+                        Text(
+                          place.address ?? '${place.city}, ${place.country}',
+                          style: const TextStyle(color: Colors.white),
+                        ),
+                        SelectableText(
+                          _coordinates,
+                          textDirection: TextDirection.ltr,
+                          style: const TextStyle(color: Colors.white70),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
             if (title != place.name)
               const Padding(
@@ -168,6 +185,11 @@ class _DirectionsSheetState extends State<DirectionsSheet> {
                 ),
               ),
             gap,
+            const Text(
+              'Ouvrir dans une autre application',
+              style: TextStyle(fontWeight: FontWeight.bold, color: pine),
+            ),
+            const SizedBox(height: 6),
             Material(
               color: Colors.white,
               borderRadius: BorderRadius.circular(18),

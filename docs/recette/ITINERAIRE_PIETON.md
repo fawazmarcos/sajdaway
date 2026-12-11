@@ -26,3 +26,11 @@ Le test Flutter `frontend/integration_test/walking_route_test.dart` ouvre une fi
 | Porto-Novo | 1,05 km · 15 min | 14 | 31 m |
 
 Les deux parcours sont passés depuis la fiche publiée de recette, avec le GPS simulé, Laravel local et le service piéton en ligne. Les deux extrémités de chaque tracé se trouvent à moins de 101 mètres des points attendus. Le contrôle physique du dernier tronçon jusqu’au portail reste à effectuer.
+
+## Suivre la marche
+
+Avec un départ GPS, SajdaWay suit la marche pendant la consultation de l’écran au premier plan. Le point bleu se déplace, la carte suit le marcheur et le panneau estime la distance et le temps restants à partir de sa position sur le tracé. Glisser la carte permet d’explorer le quartier ; le bouton de recentrage reprend le suivi de la position. Un départ choisi manuellement conserve le mode aperçu.
+
+Les mises à jour sont calculées sur le téléphone. Une mesure ancienne est ignorée, une précision supérieure à 35 m suspend la progression et un écart de plus de 45 m au chemin affiche « Hors du tracé ». Le recalcul nécessite une action explicite. Une mesure précise à 15 m ou mieux, dans un rayon de 15 m de l’entrée, termine le suivi. Le bouton de pause, la fermeture de l’écran et le passage en arrière-plan interrompent l’écoute GPS.
+
+Lors de la recette en mouvement du 11 décembre sur l’iPhone 17 Pro Max simulé à Cotonou, l’écran est passé de 360 m et 5 min à 151 m et 3 min. Le déplacement hors du chemin a déclenché l’état prévu ; le retour au repère a terminé la progression. Pour reproduire ce scénario, ajouter le paramètre de compilation `WALK_MOVEMENT=true` au test et injecter successivement le point imprimé sous `WALK_MOVE`, une position distante du trajet puis les coordonnées de l’entrée.

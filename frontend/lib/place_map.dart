@@ -7,6 +7,7 @@ class _MosqueMap extends StatefulWidget {
     this.onOpen,
     this.origin,
     this.route = const [],
+    this.livePosition,
     this.onSelect,
     this.window,
     this.onMove,
@@ -15,6 +16,7 @@ class _MosqueMap extends StatefulWidget {
   final List<Mosque> mosques;
   final double height;
   final ValueChanged<Mosque>? onOpen;
+  final LatLng? livePosition;
   final List<LatLng> route;
   final ValueChanged<LatLng>? onSelect;
   final LatLng? origin;
@@ -26,7 +28,34 @@ class _MosqueMap extends StatefulWidget {
 }
 
 class _MosqueMapState extends State<_MosqueMap> {
+  final _controller = MapController();
   bool _tilesFailed = false;
+  bool _pan = false;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  void didUpdateWidget(_MosqueMap oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.livePosition == null) _pan = false;
+    if (!_pan &&
+        widget.livePosition != null &&
+        widget.livePosition != oldWidget.livePosition) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && !_pan && widget.livePosition != null) {
+          _controller.move(
+            widget.livePosition!,
+            oldWidget.livePosition == null ? 16 : _controller.camera.zoom,
+          );
+        }
+      });
+    }
+  }
+
   int _attempt = 0;
   void _tileFailure(int attempt) {
     if (!mounted || attempt != _attempt || _tilesFailed) return;
@@ -54,10 +83,16 @@ class _MosqueMapState extends State<_MosqueMap> {
             height: widget.height,
             child: FlutterMap(
               key: ValueKey(window == null ? Object.hashAll(points) : null),
+              mapController: _controller,
               options: MapOptions(
                 onTap: (_, point) => widget.onSelect?.call(point),
                 onPositionChanged: (camera, gesture) {
-                  if (gesture) widget.onMove?.call(camera);
+                  if (gesture) {
+                    if (widget.livePosition != null && !_pan) {
+                      setState(() => _pan = true);
+                    }
+                    widget.onMove?.call(camera);
+                  }
                 },
                 initialCameraFit: window == null && points.length > 1
                     ? CameraFit.coordinates(
@@ -97,12 +132,14 @@ class _MosqueMapState extends State<_MosqueMap> {
                   ),
                 MarkerLayer(
                   markers: [
-                    if (origin != null)
+                    if (widget.livePosition != null || origin != null)
                       Marker(
-                        point: origin,
+                        point: widget.livePosition ?? origin!,
                         child: Tooltip(
                           message:
-                              widget.onSelect != null || widget.route.isNotEmpty
+                              widget.livePosition == null &&
+                                  (widget.onSelect != null ||
+                                      widget.route.isNotEmpty)
                               ? 'Départ'
                               : 'Votre position',
                           child: const DecoratedBox(
@@ -122,6 +159,19 @@ class _MosqueMapState extends State<_MosqueMap> {
                       ),
                   ],
                 ),
+                if (_pan && widget.livePosition != null)
+                  Positioned(
+                    right: 8,
+                    top: 8,
+                    child: IconButton.filledTonal(
+                      tooltip: 'Recentrer sur ma position',
+                      icon: const Icon(Icons.my_location),
+                      onPressed: () {
+                        setState(() => _pan = false);
+                        _controller.move(widget.livePosition!, 16);
+                      },
+                    ),
+                  ),
                 _PlaceMarkers(mosques: mosques, onOpen: widget.onOpen),
                 Positioned(
                   right: 5,

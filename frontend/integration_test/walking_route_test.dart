@@ -62,5 +62,29 @@ void main() {
     debugPrint(
       'Recette fiche $id : ${t.widget<Text>(result).data}, ${line.points.length} points ; ${t.widget<Text>(find.textContaining("Le chemin cartographié")).data}',
     );
+    if (const bool.fromEnvironment('WALK_MOVEMENT')) {
+      debugPrint(
+        'WALK_MOVE ${line.points[line.points.length ~/ 2].latitude},${line.points[line.points.length ~/ 2].longitude}',
+      );
+      final progress = find.byWidgetPredicate(
+        (w) =>
+            w is LinearProgressIndicator &&
+            (w.value ?? 0) > .1 &&
+            (w.value ?? 0) < .99,
+      );
+      await waitFor(progress);
+      debugPrint('WALK_ADVANCED ${t.widget<Text>(result).data}');
+      await waitFor(find.text('Hors du tracé'));
+      debugPrint('WALK_OFF_ROUTE');
+      await waitFor(find.text('À proximité de l’entrée'));
+      expect(
+        t
+            .widget<LinearProgressIndicator>(
+              find.byType(LinearProgressIndicator),
+            )
+            .value,
+        1,
+      );
+    }
   });
 }

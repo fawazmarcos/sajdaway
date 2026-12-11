@@ -46,15 +46,124 @@ class WalkingRoutePage extends StatefulWidget {
   State<WalkingRoutePage> createState() => _WalkingRoutePageState();
 }
 
-class _WalkingRoutePageState extends State<WalkingRoutePage> {
+class _WalkingRoutePageState extends State<WalkingRoutePage>
+    with WidgetsBindingObserver {
   final _client = http.Client();
   LatLng? _origin;
   _Walk? _walk;
   String? _error;
   bool _busy = false, _manual = false;
 
+  WalkPath? _path;
+  StreamSubscription<Position>? _gps;
+  LatLng? _live;
+  double _fraction = 0;
+  bool _following = false, _offRoute = false, _arrived = false;
+  String? _signal;
+  DateTime? _lastFix;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && _following) {
+      _listen();
+    } else if (state != AppLifecycleState.resumed) {
+      _cancelGps();
+    }
+  }
+
+  void _cancelGps() {
+    _gps?.cancel();
+    _gps = null;
+  }
+
+  void _listen() {
+    if (_gps != null ||
+        WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed)
+      return;
+    _gps =
+        Geolocator.getPositionStream(
+          locationSettings: const LocationSettings(
+            accuracy: LocationAccuracy.high,
+            distanceFilter: 3,
+          ),
+        ).listen(
+          (p) {
+            if (!mounted || !_following || _path == null) return;
+            final age = DateTime.now().difference(p.timestamp).inSeconds;
+            if (age > 25 ||
+                age < -5 ||
+                (_lastFix != null && !p.timestamp.isAfter(_lastFix!))) {
+              return;
+            }
+            if (!p.accuracy.isFinite ||
+                p.accuracy < 0 ||
+                p.accuracy > 35 ||
+                !p.latitude.isFinite ||
+                p.latitude.abs() > 90 ||
+                !p.longitude.isFinite ||
+                p.longitude.abs() > 180) {
+              setState(() => _signal = 'GPS imprécis · progression en pause');
+              return;
+            }
+            final point = LatLng(p.latitude, p.longitude);
+            final match = _path!.project(point);
+            final arrived =
+                p.accuracy <= 15 &&
+                const Distance()(point, widget.mosque.position) <= 15;
+            setState(() {
+              _lastFix = p.timestamp;
+              _signal = null;
+              _live = point;
+              _offRoute = match.offset > 45;
+              if (!_offRoute) _fraction = match.fraction;
+              if (arrived) {
+                _fraction = 1;
+                _arrived = true;
+                _following = false;
+              }
+            });
+            if (arrived) _cancelGps();
+          },
+          onError: (Object e) {
+            if (!mounted) return;
+            _cancelGps();
+            setState(() {
+              _following = false;
+              _signal = 'Signal GPS indisponible';
+            });
+          },
+          onDone: () {
+            if (!mounted || !_following) return;
+            _gps = null;
+            setState(() {
+              _following = false;
+              _signal = 'Suivi GPS interrompu';
+            });
+          },
+        );
+  }
+
+  void _resetProgress() {
+    _cancelGps();
+    _following = false;
+    _live = null;
+    _lastFix = null;
+    _fraction = 0;
+    _offRoute = false;
+    _arrived = false;
+    _signal = null;
+  }
+
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _cancelGps();
     _client.close();
     super.dispose();
   }
@@ -88,8 +197,11 @@ class _WalkingRoutePageState extends State<WalkingRoutePage> {
       if (response.statusCode == 200) {
         setState(() {
           _walk = _Walk.decode(response.body);
+          _path = WalkPath(_walk!.points);
+          _following = !_manual;
           _manual = false;
         });
+        if (_following) _listen();
       } else {
         _error = switch (response.statusCode) {
           422 =>
@@ -136,6 +248,7 @@ class _WalkingRoutePageState extends State<WalkingRoutePage> {
               mosques: [widget.mosque],
               height: MediaQuery.sizeOf(context).height * .41,
               origin: _origin,
+              livePosition: _live,
               route: walk?.points ?? const [],
               onSelect: !_busy && _manual
                   ? (point) => setState(() {
@@ -146,17 +259,60 @@ class _WalkingRoutePageState extends State<WalkingRoutePage> {
             ),
             gap,
             if (walk != null) ...[
-              Text(
-                '${walk.meters < 1000 ? "${walk.meters.round()} m" : "${(walk.meters / 1000).toStringAsFixed(2).replaceAll(".", ",")} km"}  ·  ${(walk.seconds / 60).ceil()} min à pied',
-                style: const TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.bold,
-                  color: pine,
+              _JourneySummary(
+                walk: walk,
+                fraction: _fraction,
+                status: _arrived
+                    ? 'À proximité de l’entrée'
+                    : _signal ??
+                          (_offRoute
+                              ? 'Hors du tracé'
+                              : _following
+                              ? 'Marche en cours'
+                              : 'Aperçu du trajet'),
+                showProgress: _following || _live != null,
+                uncertain: _offRoute || _signal != null,
+              ),
+              if (_following)
+                TextButton.icon(
+                  onPressed: () {
+                    _cancelGps();
+                    setState(() {
+                      _following = false;
+                      _signal = 'Suivi en pause';
+                    });
+                  },
+                  icon: const Icon(Icons.pause_circle_outline),
+                  label: const Text('Suspendre le suivi'),
                 ),
-              ),
-              Text(
-                'Durée estimée. Le chemin cartographié arrive à environ ${walk.gap.round()} m du repère de l’entrée.',
-              ),
+              if (_signal == 'Suivi en pause')
+                FilledButton.icon(
+                  onPressed: () {
+                    setState(() {
+                      _following = true;
+                      _signal = 'Recherche du signal GPS';
+                    });
+                    _listen();
+                  },
+                  icon: const Icon(Icons.directions_walk),
+                  label: const Text('Reprendre la marche'),
+                ),
+              if (_offRoute || (_signal != null && _signal != 'Suivi en pause'))
+                OutlinedButton.icon(
+                  onPressed: _busy
+                      ? null
+                      : () {
+                          setState(() {
+                            _resetProgress();
+                            _walk = null;
+                            _origin = null;
+                            _manual = false;
+                          });
+                          _calculate();
+                        },
+                  icon: const Icon(Icons.my_location),
+                  label: const Text('Recalculer depuis ma position'),
+                ),
               TextButton(
                 onPressed: () =>
                     launchUrl(Uri.https('www.openstreetmap.org', '/fixthemap')),
@@ -206,6 +362,7 @@ class _WalkingRoutePageState extends State<WalkingRoutePage> {
               onPressed: _busy
                   ? null
                   : () => setState(() {
+                      _resetProgress();
                       _manual = !_manual;
                       _origin = null;
                       _walk = null;
@@ -229,6 +386,89 @@ class _WalkingRoutePageState extends State<WalkingRoutePage> {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _JourneySummary extends StatelessWidget {
+  const _JourneySummary({
+    required this.walk,
+    required this.fraction,
+    required this.status,
+    required this.showProgress,
+    required this.uncertain,
+  });
+  final _Walk walk;
+  final double fraction;
+  final String status;
+  final bool showProgress, uncertain;
+
+  @override
+  Widget build(BuildContext context) {
+    final meters = walk.meters * (1 - fraction);
+    final minutes = (walk.seconds * (1 - fraction) / 60).ceil();
+    final duration = minutes < 60
+        ? '$minutes min'
+        : '${minutes ~/ 60} h ${(minutes % 60).toString().padLeft(2, "0")}';
+    final distance = meters < 1000
+        ? '${meters.round()} m'
+        : '${(meters / 1000).toStringAsFixed(2).replaceAll(".", ",")} km';
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: pine,
+        borderRadius: BorderRadius.circular(22),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.directions_walk, color: Colors.white),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  status,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Text(
+            uncertain
+                ? 'Dernière estimation'
+                : showProgress
+                ? 'Trajet restant'
+                : 'Trajet prévu',
+            style: const TextStyle(color: Colors.white70),
+          ),
+          Text(
+            '$distance  ·  $duration à pied',
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 24,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          if (showProgress) ...[
+            gap,
+            LinearProgressIndicator(
+              value: fraction,
+              color: Colors.white,
+              backgroundColor: Colors.white24,
+            ),
+          ],
+          const SizedBox(height: 10),
+          Text(
+            'Le chemin cartographié arrive à environ ${walk.gap.round()} m du repère de l’entrée.',
+            style: const TextStyle(color: Colors.white70),
+          ),
+        ],
       ),
     );
   }
