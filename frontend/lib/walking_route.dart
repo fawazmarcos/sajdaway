@@ -84,8 +84,9 @@ class _WalkingRoutePageState extends State<WalkingRoutePage>
 
   void _listen() {
     if (_gps != null ||
-        WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed)
+        WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
       return;
+    }
     _gps =
         Geolocator.getPositionStream(
           locationSettings: const LocationSettings(
