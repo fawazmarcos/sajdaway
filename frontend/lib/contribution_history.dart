@@ -153,11 +153,7 @@ class _ContributionHistoryState extends State<ContributionHistory> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      title: const Text('Mes contributions'),
-      foregroundColor: pine,
-    ),
+    appBar: SectionBar('Mes contributions'),
     body: SafeArea(
       child: RefreshIndicator(
         onRefresh: _load,

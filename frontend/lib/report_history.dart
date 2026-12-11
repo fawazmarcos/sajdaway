@@ -70,14 +70,8 @@ class _ReportHistoryState extends State<ReportHistory> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: const Text(
-        'Mon compte',
-        style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
-      ),
-      scrolledUnderElevation: 0,
-      foregroundColor: pine,
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+    appBar: SectionBar(
+      'Mon compte',
       actions: [
         IconButton(
           tooltip: 'Actualiser',

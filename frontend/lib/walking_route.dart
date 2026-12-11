@@ -256,7 +256,7 @@ class _WalkingRoutePageState extends State<WalkingRoutePage>
       );
     }
     return Scaffold(
-      appBar: AppBar(title: const Text('Itinéraire à pied')),
+      appBar: SectionBar('Itinéraire à pied'),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(18),

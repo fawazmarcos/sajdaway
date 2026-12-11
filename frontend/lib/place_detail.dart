@@ -65,89 +65,142 @@ class MosqueDetailsPage extends StatefulWidget {
 }
 
 class _MosqueDetailsPageState extends State<MosqueDetailsPage> {
-  Future<_Detail?>? _request;
-  Future<_Detail?> _load() async {
-    final detail = await widget.api.detail(widget.mosque);
-    if (mounted && detail == null) widget.onRemoved();
-    return detail;
+  Future<void>? _pending;
+  _Detail? _detail;
+  bool _failed = false;
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _refresh();
+  }
+
+  Future<void> _refresh() =>
+      _pending ??= _load().whenComplete(() => _pending = null);
+
+  Future<void> _load() async {
+    setState(() => _loading = true);
+    try {
+      final data = await widget.api.detail(widget.mosque);
+      if (!mounted) return;
+      setState(() {
+        _detail = data;
+        _failed = false;
+      });
+      if (data == null) widget.onRemoved();
+    } catch (error) {
+      if (error is! Exception && error is! TypeError) rethrow;
+      if (mounted) {
+        setState(() {
+          _failed = true;
+          _detail = null;
+        });
+      }
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
   }
 
   @override
-  Widget build(BuildContext context) => FutureBuilder<_Detail?>(
-    future: _request ??= _load(),
-    builder: (context, snapshot) {
-      final waiting = snapshot.connectionState != ConnectionState.done;
-      final failed = snapshot.hasError;
-      final detail = snapshot.data;
-      if (!waiting && detail != null) {
-        return _PublishedPlace(
-          mosque: detail.mosque,
-          photos: detail.photos,
-          api: widget.api,
-        );
-      }
-      return Scaffold(
-        appBar: AppBar(title: const Text('SajdaWay')),
-        body: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(28),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (waiting)
-                  const CircularProgressIndicator(
-                    semanticsLabel: 'Actualisation de la fiche',
-                  )
-                else
-                  Icon(
-                    failed
-                        ? Icons.cloud_off_outlined
-                        : Icons.location_off_outlined,
-                    size: 46,
-                    color: pine,
-                  ),
-                gap,
-                Text(
-                  waiting
-                      ? 'Actualisation de la fiche…'
-                      : failed
-                      ? 'Fiche non chargée'
-                      : 'Fiche indisponible',
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontFamily: 'Georgia',
-                    fontSize: 24,
-                    color: pine,
-                    fontWeight: FontWeight.bold,
-                  ),
+  Widget build(BuildContext context) {
+    if (_detail case final detail?) {
+      return _PublishedPlace(
+        mosque: detail.mosque,
+        photos: detail.photos,
+        api: widget.api,
+        onRefresh: _refresh,
+      );
+    }
+    final place = widget.mosque;
+    final unavailable = !_loading && !_failed;
+    return Scaffold(
+      appBar: const SectionBar('Fiche du lieu'),
+      body: SafeArea(
+        child: RefreshIndicator(
+          onRefresh: _refresh,
+          color: pine,
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+            children: [
+              Container(
+                decoration: BoxDecoration(
+                  color: pine,
+                  borderRadius: BorderRadius.circular(24),
                 ),
-                if (!waiting) ...[
-                  gap,
-                  Text(
-                    failed
-                        ? 'Impossible de charger les informations à jour. Réessayez dans un instant.'
-                        : 'Ce lieu ne figure plus dans les résultats publics.',
-                    textAlign: TextAlign.center,
-                  ),
-                  gap,
-                  if (failed)
-                    FilledButton.icon(
-                      onPressed: () => setState(() {
-                        _request = null;
-                      }),
-                      icon: const Icon(Icons.refresh),
-                      label: const Text('Réessayer'),
+                padding: const EdgeInsets.all(22),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Icon(
+                      Icons.mosque_outlined,
+                      color: Color(0xffffdc99),
+                      size: 32,
                     ),
-                  TextButton(
-                    onPressed: () => Navigator.pop(context),
-                    child: const Text('Retour à la recherche'),
+                    gap,
+                    Text(
+                      unavailable ? 'Lieu retiré' : _placeTitle(place),
+                      style: const TextStyle(
+                        fontFamily: 'Georgia',
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
+                        fontSize: 28,
+                      ),
+                    ),
+                    if (!unavailable)
+                      Text(
+                        [
+                          place.city,
+                          place.country,
+                        ].where((v) => v.isNotEmpty).join(' · '),
+                        style: const TextStyle(color: Colors.white70),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 28),
+              if (_loading)
+                const LinearProgressIndicator(
+                  semanticsLabel: 'Chargement de la fiche',
+                ),
+              gap,
+              Text(
+                _loading
+                    ? 'Actualisation de la fiche…'
+                    : _failed
+                    ? 'Fiche non chargée'
+                    : 'Fiche indisponible',
+                style: const TextStyle(
+                  fontSize: 22,
+                  fontFamily: 'Georgia',
+                  color: pine,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              if (!_loading) ...[
+                const SizedBox(height: 8),
+                Text(
+                  _failed
+                      ? 'Vérifiez votre connexion, puis tirez vers le bas ou réessayez.'
+                      : 'Ce lieu ne figure plus dans les résultats publics.',
+                ),
+                gap,
+                if (_failed)
+                  FilledButton.icon(
+                    onPressed: _refresh,
+                    icon: const Icon(Icons.refresh),
+                    label: const Text('Réessayer'),
                   ),
-                ],
+                TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: const Text('Retour à la recherche'),
+                ),
               ],
-            ),
+            ],
           ),
         ),
-      );
-    },
-  );
+      ),
+    );
+  }
 }

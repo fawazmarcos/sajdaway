@@ -131,10 +131,10 @@ class DirectoryResults extends ChangeNotifier {
     notifyListeners();
   }
 
-  void replace(DirectoryQuery query) {
+  Future<void> replace(DirectoryQuery query) {
     _query = query;
     _reset();
-    unawaited(_load());
+    return _load();
   }
 
   void remove(int id) {

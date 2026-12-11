@@ -3,6 +3,49 @@ import 'package:flutter/material.dart';
 const pine = Color(0xff064f45);
 const gap = SizedBox(height: 16);
 
+class SectionBar extends StatelessWidget implements PreferredSizeWidget {
+  const SectionBar(this.label, {super.key, this.actions, this.locked = false});
+  final String label;
+  final List<Widget>? actions;
+  final bool locked;
+  @override
+  Size get preferredSize => const Size.fromHeight(60);
+  @override
+  Widget build(BuildContext context) => AppBar(
+    backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+    surfaceTintColor: Colors.transparent,
+    foregroundColor: pine,
+    scrolledUnderElevation: 0,
+    centerTitle: false,
+    titleSpacing: 6,
+    toolbarHeight: 60,
+    leading: Padding(
+      padding: const EdgeInsets.all(6),
+      child: IconButton.filledTonal(
+        tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+        style: IconButton.styleFrom(
+          backgroundColor: const Color(0xffe5efe8),
+          foregroundColor: pine,
+        ),
+        icon: const BackButtonIcon(),
+        onPressed: locked ? null : () => Navigator.maybePop(context),
+      ),
+    ),
+    title: Text(
+      label,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: const TextStyle(
+        fontFamily: 'Georgia',
+        fontWeight: FontWeight.bold,
+        color: pine,
+        fontSize: 21,
+      ),
+    ),
+    actions: actions,
+  );
+}
+
 class Journey extends StatelessWidget {
   const Journey({
     super.key,
@@ -19,19 +62,7 @@ class Journey extends StatelessWidget {
   Widget build(BuildContext context) => PopScope(
     canPop: !sending,
     child: Scaffold(
-      appBar: AppBar(
-        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-        foregroundColor: pine,
-        centerTitle: true,
-        automaticallyImplyLeading: false,
-        leading: BackButton(
-          onPressed: sending ? () {} : () => Navigator.maybePop(context),
-        ),
-        title: const Text(
-          'SajdaWay',
-          style: TextStyle(fontWeight: FontWeight.w800, letterSpacing: -.7),
-        ),
-      ),
+      appBar: SectionBar(category, locked: sending),
       body: SafeArea(
         top: false,
         child: SingleChildScrollView(
@@ -62,17 +93,6 @@ class Journey extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          category,
-                          style: const TextStyle(
-                            color: Color(0xffffdc99),
-                            letterSpacing: 1.4,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                            shadows: [Shadow(blurRadius: 8)],
-                          ),
-                        ),
-                        const SizedBox(height: 8),
                         Text(
                           title,
                           style: const TextStyle(

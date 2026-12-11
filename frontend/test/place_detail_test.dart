@@ -25,6 +25,39 @@ void main() {
   }
 
   testWidgets(
+    'Tirer sur une fiche courte en erreur puis sur la fiche publiée',
+    (t) async {
+      var calls = 0;
+      await open(t, (_) async {
+        calls++;
+        if (calls == 1) return http.Response('', 503);
+        if (calls == 3) return http.Response('', 410);
+        return detail(place(7, 'Entrée vérifiée'));
+      });
+      expect(find.text('Fiche non chargée'), findsOneWidget);
+      Future<void> pull() async {
+        final list = find
+            .descendant(
+              of: find.byType(RefreshIndicator).last,
+              matching: find.byType(ListView),
+            )
+            .first;
+        await t.dragFrom(
+          t.getTopLeft(list) + const Offset(40, 45),
+          const Offset(0, 375),
+        );
+        await t.pumpAndSettle();
+      }
+
+      await pull();
+      expect(find.text('Entrée vérifiée'), findsOneWidget);
+      await pull();
+      expect(find.text('Fiche indisponible'), findsOneWidget);
+      expect(find.text('Ouvrir l’itinéraire'), findsNothing);
+      expect(calls, 3);
+    },
+  );
+  testWidgets(
     'Chaque ouverture relit la signature et la date sans réutiliser les données privées',
     (t) async {
       var count = 0;

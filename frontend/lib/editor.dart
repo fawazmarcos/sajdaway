@@ -24,16 +24,7 @@ class _Editor extends StatelessWidget {
     return PopScope(
       canPop: !busy,
       child: Scaffold(
-        appBar: AppBar(
-          title: Text(
-            title,
-            style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700),
-          ),
-          centerTitle: true,
-          foregroundColor: pine,
-          backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-          surfaceTintColor: Colors.transparent,
-        ),
+        appBar: SectionBar(title, locked: busy),
         body: SafeArea(
           bottom: false,
           child: SingleChildScrollView(

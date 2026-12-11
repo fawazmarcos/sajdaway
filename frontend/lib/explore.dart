@@ -125,9 +125,9 @@ class _MosqueSearchPageState extends State<MosqueSearchPage> {
     );
   }
 
-  void _load() {
+  Future<void> _load() {
     _draftWindow.value = null;
-    _results.replace((
+    return _results.replace((
       city: _city,
       text: _query,
       nearby: _area,
@@ -342,141 +342,155 @@ class _MosqueSearchPageState extends State<MosqueSearchPage> {
     return Scaffold(
       body: SafeArea(
         bottom: false,
-        child: CustomScrollView(
-          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-          slivers: [
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
-                child: Column(
-                  children: [
-                    _Brand(() {
-                      if (mounted) _submit(_search.text, refresh: true);
-                    }),
-                    const SizedBox(height: 10),
-                    if (MediaQuery.sizeOf(context).height > 650)
-                      _Cover(
-                        _area != null
-                            ? 'AUTOUR DE MOI'
-                            : _window == null
-                            ? (_city == null
-                                  ? 'ANNUAIRE MONDIAL'
-                                  : '${_city!.name}  •  ${_city!.country}'
-                                        .toUpperCase())
-                            : 'ZONE DE LA CARTE',
-                      ),
-                    const SizedBox(height: 16),
-                    Material(
-                      color: Colors.white,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(18),
-                        side: const BorderSide(color: Color(0xffe5e4dc)),
-                      ),
-                      child: ValueListenableBuilder(
-                        valueListenable: _search,
-                        builder: (context, value, _) => TextField(
-                          controller: _search,
-                          maxLength: 120,
-                          onChanged: _onChanged,
-                          onSubmitted: _submit,
-                          textInputAction: TextInputAction.search,
-                          decoration: InputDecoration(
-                            filled: false,
-                            counterText: '',
-                            border: InputBorder.none,
-                            contentPadding: const EdgeInsets.symmetric(
-                              vertical: 17,
+        child: RefreshIndicator(
+          color: pine,
+          onRefresh: () async {
+            if (_starting) return;
+            _debounce?.cancel();
+            _debounce = null;
+            setState(() => _query = _search.text.trim());
+            await _load();
+          },
+          child: CustomScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            slivers: [
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
+                  child: Column(
+                    children: [
+                      _Brand(() {
+                        if (mounted) _submit(_search.text, refresh: true);
+                      }),
+                      const SizedBox(height: 10),
+                      if (MediaQuery.sizeOf(context).height > 650)
+                        _Cover(
+                          _area != null
+                              ? 'AUTOUR DE MOI'
+                              : _window == null
+                              ? (_city == null
+                                    ? 'ANNUAIRE MONDIAL'
+                                    : '${_city!.name}  •  ${_city!.country}'
+                                          .toUpperCase())
+                              : 'ZONE DE LA CARTE',
+                        ),
+                      const SizedBox(height: 16),
+                      Material(
+                        color: Colors.white,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(18),
+                          side: const BorderSide(color: Color(0xffe5e4dc)),
+                        ),
+                        child: ValueListenableBuilder(
+                          valueListenable: _search,
+                          builder: (context, value, _) => TextField(
+                            controller: _search,
+                            maxLength: 120,
+                            onChanged: _onChanged,
+                            onSubmitted: _submit,
+                            textInputAction: TextInputAction.search,
+                            decoration: InputDecoration(
+                              filled: false,
+                              counterText: '',
+                              border: InputBorder.none,
+                              contentPadding: const EdgeInsets.symmetric(
+                                vertical: 17,
+                              ),
+                              hintText: 'Mosquée ou quartier',
+                              hintStyle: const TextStyle(
+                                color: Color(0xff65736e),
+                                letterSpacing: 0,
+                              ),
+                              prefixIcon: const Icon(
+                                Icons.search_rounded,
+                                color: _pine,
+                              ),
+                              suffixIcon: value.text.isEmpty
+                                  ? null
+                                  : IconButton(
+                                      tooltip: 'Effacer la recherche',
+                                      onPressed: () {
+                                        _search.clear();
+                                        _submit('');
+                                      },
+                                      icon: const Icon(Icons.close),
+                                    ),
                             ),
-                            hintText: 'Mosquée ou quartier',
-                            hintStyle: const TextStyle(
-                              color: Color(0xff65736e),
-                              letterSpacing: 0,
-                            ),
-                            prefixIcon: const Icon(
-                              Icons.search_rounded,
-                              color: _pine,
-                            ),
-                            suffixIcon: value.text.isEmpty
-                                ? null
-                                : IconButton(
-                                    tooltip: 'Effacer la recherche',
-                                    onPressed: () {
-                                      _search.clear();
-                                      _submit('');
-                                    },
-                                    icon: const Icon(Icons.close),
-                                  ),
                           ),
                         ),
                       ),
-                    ),
-                    const SizedBox(height: 8),
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: Wrap(
-                        spacing: 8,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          TextButton.icon(
-                            onPressed: _chooseCity,
-                            icon: const Icon(
-                              Icons.location_on_outlined,
-                              size: 18,
-                            ),
-                            label: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Flexible(
-                                  child: Text(
-                                    _window == null
-                                        ? (_area == null
-                                              ? (_city?.name ??
-                                                    'Choisir une ville')
-                                              : 'Choisir une ville')
-                                        : 'Changer de ville',
-                                    overflow: TextOverflow.ellipsis,
+                      const SizedBox(height: 8),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: Wrap(
+                          spacing: 8,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            TextButton.icon(
+                              onPressed: _chooseCity,
+                              icon: const Icon(
+                                Icons.location_on_outlined,
+                                size: 18,
+                              ),
+                              label: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Flexible(
+                                    child: Text(
+                                      _window == null
+                                          ? (_area == null
+                                                ? (_city?.name ??
+                                                      'Choisir une ville')
+                                                : 'Choisir une ville')
+                                          : 'Changer de ville',
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
                                   ),
-                                ),
-                                const Icon(Icons.expand_more, size: 17),
-                              ],
+                                  const Icon(Icons.expand_more, size: 17),
+                                ],
+                              ),
                             ),
-                          ),
-                          if (_window != null)
-                            InputChip(
-                              label: const Text('Zone de la carte'),
-                              deleteButtonTooltipMessage: 'Revenir à la ville',
-                              onDeleted: () {
-                                _window = null;
-                                _submit(_search.text, refresh: true);
-                              },
-                            )
-                          else
-                            _NearbyControl(
-                              key: ValueKey(_cityVersion),
-                              area: _area,
-                              locate: widget.locate,
-                              onIntent: _manualIntent,
-                              onChange: (area) {
-                                _automatic = area != null;
-                                _locationVersion++;
-                                _lastFix = area == null ? null : DateTime.now();
-                                unawaited(_rememberNearby(_automatic));
-                                _area = area;
-                                _submit(_search.text, refresh: true);
-                              },
-                            ),
-                        ],
+                            if (_window != null)
+                              InputChip(
+                                label: const Text('Zone de la carte'),
+                                deleteButtonTooltipMessage:
+                                    'Revenir à la ville',
+                                onDeleted: () {
+                                  _window = null;
+                                  _submit(_search.text, refresh: true);
+                                },
+                              )
+                            else
+                              _NearbyControl(
+                                key: ValueKey(_cityVersion),
+                                area: _area,
+                                locate: widget.locate,
+                                onIntent: _manualIntent,
+                                onChange: (area) {
+                                  _automatic = area != null;
+                                  _locationVersion++;
+                                  _lastFix = area == null
+                                      ? null
+                                      : DateTime.now();
+                                  unawaited(_rememberNearby(_automatic));
+                                  _area = area;
+                                  _submit(_search.text, refresh: true);
+                                },
+                              ),
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
-            ),
-            ListenableBuilder(
-              listenable: _results,
-              builder: (context, _) => _resultSlivers(),
-            ),
-          ],
+              ListenableBuilder(
+                listenable: _results,
+                builder: (context, _) => _resultSlivers(),
+              ),
+            ],
+          ),
         ),
       ),
       bottomNavigationBar: MediaQuery.viewInsetsOf(context).bottom > 0
