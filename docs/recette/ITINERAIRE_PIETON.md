@@ -34,3 +34,7 @@ Avec un départ GPS, SajdaWay suit la marche pendant la consultation de l’écr
 Les mises à jour sont calculées sur le téléphone. Une mesure ancienne est ignorée, une précision supérieure à 35 m suspend la progression et un écart de plus de 45 m au chemin affiche « Hors du tracé ». Le recalcul nécessite une action explicite. Une mesure précise à 15 m ou mieux, dans un rayon de 15 m de l’entrée, termine le suivi. Le bouton de pause, la fermeture de l’écran et le passage en arrière-plan interrompent l’écoute GPS.
 
 Lors de la recette en mouvement du 11 décembre sur l’iPhone 17 Pro Max simulé à Cotonou, l’écran est passé de 360 m et 5 min à 151 m et 3 min. Le déplacement hors du chemin a déclenché l’état prévu ; le retour au repère a terminé la progression. Pour reproduire ce scénario, ajouter le paramètre de compilation `WALK_MOVEMENT=true` au test et injecter successivement le point imprimé sous `WALK_MOVE`, une position distante du trajet puis les coordonnées de l’entrée.
+
+### Explorer la carte pendant le trajet
+
+Le bouton plein écran agrandit la carte et conserve le cadrage. Utiliser un doigt pour déplacer la vue, deux doigts pour zoomer ou tourner, ou les commandes visibles pour régler le zoom, tourner de 45° et remettre le nord en haut. La vue d’ensemble cadre le trajet ; la cible revient au marcheur, au départ choisi ou à l’entrée selon les données disponibles. Le bouton de réduction ou le retour système quitte le plein écran. Ces actions agissent uniquement sur la carte et ne redemandent aucun trajet au serveur.

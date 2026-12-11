@@ -49,6 +49,8 @@ class WalkingRoutePage extends StatefulWidget {
 class _WalkingRoutePageState extends State<WalkingRoutePage>
     with WidgetsBindingObserver {
   final _client = http.Client();
+  final _mapKey = GlobalKey();
+  bool _expanded = false;
   LatLng? _origin;
   _Walk? _walk;
   String? _error;
@@ -228,6 +230,31 @@ class _WalkingRoutePageState extends State<WalkingRoutePage>
   @override
   Widget build(BuildContext context) {
     final walk = _walk;
+    final map = _MosqueMap(
+      key: _mapKey,
+      expanded: _expanded,
+      onExpand: () => setState(() => _expanded = !_expanded),
+      mosques: [widget.mosque],
+      height: MediaQuery.sizeOf(context).height * .41,
+      origin: _origin,
+      livePosition: _live,
+      route: walk?.points ?? const [],
+      onSelect: !_busy && _manual
+          ? (point) => setState(() {
+              _origin = point;
+              _error = null;
+            })
+          : null,
+    );
+    if (_expanded) {
+      return PopScope(
+        canPop: false,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) setState(() => _expanded = false);
+        },
+        child: Scaffold(body: SafeArea(child: map)),
+      );
+    }
     return Scaffold(
       appBar: AppBar(title: const Text('Itinéraire à pied')),
       body: SafeArea(
@@ -245,19 +272,7 @@ class _WalkingRoutePageState extends State<WalkingRoutePage>
             ),
             Text('${widget.mosque.city} · ${widget.mosque.country}'),
             gap,
-            _MosqueMap(
-              mosques: [widget.mosque],
-              height: MediaQuery.sizeOf(context).height * .41,
-              origin: _origin,
-              livePosition: _live,
-              route: walk?.points ?? const [],
-              onSelect: !_busy && _manual
-                  ? (point) => setState(() {
-                      _origin = point;
-                      _error = null;
-                    })
-                  : null,
-            ),
+            map,
             gap,
             if (walk != null) ...[
               _JourneySummary(
