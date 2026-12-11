@@ -6,6 +6,8 @@ class _MosqueMap extends StatefulWidget {
     required this.height,
     this.onOpen,
     this.origin,
+    this.route = const [],
+    this.onSelect,
     this.window,
     this.onMove,
   });
@@ -13,6 +15,8 @@ class _MosqueMap extends StatefulWidget {
   final List<Mosque> mosques;
   final double height;
   final ValueChanged<Mosque>? onOpen;
+  final List<LatLng> route;
+  final ValueChanged<LatLng>? onSelect;
   final LatLng? origin;
   final MapCamera? window;
   final ValueChanged<MapCamera>? onMove;
@@ -38,6 +42,7 @@ class _MosqueMapState extends State<_MosqueMap> {
 
     final points = <LatLng>{
       ?origin,
+      ...widget.route,
       for (final mosque in mosques) mosque.position,
     }.toList();
 
@@ -50,6 +55,7 @@ class _MosqueMapState extends State<_MosqueMap> {
             child: FlutterMap(
               key: ValueKey(window == null ? Object.hashAll(points) : null),
               options: MapOptions(
+                onTap: (_, point) => widget.onSelect?.call(point),
                 onPositionChanged: (camera, gesture) {
                   if (gesture) widget.onMove?.call(camera);
                 },
@@ -77,14 +83,29 @@ class _MosqueMapState extends State<_MosqueMap> {
                   urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
                   userAgentPackageName: 'com.sajdaway.app',
                 ),
+                if (widget.route.isNotEmpty)
+                  PolylineLayer(
+                    polylines: [
+                      Polyline(
+                        points: widget.route,
+                        color: pine,
+                        strokeWidth: 5,
+                        borderColor: Colors.white,
+                        borderStrokeWidth: 2,
+                      ),
+                    ],
+                  ),
                 MarkerLayer(
                   markers: [
                     if (origin != null)
                       Marker(
                         point: origin,
-                        child: const Tooltip(
-                          message: 'Votre position',
-                          child: DecoratedBox(
+                        child: Tooltip(
+                          message:
+                              widget.onSelect != null || widget.route.isNotEmpty
+                              ? 'Départ'
+                              : 'Votre position',
+                          child: const DecoratedBox(
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
                               color: Color(0x33235ed3),

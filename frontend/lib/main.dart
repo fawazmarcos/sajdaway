@@ -42,6 +42,7 @@ part 'city_picker.dart';
 part 'nearby.dart';
 part 'place.dart';
 part 'directions.dart';
+part 'walking_route.dart';
 part 'place_detail.dart';
 part 'place_gallery.dart';
 part 'place_map.dart';

@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\V1\ContributionController;
 use App\Http\Controllers\Api\V1\MosqueController;
 use App\Http\Controllers\Api\V1\PasswordController;
 use App\Http\Controllers\Api\V1\ReportController;
+use App\Http\Controllers\Api\V1\WalkingRouteController;
 use Illuminate\Support\Facades\Route;
 
 // Reject invalid and oversized identifiers before implicit binding on both SQL engines.
@@ -15,6 +16,7 @@ Route::prefix('v1')->where($identifiers)->group(function (): void {
     Route::post('/auth/register', [AuthController::class, 'register'])->middleware('throttle:registration');
     Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:login');
     Route::middleware('throttle:60,1')->group(function (): void {
+        Route::post('/mosques/{mosque}/walking-route', WalkingRouteController::class)->middleware('throttle:10,1,walking');
         Route::get('/mosques/cities', [MosqueController::class, 'cities']);
         Route::post('/mosques/area', [MosqueController::class, 'index'])->name('mosques.area');
         Route::post('/mosques/nearby', [MosqueController::class, 'index']);

@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'walking' => ['url' => env('WALKING_ROUTER_URL', in_array(env('APP_ENV'), ['local', 'testing'], true) ? 'https://routing.openstreetmap.de/routed-foot' : null)],
 
     /*
     |--------------------------------------------------------------------------

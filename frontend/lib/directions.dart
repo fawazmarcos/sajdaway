@@ -45,10 +45,14 @@ class _DirectionsSheetState extends State<DirectionsSheet> {
       } else {
         // Only the published destination leaves SajdaWay. The navigation app chooses the origin.
         final uri = action == _DestinationAction.apple
-            ? Uri.https('maps.apple.com', '/', {'daddr': _coordinates})
+            ? Uri.https('maps.apple.com', '/', {
+                'daddr': _coordinates,
+                'dirflg': 'w',
+              })
             : Uri.https('www.google.com', '/maps/dir/', {
                 'api': '1',
                 'destination': _coordinates,
+                'travelmode': 'walking',
               });
         success = await widget.open(uri).timeout(const Duration(seconds: 10));
       }

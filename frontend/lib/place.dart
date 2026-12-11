@@ -146,12 +146,11 @@ class _PublishedPlace extends StatelessWidget {
       bottomNavigationBar: SafeArea(
         minimum: const EdgeInsets.fromLTRB(20, 8, 20, 12),
         child: FilledButton.icon(
-          onPressed: () => showModalBottomSheet<void>(
-            context: context,
-            useSafeArea: true,
-            isScrollControlled: true,
-            showDragHandle: true,
-            builder: (_) => DirectionsSheet(mosque: mosque),
+          onPressed: () => Navigator.push(
+            context,
+            MaterialPageRoute<void>(
+              builder: (_) => WalkingRoutePage(mosque: mosque),
+            ),
           ),
           icon: const Icon(Icons.near_me_outlined),
           label: const Text('Ouvrir l’itinéraire'),

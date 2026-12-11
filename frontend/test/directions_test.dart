@@ -71,8 +71,12 @@ void main() {
         expect(
           url.queryParameters,
           apple
-              ? {'daddr': '6.3608,2.4541'}
-              : {'api': '1', 'destination': '6.3608,2.4541'},
+              ? {'daddr': '6.3608,2.4541', 'dirflg': 'w'}
+              : {
+                  'api': '1',
+                  'destination': '6.3608,2.4541',
+                  'travelmode': 'walking',
+                },
         );
         expect(find.byType(DirectionsSheet), findsNothing);
         expect(find.text('Ouvrir'), findsOneWidget);
@@ -176,9 +180,14 @@ void main() {
       );
       await t.pumpAndSettle();
       await tap(t, 'Ouvrir l’itinéraire');
-      expect(find.text('-6.5,-2.25'), findsOneWidget);
-      expect(find.textContaining('Lieu fictif'), findsNothing);
-      await t.tap(find.byTooltip('Fermer'));
+      expect(find.text('Itinéraire à pied'), findsOneWidget);
+      final entry = t
+          .widget<WalkingRoutePage>(find.byType(WalkingRoutePage))
+          .mosque
+          .position;
+      expect(entry.latitude, -6.5);
+      expect(entry.longitude, -2.25);
+      await t.pageBack();
       await t.pumpAndSettle();
       expect(find.text('Nouvelle entrée'), findsOneWidget);
     },
