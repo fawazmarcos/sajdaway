@@ -21,6 +21,7 @@ class MosqueSearchPage extends StatefulWidget {
 class _MosqueSearchPageState extends State<MosqueSearchPage> {
   final _search = TextEditingController();
   late final _client = widget.client ?? http.Client();
+  final _prayer = <PrayerFeature>{};
   Nearby? _area;
   Timer? _debounce;
   bool _showMap = false;
@@ -34,7 +35,7 @@ class _MosqueSearchPageState extends State<MosqueSearchPage> {
     if (widget.loadMosques case final load?) {
       return (items: await load(query.text), next: null);
     }
-    return _api.searchPage(query, cursor);
+    return _api.searchPage(query, cursor, prayer: _prayer);
   });
 
   late final AppLifecycleListener _lifecycle;
@@ -271,12 +272,22 @@ class _MosqueSearchPageState extends State<MosqueSearchPage> {
                 if (!waiting && items.isEmpty && error == null) ...[
                   gap,
                   Text(
-                    _window != null
+                    _prayer.isNotEmpty
+                        ? 'Aucun lieu avec tous ces renseignements confirmés dans cette recherche.'
+                        : _window != null
                         ? 'Aucune mosquée dans cette zone. Déplacez la carte ou élargissez la vue.'
                         : _area == null
                         ? 'Aucune mosquée trouvée.'
                         : 'Aucune mosquée dans ce rayon. Modifiez le rayon ou revenez à la recherche sans GPS.',
                   ),
+                  if (_prayer.isNotEmpty)
+                    TextButton(
+                      onPressed: () {
+                        _prayer.clear();
+                        _submit(_search.text, refresh: true);
+                      },
+                      child: const Text('Retirer les filtres de prière'),
+                    ),
                   if (_query.isNotEmpty)
                     TextButton(
                       onPressed: () {
@@ -451,6 +462,19 @@ class _MosqueSearchPageState extends State<MosqueSearchPage> {
                                 ],
                               ),
                             ),
+                            for (final feature in PrayerFeature.values)
+                              FilterChip(
+                                label: Text(feature.shortLabel),
+                                selected: _prayer.contains(feature),
+                                onSelected: (chosen) {
+                                  if (chosen) {
+                                    _prayer.add(feature);
+                                  } else {
+                                    _prayer.remove(feature);
+                                  }
+                                  _submit(_search.text, refresh: true);
+                                },
+                              ),
                             if (_window != null)
                               InputChip(
                                 label: const Text('Zone de la carte'),

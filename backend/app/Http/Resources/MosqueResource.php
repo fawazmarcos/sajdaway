@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Models\PrayerObservation;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -14,6 +15,7 @@ class MosqueResource extends JsonResource
         $signed = $source?->signed_by_author && $source->status === 'published' && $author?->contributor_visibility === $source->visibility;
 
         return [
+            'prayer' => $this->when($request->routeIs('mosques.show'), fn () => (object) PrayerObservation::where('mosque_id', $this->id)->where('status', 'verified')->get()->mapWithKeys(fn ($row) => [$row->feature => ['available' => $row->available, 'entrance' => $row->entrance, 'verified_on' => $row->reviewed_at->toDateString()]])->all()),
             'photo_ids' => $this->when($request->routeIs('mosques.show'), fn () => $source?->status === 'published' ? $source->photos->modelKeys() : []),
             'signature' => $signed ? match ($source->visibility) {
                 'public' => $author->name,

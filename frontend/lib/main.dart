@@ -42,6 +42,7 @@ part 'directory.dart';
 part 'city_picker.dart';
 part 'nearby.dart';
 part 'place.dart';
+part 'prayer.dart';
 part 'directions.dart';
 part 'walking_route.dart';
 part 'place_detail.dart';
@@ -286,6 +287,7 @@ class MosqueApi {
     required double longitude,
     required List<Uint8List> photos,
     Proposal? correction,
+    Map<String, String> prayer = const {},
     bool removePhotos = false,
     String description = '',
     Signature signature = Signature.anonymous,
@@ -318,6 +320,9 @@ class MosqueApi {
             'latitude': latitude.toString(),
             'longitude': longitude.toString(),
             'visibility': signature.name,
+            for (final answer in prayer.entries)
+              'prayer[${answer.key}]': answer.value,
+            if (correction != null && prayer.isEmpty) 'clear_prayer': '1',
           });
     if (photos.length > maxPhotos) throw const FormFailure('5 photos maximum.');
     for (final (index, photo) in photos.indexed) {
@@ -358,6 +363,7 @@ class Mosque {
     required this.description,
     this.signature,
     this.distanceKm,
+    this.prayer = const {},
     this.city = '',
     this.country = '',
     required this.position,
@@ -372,6 +378,7 @@ class Mosque {
       address: json['address'] as String?,
       city: json['city'] as String? ?? '',
       country: json['country'] as String? ?? '',
+      prayer: _prayerFacts(json['prayer']),
       distanceKm: (json['distance_km'] as num?)?.toDouble(),
       signature: json['signature'] as String?,
       description: json['description'] as String?,
@@ -390,6 +397,7 @@ class Mosque {
   final String? address;
   final String? description, signature;
   final String city, country;
+  final Map<PrayerFeature, PrayerFact> prayer;
   final double? distanceKm;
   String? get distanceLabel {
     final km = distanceKm;

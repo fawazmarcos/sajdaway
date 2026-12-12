@@ -240,3 +240,7 @@ Après cette recette, M10-A a produit le [carnet terrain des 16 candidats de Cot
 L’import du registre vérifie les justificatifs requis avant écriture et conserve la date du constat. Le seeder de démonstration est réservé au développement et aux tests. La notice publique est accessible depuis le mobile. La restauration SQLite et le contrôle des originaux privés ont été exercés en isolation.
 
 **Décision de recette : ouverture publique différée.** M10 reste ouvert pour les visites, les droits et décisions des fiches retenues, les mesures de coût, la validation de la notice et la reprise sur l’hébergement cible. Le [dossier de décision](recette/m10/DECISION_PILOTE.md) précise les preuves attendues et la prochaine revue.
+
+## Complément du MVP · Prier sur place
+
+Les fiches, la recherche mobile et le portail de modération prennent en charge la Joumou’a, l’espace de prière pour les femmes et les ablutions. La [recette fonctionnelle](recette/PRIER_SUR_PLACE.md) décrit les décisions de publication et le contrôle à réaliser lors des visites M10-B.

@@ -81,6 +81,7 @@ class _ContributionPageState extends State<ContributionPage> {
   }
 
   bool _removePhotos = false;
+  final _prayer = <String, String>{};
   Signature _signature = Signature.anonymous;
   String? _credit;
   bool _sign = false;
@@ -89,6 +90,7 @@ class _ContributionPageState extends State<ContributionPage> {
   void initState() {
     super.initState();
     if (widget.correction case final item?) {
+      _prayer.addAll(item.prayer);
       _labelPoint = item.point;
       _city.text = item.city;
       _country.text = item.country;
@@ -202,6 +204,9 @@ class _ContributionPageState extends State<ContributionPage> {
         _name.text = draft.name;
         _address.text = draft.address;
         _description.text = draft.description;
+        _prayer
+          ..clear()
+          ..addAll(draft.prayer);
         _photos.addAll(draft.photos);
         if (draft.point case final point?) {
           _entranceKey.currentState?.restoreDraft(point);
@@ -243,6 +248,7 @@ class _ContributionPageState extends State<ContributionPage> {
         point: _entranceKey.currentState?.draft,
         photos: _photos,
         missing: false,
+        prayer: _prayer,
         city: _labelPoint == _entranceKey.currentState?.draft ? _city.text : '',
         country: _labelPoint == _entranceKey.currentState?.draft
             ? _country.text
@@ -289,6 +295,7 @@ class _ContributionPageState extends State<ContributionPage> {
           latitude: point.latitude,
           longitude: point.longitude,
           correction: widget.correction,
+          prayer: _prayer,
           description: _description.text.trim(),
           removePhotos: _removePhotos,
           photos: _photos,
@@ -457,6 +464,13 @@ class _ContributionPageState extends State<ContributionPage> {
         }),
       ),
       gap,
+      ExpansionTile(
+        title: const Text('Prier sur place'),
+        subtitle: const Text('Renseignements facultatifs'),
+        children: [
+          _PrayerFields(_prayer, () => setState(() {}), enabled: !_busy),
+        ],
+      ),
       const _Section('Signature publique'),
       if (_credit == null && !_signatureFailed)
         const Text(

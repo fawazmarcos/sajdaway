@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Mosque extends Model
 {
@@ -39,6 +40,11 @@ class Mosque extends Model
             'longitude' => 'float',
             'last_verified_at' => 'datetime',
         ];
+    }
+
+    public function prayerFacts(): HasMany
+    {
+        return $this->hasMany(PrayerObservation::class)->where('status', 'verified');
     }
 
     public function source(): BelongsTo

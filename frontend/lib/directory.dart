@@ -29,11 +29,16 @@ extension DirectoryApi on MosqueApi {
     ];
   }
 
-  Future<DirectoryPage> searchPage(DirectoryQuery query, String? cursor) async {
+  Future<DirectoryPage> searchPage(
+    DirectoryQuery query,
+    String? cursor, {
+    Set<PrayerFeature> prayer = const {},
+  }) async {
     final nearby = query.nearby;
     final bounds = query.bounds;
     final city = query.city;
     final params = <String, String>{
+      for (final feature in prayer) feature.code: "1",
       if (city != null && bounds == null && nearby == null) ...{
         'city': city.name,
         'country': city.country,

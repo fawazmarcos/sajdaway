@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\PrayerObservation;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
 
@@ -27,6 +28,7 @@ class StoreContributionRequest extends FormRequest
     public function rules(): array
     {
         return [
+            ...PrayerObservation::rules(false),
             'name' => ['required', 'string', 'max:160'],
             'description' => ['nullable', 'string', 'max:2000'],
             'address' => ['nullable', 'string', 'max:255'],

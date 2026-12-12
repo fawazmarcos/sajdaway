@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\PrayerObservation;
 use Illuminate\Foundation\Http\FormRequest;
 
 class ListMosquesRequest extends FormRequest
@@ -18,6 +19,7 @@ class ListMosquesRequest extends FormRequest
         $presence = $area ? 'prohibited' : ($this->isMethod('post') ? 'required' : 'nullable');
 
         return [
+            ...array_fill_keys(array_keys(PrayerObservation::LABELS), ['sometimes', 'in:1']),
             'latitude' => [$presence, 'numeric', 'between:-90,90', 'required_with:longitude,radius_km'],
             'longitude' => [$presence, 'numeric', 'between:-180,180', 'required_with:latitude,radius_km'],
             'north' => [$edge, 'numeric', 'between:-90,90', 'gt:south'],

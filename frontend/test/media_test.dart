@@ -105,6 +105,7 @@ void main() {
         city: 'Dakar',
         country: 'Sénégal',
         description: 'Portail',
+        prayer: {'jumuah': 'yes'},
       );
       await store.save(1, draft);
       expect(await store.take(2), isNull);
@@ -114,6 +115,7 @@ void main() {
       expect(result!.name, 'Lieu');
       expect(result.address, 'Rue');
       expect(result.point, draft.point);
+      expect(result.prayer, draft.prayer);
       expect(result.photos, equals(draft.photos));
       expect(await store.take(1), isNull);
     },

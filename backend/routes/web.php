@@ -6,6 +6,7 @@ use App\Http\Controllers\ModerationJournalController;
 use App\Http\Controllers\ModerationProposalController;
 use App\Http\Controllers\ModerationReportController;
 use App\Http\Controllers\ModerationSessionController;
+use App\Http\Controllers\PrayerObservationController;
 use App\Http\Controllers\TerritoryController;
 use App\Http\Middleware\SecureModeration;
 use Illuminate\Support\Facades\Route;
@@ -19,6 +20,8 @@ Route::middleware(SecureModeration::class)->prefix('moderation')->group(function
         ->middleware('throttle:login')->name('moderation.store');
 
     Route::middleware(['auth:web', 'auth.session', 'can:moderate'])->group(function (): void {
+        Route::get('/renseignements', [PrayerObservationController::class, 'index'])->name('prayer.index');
+        Route::post('/renseignements/{id}/{decision}', [PrayerObservationController::class, 'decide'])->whereNumber('id')->whereIn('decision', ['verified', 'rejected'])->middleware('throttle:30,1,prayer-review')->name('prayer.decide');
         Route::get('/', ModerationDashboardController::class)->name('moderation.home');
         Route::middleware('can:manage-access')->prefix('territoires')->name('territories.')->controller(TerritoryController::class)->group(function (): void {
             Route::get('/', 'index')->name('index');

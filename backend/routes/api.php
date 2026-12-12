@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\V1\MosqueController;
 use App\Http\Controllers\Api\V1\PasswordController;
 use App\Http\Controllers\Api\V1\ReportController;
 use App\Http\Controllers\Api\V1\WalkingRouteController;
+use App\Http\Controllers\PrayerObservationController;
 use Illuminate\Support\Facades\Route;
 
 // Reject invalid and oversized identifiers before implicit binding on both SQL engines.
@@ -26,6 +27,7 @@ Route::prefix('v1')->where($identifiers)->group(function (): void {
     });
 
     Route::middleware('auth:sanctum')->group(function (): void {
+        Route::post('/mosques/{mosque}/prayer', [PrayerObservationController::class, 'store'])->middleware('throttle:10,1,prayer');
         Route::get('/auth/profile', [AuthController::class, 'profile']);
         Route::patch('/auth/profile', [AuthController::class, 'updateProfile'])->middleware('throttle:20,1,profile');
         Route::put('/auth/password', [PasswordController::class, 'change'])->middleware('throttle:5,1,change');

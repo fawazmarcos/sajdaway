@@ -16,6 +16,7 @@
         <div><strong>{{ $published }}</strong>Mosquées publiées</div>
         <div><strong>{{ $proposals }}</strong>Propositions en attente</div>
         <div><strong>{{ $reports }}</strong>Signalements en attente</div>
+        <div><a href="{{ route('prayer.index') }}"><strong>{{ $prayerPending }}</strong>Renseignements de prière en attente</a></div>
     </section>
     <div class="insights">
         @include('moderation.chart')

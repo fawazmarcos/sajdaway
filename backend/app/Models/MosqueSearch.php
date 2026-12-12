@@ -14,6 +14,11 @@ final class MosqueSearch
     public function page(array $filters): CursorPaginator
     {
         $query = Mosque::query()->published();
+        foreach (array_keys(PrayerObservation::LABELS) as $feature) {
+            if (isset($filters[$feature])) {
+                $query->whereIn('id', PrayerObservation::select('mosque_id')->where('feature', $feature)->where('status', 'verified')->where('available', true));
+            }
+        }
         if (isset($filters['country'])) {
             $query->where('country', $filters['country']);
         }

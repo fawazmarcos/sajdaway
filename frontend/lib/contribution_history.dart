@@ -19,7 +19,10 @@ enum ProposalStatus {
 
 class Proposal {
   Proposal.fromJson(Map<String, dynamic> json)
-    : id = json['id'] as int,
+    : prayer = Map<String, String>.from(
+        json['prayer'] is Map ? json['prayer'] as Map : const {},
+      ),
+      id = json['id'] as int,
       revision = json['revision'] as int,
       name = json['name'] as String,
       address = json['address'] as String? ?? '',
@@ -37,6 +40,7 @@ class Proposal {
       status = json['status'] == 'needs_correction'
           ? ProposalStatus.needsCorrection
           : ProposalStatus.values.byName(json['status'] as String);
+  final Map<String, String> prayer;
   final int id, revision, photoCount;
   final String name, address, description, city, country;
   final LatLng point;

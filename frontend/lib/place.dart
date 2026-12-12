@@ -131,6 +131,8 @@ class _PublishedPlace extends StatelessWidget {
                   const SizedBox(height: 18),
                   _MosqueMap(mosques: [mosque], height: 190),
                   const SizedBox(height: 18),
+                  _PrayerSection(mosque, api),
+                  gap,
                   _SourceLine(
                     icon: Icons.event_available_outlined,
                     text: mosque.lastVerifiedAt == null

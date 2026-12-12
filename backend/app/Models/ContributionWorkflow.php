@@ -157,6 +157,7 @@ final class ContributionWorkflow
         } catch (UniqueConstraintViolationException) {
             abort(409, 'Une fiche existe déjà pour cette contribution.');
         }
+        PrayerObservation::record($mosque, $item->prayer ?? [], $item->user_id, $item->reviewed_by);
         $item->photos()->update(['status' => 'published']);
 
         return $mosque->id;

@@ -20,7 +20,7 @@ class ContributionController extends Controller
 {
     private const REVIEW_FIELDS = [
         'id', 'name', 'address', 'description', 'city', 'country', 'latitude', 'longitude',
-        'revision', 'status', 'created_at', 'updated_at',
+        'revision', 'status', 'created_at', 'updated_at', 'prayer',
     ];
 
     public function __construct(private readonly ContributionWorkflow $workflow) {}
@@ -34,7 +34,7 @@ class ContributionController extends Controller
 
     public function mine(): JsonResponse
     {
-        $items = request()->user()->contributions()->select(['id', 'user_id', 'name', 'address', 'description', 'city', 'country', 'latitude', 'longitude', 'visibility', 'status', 'moderator_note', 'revision', 'created_at', 'updated_at'])
+        $items = request()->user()->contributions()->select(['id', 'user_id', 'name', 'address', 'description', 'city', 'country', 'latitude', 'longitude', 'visibility', 'prayer', 'status', 'moderator_note', 'revision', 'created_at', 'updated_at'])
             ->addSelect(['publication' => Mosque::query()->select('publication_status')->whereColumn('mosque_contribution_id', 'mosque_contributions.id')->limit(1)])
             ->withCount(['photos' => fn ($query) => $query->where('status', '!=', 'archived')])->orderByDesc('id')->simplePaginate(20);
 
@@ -50,7 +50,7 @@ class ContributionController extends Controller
 
     public function correct(CorrectContributionRequest $request, int $id): JsonResponse
     {
-        $item = $this->workflow->submit($request->user(), $request->safe()->except(['photos', 'revision', 'photo_action']), $request->file('photos', []), $id, $request->integer('revision'), $request->validated('photo_action'));
+        $item = $this->workflow->submit($request->user(), [...$request->safe()->except(['photos', 'revision', 'photo_action', 'clear_prayer']), ...($request->boolean('clear_prayer') ? ['prayer' => null] : [])], $request->file('photos', []), $id, $request->integer('revision'), $request->validated('photo_action'));
 
         return response()->json(['data' => $item], 202);
     }

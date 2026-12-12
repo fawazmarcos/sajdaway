@@ -11,6 +11,13 @@
 @if($errors->any())<p role="alert">{{ $errors->first() }}</p>@endif
 <div class="review">
     <div>
+        @if($item->prayer)
+            <section><h2>Prier sur place</h2><p>Vérifiez ces réponses avant publication ou demandez une correction.</p>
+            @foreach(\App\Models\PrayerObservation::LABELS as $key => $label)
+                @isset($item->prayer[$key])<p>{{ $label }} · {{ $item->prayer[$key] === 'yes' ? 'Oui' : 'Non' }}</p>@endisset
+            @endforeach
+            @isset($item->prayer['women_entrance'])<p>Entrée : {{ $item->prayer['women_entrance'] }}</p>@endisset</section>
+        @endif
         @if($previous)
             <section>
                 <h2>Correction reçue le {{ \Carbon\CarbonImmutable::parse($previous->resubmitted_at,'UTC')->setTimezone('Africa/Porto-Novo')->format('d/m/Y à H:i') }}</h2>

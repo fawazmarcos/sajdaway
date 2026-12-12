@@ -8,6 +8,7 @@ class CorrectContributionRequest extends StoreContributionRequest
     {
         return [
             ...parent::rules(),
+            'clear_prayer' => ['sometimes', 'accepted', 'prohibits:prayer'],
             'revision' => ['required', 'integer', 'min:1'],
             'photo_action' => ['required', 'in:keep,replace,remove'],
             'photos' => ['required_if:photo_action,replace', 'prohibited_unless:photo_action,replace', ...parent::rules()['photos']],

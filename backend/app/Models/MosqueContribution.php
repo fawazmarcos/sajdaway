@@ -14,7 +14,7 @@ class MosqueContribution extends Model
     protected $fillable = [
         'user_id', 'name', 'description', 'address', 'city', 'country',
         'latitude', 'longitude', 'status', 'visibility', 'moderator_note',
-        'reviewed_by', 'reviewed_at',
+        'reviewed_by', 'reviewed_at', 'prayer',
     ];
 
     // Match the SQL defaults when older callers omit the pilot location.
@@ -33,7 +33,7 @@ class MosqueContribution extends Model
 
     protected function casts(): array
     {
-        return ['latitude' => 'float', 'longitude' => 'float', 'reviewed_at' => 'datetime'];
+        return ['prayer' => 'array', 'latitude' => 'float', 'longitude' => 'float', 'reviewed_at' => 'datetime'];
     }
 
     public function contributor(): BelongsTo
