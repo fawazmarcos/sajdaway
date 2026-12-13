@@ -57,7 +57,7 @@ La base présélectionne les candidats par latitude et, quand le cadre géograph
 
 Le bouton de ville ouvre les suggestions issues des fiches publiées. La sélection réinitialise la recherche, la zone et le GPS. Le pilote ouvre toujours Cotonou et les propositions restent limitées à cette ville. Pour explorer ailleurs, ouvrir la carte, la déplacer puis toucher « Rechercher dans cette zone ». Cette action garde le texte et remplace les filtres de ville et de proximité par le cadre visible. Retirer la zone rétablit la ville. Les mouvements seuls ne déclenchent aucune recherche de mosquées.
 
-Les repères proches sont regroupés en fonction du zoom. Toucher le compteur ouvre les fiches correspondantes. La carte et la liste partagent uniquement les pages chargées. « Voir plus » ajoute la page suivante. Une panne conserve les résultats et permet une nouvelle tentative au même curseur. Un changement de recherche rend les anciennes réponses inapplicables.
+Les repères proches sont regroupés en fonction du zoom. Toucher le compteur ouvre les fiches correspondantes. La carte et la liste partagent uniquement les pages chargées. La première requête charge jusqu’à 20 mosquées. Dans la liste, descendre à moins de trois quarts d’écran de la fin déclenche le chargement de la page suivante. « Voir plus » permet aussi de la demander manuellement, notamment en mode carte. Le dernier curseur vide arrête la pagination. Une panne conserve les résultats et permet une nouvelle tentative au même curseur. Un changement de recherche rend les anciennes réponses inapplicables.
 
 ### API publique v1
 

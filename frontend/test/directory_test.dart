@@ -11,6 +11,38 @@ import 'directory_fixtures.dart';
 
 void main() {
   testWidgets(
+    '103 mosquées se chargent progressivement pendant le défilement',
+    (t) async {
+      final offsets = <int>[];
+      final client = MockClient((request) async {
+        final start = int.parse(request.url.queryParameters['cursor'] ?? '0');
+        offsets.add(start);
+        final end = (start + 20).clamp(0, 103);
+        return page([
+          for (var i = start; i < end; i++) place(i + 1, 'Lieu ${i + 1}'),
+        ], end < 103 ? end.toString() : null);
+      });
+      addTearDown(client.close);
+      await t.pumpWidget(MaterialApp(home: MosqueSearchPage(client: client)));
+      await t.pumpAndSettle();
+      expect(offsets, [0]);
+      final scroll = find.byType(CustomScrollView);
+      for (
+        var i = 0;
+        i < 85 && find.text('Lieu 103').hitTestable().evaluate().isEmpty;
+        i++
+      ) {
+        await t.drag(scroll, const Offset(0, -400));
+        await t.pumpAndSettle();
+      }
+      expect(find.text('Lieu 103').hitTestable(), findsOneWidget);
+      await t.drag(scroll, const Offset(0, -400));
+      await t.pumpAndSettle();
+      expect(offsets, [0, 20, 40, 60, 80, 100]);
+    },
+  );
+
+  testWidgets(
     'Deux homonymes restent distincts après pagination et ouvrent la bonne adresse',
     (t) async {
       const name = 'Mosquée du Marché';

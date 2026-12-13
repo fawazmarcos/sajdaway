@@ -19,6 +19,7 @@ class MosqueSearchPage extends StatefulWidget {
 }
 
 class _MosqueSearchPageState extends State<MosqueSearchPage> {
+  final _scroll = ScrollController();
   final _search = TextEditingController();
   late final _client = widget.client ?? http.Client();
   final _prayer = <PrayerFeature>{};
@@ -186,6 +187,7 @@ class _MosqueSearchPageState extends State<MosqueSearchPage> {
   @override
   void initState() {
     super.initState();
+    _scroll.addListener(_prefetchNextPage);
     _lifecycle = AppLifecycleListener(
       onPause: () => _locationVersion++,
       onResume: () => unawaited(_refreshNearby(initial: _starting)),
@@ -199,9 +201,24 @@ class _MosqueSearchPageState extends State<MosqueSearchPage> {
     _lifecycle.dispose();
     _draftWindow.dispose();
     _results.dispose();
+    _scroll.dispose();
     _search.dispose();
     if (widget.client == null) _client.close();
     super.dispose();
+  }
+
+  void _prefetchNextPage() {
+    if (_showMap ||
+        _results.error != null ||
+        !_results.hasMore ||
+        _results.loading) {
+      return;
+    }
+    final position = _scroll.position;
+    if (position.userScrollDirection == ScrollDirection.reverse &&
+        position.extentAfter <= position.viewportDimension * 0.75) {
+      _results.more();
+    }
   }
 
   void _submit(String value, {bool refresh = false}) {
@@ -384,6 +401,7 @@ class _MosqueSearchPageState extends State<MosqueSearchPage> {
             await _load();
           },
           child: CustomScrollView(
+            controller: _scroll,
             physics: const AlwaysScrollableScrollPhysics(),
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             slivers: [

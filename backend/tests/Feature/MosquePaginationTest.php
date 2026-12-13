@@ -24,6 +24,20 @@ class MosquePaginationTest extends TestCase
         $this->getJson(self::URL.'?'.http_build_query(['city' => 'Cotonou', 'country' => 'Bénin']))->assertOk()->assertJsonCount(2, 'data');
     }
 
+    public function test_default_pages_traverse_a_large_directory_with_identical_names(): void
+    {
+        $expected = Mosque::factory()->count(103)->create(['name' => 'Mosquée du Marché'])->modelKeys();
+        $params = [];
+        $ids = [];
+        foreach ([20, 20, 20, 20, 20, 3] as $size) {
+            $page = $this->getJson(self::URL.'?'.http_build_query($params))->assertOk()->assertJsonCount($size, 'data');
+            array_push($ids, ...array_column($page->json('data'), 'id'));
+            $params['cursor'] = $page->json('meta.next_cursor');
+        }
+        $this->assertNull($params['cursor']);
+        $this->assertSame($expected, $ids);
+    }
+
     public function test_cursor_survives_deletion_and_new_earlier_records(): void
     {
         foreach (['A', 'B', 'C', 'D'] as $name) {
