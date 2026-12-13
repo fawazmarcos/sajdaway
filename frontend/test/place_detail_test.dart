@@ -25,6 +25,26 @@ void main() {
   }
 
   testWidgets(
+    'Une nouvelle tentative garde le lieu visible et bloque les doubles envois',
+    (t) async {
+      var calls = 0;
+      final pending = Completer<http.Response>();
+      await open(
+        t,
+        (_) async => ++calls == 1 ? http.Response('', 503) : pending.future,
+      );
+      await t.tap(find.text('Réessayer'));
+      await t.pump();
+      expect(find.text('Ancien nom'), findsOneWidget);
+      expect(find.text('Chargement…'), findsOneWidget);
+      await t.tap(find.text('Chargement…'));
+      expect(calls, 2);
+      pending.complete(detail(place(7, 'Nom vérifié')));
+      await t.pumpAndSettle();
+      expect(find.text('Nom vérifié'), findsOneWidget);
+    },
+  );
+  testWidgets(
     'Tirer sur une fiche courte en erreur puis sur la fiche publiée',
     (t) async {
       var calls = 0;
@@ -35,7 +55,7 @@ void main() {
         if (calls == 4) return http.Response('', 410);
         return detail(place(7, 'Entrée vérifiée'));
       });
-      expect(find.text('Fiche non chargée'), findsOneWidget);
+      expect(find.text('Les détails sont indisponibles'), findsOneWidget);
       Future<void> pull() async {
         final list = find
             .descendant(

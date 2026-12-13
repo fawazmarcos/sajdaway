@@ -127,82 +127,159 @@ class _MosqueDetailsPageState extends State<MosqueDetailsPage> {
       );
     }
     final place = widget.mosque;
-    if (_loading) return _PlacePreview(place);
-    final unavailable = !_failed;
+    if (_loading && !_failed) return _PlacePreview(place);
+    return _PlaceUnavailable(
+      place: place,
+      removed: !_failed,
+      retrying: _loading,
+      retry: _refresh,
+    );
+  }
+}
+
+class _PlaceUnavailable extends StatelessWidget {
+  const _PlaceUnavailable({
+    required this.place,
+    required this.removed,
+    required this.retrying,
+    required this.retry,
+  });
+
+  final Mosque place;
+  final bool removed, retrying;
+  final Future<void> Function() retry;
+
+  @override
+  Widget build(BuildContext context) {
+    final location = [
+      place.city,
+      place.country,
+    ].where((v) => v.isNotEmpty).join(' · ');
+    final demo = _placeTitle(place) != place.name;
     return Scaffold(
       appBar: const SectionBar('Fiche du lieu'),
       body: SafeArea(
         child: RefreshIndicator(
-          onRefresh: _refresh,
+          onRefresh: retry,
           color: pine,
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
             children: [
-              Container(
-                decoration: BoxDecoration(
-                  color: pine,
-                  borderRadius: BorderRadius.circular(24),
-                ),
-                padding: const EdgeInsets.all(22),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+              if (!removed) ...[
+                Row(
                   children: [
-                    const Icon(
-                      Icons.mosque_outlined,
-                      color: Color(0xffffdc99),
-                      size: 32,
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(16),
+                      child: demo
+                          ? Image.asset(
+                              _art(place),
+                              width: 76,
+                              height: 84,
+                              fit: BoxFit.cover,
+                              excludeFromSemantics: true,
+                            )
+                          : const ColoredBox(
+                              color: Color(0xffe4eee6),
+                              child: SizedBox(
+                                width: 76,
+                                height: 84,
+                                child: Icon(
+                                  Icons.mosque_outlined,
+                                  color: pine,
+                                  size: 32,
+                                ),
+                              ),
+                            ),
                     ),
-                    gap,
-                    Text(
-                      unavailable ? 'Lieu retiré' : _placeTitle(place),
-                      style: const TextStyle(
-                        fontFamily: 'Georgia',
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
-                        fontSize: 28,
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            _placeTitle(place),
+                            style: const TextStyle(
+                              fontFamily: 'Georgia',
+                              fontSize: 27,
+                              fontWeight: FontWeight.bold,
+                              color: pine,
+                            ),
+                          ),
+                          if (location.isNotEmpty)
+                            Text(
+                              location,
+                              style: const TextStyle(color: Color(0xff526961)),
+                            ),
+                        ],
                       ),
                     ),
-                    if (!unavailable)
-                      Text(
-                        [
-                          place.city,
-                          place.country,
-                        ].where((v) => v.isNotEmpty).join(' · '),
-                        style: const TextStyle(color: Colors.white70),
-                      ),
                   ],
                 ),
-              ),
-              const SizedBox(height: 28),
-              Text(
-                _failed ? 'Fiche non chargée' : 'Fiche indisponible',
-                style: const TextStyle(
-                  fontSize: 22,
-                  fontFamily: 'Georgia',
-                  color: pine,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              ...[
-                const SizedBox(height: 8),
-                Text(
-                  _failed
-                      ? 'Vérifiez votre connexion, puis tirez vers le bas ou réessayez.'
-                      : 'Ce lieu ne figure plus dans les résultats publics.',
-                ),
-                gap,
-                if (_failed)
-                  FilledButton.icon(
-                    onPressed: _refresh,
-                    icon: const Icon(Icons.refresh),
-                    label: const Text('Réessayer'),
-                  ),
-                TextButton(
-                  onPressed: () => Navigator.pop(context),
-                  child: const Text('Retour à la recherche'),
-                ),
+                const SizedBox(height: 24),
+                const Divider(height: 1),
               ],
+              const SizedBox(height: 32),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: const Color(0xffedf1e9),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Icon(
+                      removed
+                          ? Icons.location_off_outlined
+                          : Icons.cloud_off_outlined,
+                      color: pine,
+                      size: 28,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 18),
+              Text(
+                removed
+                    ? 'Fiche indisponible'
+                    : 'Les détails sont indisponibles',
+                style: const TextStyle(
+                  fontFamily: 'Georgia',
+                  fontWeight: FontWeight.bold,
+                  fontSize: 24,
+                  color: pine,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                removed
+                    ? 'Ce lieu ne figure plus dans les résultats publics.'
+                    : 'SajdaWay n’a pas pu récupérer la fiche. Vous pouvez relancer le chargement.',
+                style: const TextStyle(height: 1.45, color: Color(0xff496057)),
+              ),
+              const SizedBox(height: 20),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: removed
+                    ? FilledButton.icon(
+                        icon: const Icon(Icons.search),
+                        label: const Text('Retour à la recherche'),
+                        onPressed: () => Navigator.pop(context),
+                      )
+                    : FilledButton.icon(
+                        onPressed: retrying ? null : retry,
+                        icon: retrying
+                            ? const SizedBox.square(
+                                dimension: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Icon(Icons.refresh_rounded),
+                        label: Text(retrying ? 'Chargement…' : 'Réessayer'),
+                      ),
+              ),
             ],
           ),
         ),
