@@ -1,6 +1,6 @@
 # Prier sur place
 
-Une personne qui cherche une mosquée pour la Joumou’a peut sélectionner ce critère depuis l’accueil. Elle peut le combiner avec un espace de prière pour les femmes ou la possibilité de faire ses ablutions. Une fiche doit satisfaire tous les critères sélectionnés. Une recherche sans résultat signifie qu’aucune fiche publiée de la zone ne confirme tous ces renseignements. Les lieux dont les équipements restent inconnus sont visibles dans la recherche générale.
+Une personne qui cherche une mosquée pour la Joumou’a ouvre les filtres à droite du champ de recherche, sélectionne ce critère puis touche **Appliquer**. Le bouton indique le nombre de critères actifs. Fermer le panneau avant validation conserve la recherche en cours. Elle peut le combiner avec un espace de prière pour les femmes ou la possibilité de faire ses ablutions. Une fiche doit satisfaire tous les critères sélectionnés. Une recherche sans résultat signifie qu’aucune fiche publiée de la zone ne confirme tous ces renseignements. Les lieux dont les équipements restent inconnus sont visibles dans la recherche générale.
 
 ## De la proposition à la fiche
 

@@ -19,7 +19,28 @@ void main() {
     });
     await t.pumpWidget(MaterialApp(home: MosqueSearchPage(client: client)));
     await t.pumpAndSettle();
-    await tap(t, 'Joumou’a');
+    Future<void> open() async {
+      await t.tap(find.byTooltip('Filtres de prière'));
+      await t.pumpAndSettle();
+    }
+
+    await open();
+    final before = urls.length;
+    await tap(t, 'Prière du vendredi (Joumou’a)');
+    await t.tap(find.byTooltip('Fermer'));
+    await t.pumpAndSettle();
+    expect(urls.length, before);
+    await open();
+    expect(
+      t.widget<CheckboxListTile>(find.byType(CheckboxListTile).first).value,
+      false,
+    );
+    await tap(t, 'Prière du vendredi (Joumou’a)');
+    await tap(t, 'Ablutions sur place');
+    expect(urls.length, before);
+    await tap(t, 'Appliquer');
+    expect(urls.length, before + 1);
+    expect(urls.last.queryParameters['ablutions'], '1');
     expect(urls.last.queryParameters['jumuah'], '1');
     await tap(t, 'Retirer les filtres de prière');
     expect(urls.last.queryParameters.containsKey('jumuah'), false);

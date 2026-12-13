@@ -43,6 +43,7 @@ part 'city_picker.dart';
 part 'nearby.dart';
 part 'place.dart';
 part 'prayer.dart';
+part 'prayer_filter_sheet.dart';
 part 'directions.dart';
 part 'walking_route.dart';
 part 'place_detail.dart';

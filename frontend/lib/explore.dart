@@ -136,6 +136,27 @@ class _MosqueSearchPageState extends State<MosqueSearchPage> {
     ));
   }
 
+  Future<void> _choosePrayerFilters() async {
+    FocusScope.of(context).unfocus();
+    final result = await showModalBottomSheet<Set<PrayerFeature>>(
+      context: context,
+      backgroundColor: Colors.white,
+      useSafeArea: true,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => _PrayerFilterSheet(initial: _prayer),
+    );
+    if (!mounted ||
+        result == null ||
+        (_prayer.length == result.length && _prayer.containsAll(result))) {
+      return;
+    }
+    _prayer
+      ..clear()
+      ..addAll(result);
+    _submit(_search.text, refresh: true);
+  }
+
   Future<void> _chooseCity() async {
     _manualIntent();
     FocusScope.of(context).unfocus();
@@ -387,49 +408,83 @@ class _MosqueSearchPageState extends State<MosqueSearchPage> {
                               : 'ZONE DE LA CARTE',
                         ),
                       const SizedBox(height: 16),
-                      Material(
-                        color: Colors.white,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(18),
-                          side: const BorderSide(color: Color(0xffe5e4dc)),
-                        ),
-                        child: ValueListenableBuilder(
-                          valueListenable: _search,
-                          builder: (context, value, _) => TextField(
-                            controller: _search,
-                            maxLength: 120,
-                            onChanged: _onChanged,
-                            onSubmitted: _submit,
-                            textInputAction: TextInputAction.search,
-                            decoration: InputDecoration(
-                              filled: false,
-                              counterText: '',
-                              border: InputBorder.none,
-                              contentPadding: const EdgeInsets.symmetric(
-                                vertical: 17,
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Material(
+                              color: Colors.white,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(18),
+                                side: const BorderSide(
+                                  color: Color(0xffe5e4dc),
+                                ),
                               ),
-                              hintText: 'Mosquée ou quartier',
-                              hintStyle: const TextStyle(
-                                color: Color(0xff65736e),
-                                letterSpacing: 0,
-                              ),
-                              prefixIcon: const Icon(
-                                Icons.search_rounded,
-                                color: _pine,
-                              ),
-                              suffixIcon: value.text.isEmpty
-                                  ? null
-                                  : IconButton(
-                                      tooltip: 'Effacer la recherche',
-                                      onPressed: () {
-                                        _search.clear();
-                                        _submit('');
-                                      },
-                                      icon: const Icon(Icons.close),
+                              child: ValueListenableBuilder(
+                                valueListenable: _search,
+                                builder: (context, value, _) => TextField(
+                                  controller: _search,
+                                  maxLength: 120,
+                                  onChanged: _onChanged,
+                                  onSubmitted: _submit,
+                                  textInputAction: TextInputAction.search,
+                                  decoration: InputDecoration(
+                                    filled: false,
+                                    counterText: '',
+                                    border: InputBorder.none,
+                                    contentPadding: const EdgeInsets.symmetric(
+                                      vertical: 17,
                                     ),
+                                    hintText: 'Mosquée ou quartier',
+                                    hintStyle: const TextStyle(
+                                      color: Color(0xff65736e),
+                                      letterSpacing: 0,
+                                    ),
+                                    prefixIcon: const Icon(
+                                      Icons.search_rounded,
+                                      color: _pine,
+                                    ),
+                                    suffixIcon: value.text.isEmpty
+                                        ? null
+                                        : IconButton(
+                                            tooltip: 'Effacer la recherche',
+                                            onPressed: () {
+                                              _search.clear();
+                                              _submit('');
+                                            },
+                                            icon: const Icon(Icons.close),
+                                          ),
+                                  ),
+                                ),
+                              ),
                             ),
                           ),
-                        ),
+                          const SizedBox(width: 8),
+                          IconButton.filledTonal(
+                            tooltip: _prayer.isEmpty
+                                ? 'Filtres de prière'
+                                : 'Filtres de prière (${_prayer.length})',
+                            onPressed: _choosePrayerFilters,
+                            style: IconButton.styleFrom(
+                              minimumSize: const Size(52, 52),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                              foregroundColor: _prayer.isEmpty
+                                  ? _pine
+                                  : Colors.white,
+                              backgroundColor: _prayer.isEmpty
+                                  ? const Color(0xffe6efe8)
+                                  : _pine,
+                            ),
+                            icon: Badge.count(
+                              count: _prayer.length,
+                              isLabelVisible: _prayer.isNotEmpty,
+                              backgroundColor: Colors.white,
+                              textColor: _pine,
+                              child: const Icon(Icons.tune_rounded),
+                            ),
+                          ),
+                        ],
                       ),
                       const SizedBox(height: 8),
                       Align(
@@ -462,19 +517,6 @@ class _MosqueSearchPageState extends State<MosqueSearchPage> {
                                 ],
                               ),
                             ),
-                            for (final feature in PrayerFeature.values)
-                              FilterChip(
-                                label: Text(feature.shortLabel),
-                                selected: _prayer.contains(feature),
-                                onSelected: (chosen) {
-                                  if (chosen) {
-                                    _prayer.add(feature);
-                                  } else {
-                                    _prayer.remove(feature);
-                                  }
-                                  _submit(_search.text, refresh: true);
-                                },
-                              ),
                             if (_window != null)
                               InputChip(
                                 label: const Text('Zone de la carte'),
