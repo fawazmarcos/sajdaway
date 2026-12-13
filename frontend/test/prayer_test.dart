@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:http/http.dart' as http;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/testing.dart';
@@ -5,6 +8,64 @@ import 'package:sajdaway/main.dart';
 import 'directory_fixtures.dart';
 
 void main() {
+  testWidgets('Proposition partielle : réponse inconnue et entrée retirée', (
+    t,
+  ) async {
+    FlutterSecureStorage.setMockInitialValues({});
+    await mobileSession.save(
+      'token',
+      userId: 1,
+      expiresAt: DateTime.now().add(const Duration(hours: 1)),
+    );
+    final record = place(1, 'Zongo');
+    Object? sent;
+    final client = MockClient((r) async {
+      if (r.method == 'POST') {
+        sent = jsonDecode(r.body);
+        return http.Response('{}', 202);
+      }
+      return detail(record);
+    });
+    addTearDown(client.close);
+    await t.pumpWidget(
+      MaterialApp(
+        home: MosqueDetailsPage(
+          mosque: Mosque.fromJson(record),
+          api: MosqueApi(client: client),
+          onRemoved: () {},
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
+    await tap(t, 'Proposer un renseignement');
+    expect(
+      t
+          .widget<FilledButton>(
+            find.widgetWithText(FilledButton, 'Soumettre à la modération'),
+          )
+          .onPressed,
+      isNull,
+    );
+    Future<void> choose(String value, int index) async {
+      final target = find.widgetWithText(ChoiceChip, value).at(index);
+      await t.ensureVisible(target);
+      await t.tap(target);
+      await t.pumpAndSettle();
+    }
+
+    await choose('Oui', 1);
+    await t.enterText(find.byType(TextFormField), 'Porte est');
+    t.testTextInput.hide();
+    await choose('Je ne sais pas', 1);
+    expect(find.byType(TextFormField), findsNothing);
+    await choose('Non', 2);
+    await tap(t, 'Soumettre à la modération');
+    await mobileSession.clear('token');
+    expect(sent, {
+      'prayer': {'ablutions': 'no'},
+    });
+  });
+
   testWidgets('Recherche Joumou’a et retour à la recherche sans critère', (
     t,
   ) async {

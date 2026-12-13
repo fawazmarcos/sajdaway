@@ -50,31 +50,76 @@ class _PrayerFields extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       for (final field in PrayerFeature.values) ...[
-        DropdownButtonFormField<String>(
-          initialValue: answers[field.code] ?? 'unknown',
-          isExpanded: true,
-          decoration: InputDecoration(
-            labelText: field.shortLabel,
-            prefixIcon: Icon(field.icon),
-          ),
-          items: const [
-            DropdownMenuItem(value: 'unknown', child: Text('Non renseigné')),
-            DropdownMenuItem(value: 'yes', child: Text('Oui')),
-            DropdownMenuItem(value: 'no', child: Text('Non')),
-          ],
-          onChanged: !enabled
-              ? null
-              : (value) {
-                  if (value == 'unknown' || value == null) {
-                    answers.remove(field.code);
-                  } else {
-                    answers[field.code] = value;
-                  }
-                  if (field == PrayerFeature.women && value != 'yes') {
-                    answers.remove('women_entrance');
-                  }
-                  changed();
+        Row(
+          children: [
+            DecoratedBox(
+              decoration: const BoxDecoration(
+                color: Color(0xffe3eee6),
+                shape: BoxShape.circle,
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(10),
+                child: Icon(field.icon, color: pine, size: 20),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                switch (field) {
+                  PrayerFeature.jumuah => 'La Joumou’a est-elle célébrée ici ?',
+                  PrayerFeature.women =>
+                    'Y a-t-il un espace de prière pour les femmes ?',
+                  PrayerFeature.water =>
+                    'Peut-on faire ses ablutions sur place ?',
                 },
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                  height: 1.28,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 5),
+        Wrap(
+          spacing: 8,
+          children: [
+            for (final choice in const {
+              'yes': 'Oui',
+              'no': 'Non',
+              'unknown': 'Je ne sais pas',
+            }.entries)
+              ChoiceChip(
+                label: Text(choice.value),
+                selected: (answers[field.code] ?? 'unknown') == choice.key,
+                selectedColor: choice.key == 'unknown'
+                    ? const Color(0xffe6ece7)
+                    : pine,
+                labelStyle: TextStyle(
+                  color: answers[field.code] == choice.key
+                      ? Colors.white
+                      : pine,
+                ),
+                checkmarkColor: answers[field.code] == choice.key
+                    ? Colors.white
+                    : pine,
+                onSelected: enabled
+                    ? (_) {
+                        if (choice.key == 'unknown') {
+                          answers.remove(field.code);
+                        } else {
+                          answers[field.code] = choice.key;
+                        }
+                        if (field == PrayerFeature.women &&
+                            choice.key != 'yes') {
+                          answers.remove('women_entrance');
+                        }
+                        changed();
+                      }
+                    : null,
+              ),
+          ],
         ),
         if (field == PrayerFeature.women && answers[field.code] == 'yes') ...[
           const SizedBox(height: 8),
@@ -95,7 +140,7 @@ class _PrayerFields extends StatelessWidget {
             },
           ),
         ],
-        const SizedBox(height: 12),
+        if (field != PrayerFeature.water) const Divider(height: 28),
       ],
     ],
   );
@@ -186,18 +231,63 @@ class _PrayerSuggestionState extends State<_PrayerSuggestion> {
     title: 'Prier sur place',
     busy: sending,
     error: error,
-    action: FilledButton(
+    action: FilledButton.icon(
       onPressed: sending || answers.isEmpty ? null : send,
-      child: Text(sending ? 'Envoi en cours…' : 'Soumettre à la modération'),
+      icon: sending
+          ? const SizedBox.square(
+              dimension: 18,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          : const Icon(Icons.send_outlined, size: 19),
+      label: Text(sending ? 'Envoi en cours…' : 'Soumettre à la modération'),
     ),
     children: [
-      Text(
-        _placeTitle(widget.place),
-        style: Theme.of(context).textTheme.headlineSmall,
+      Container(
+        constraints: const BoxConstraints(minHeight: 108),
+        alignment: Alignment.bottomLeft,
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(20),
+          image: DecorationImage(
+            image: AssetImage(_art(widget.place)),
+            fit: BoxFit.cover,
+          ),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: const Color(0xfa12473f),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  _placeTitle(widget.place),
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontFamily: 'Georgia',
+                    fontWeight: FontWeight.bold,
+                    fontSize: 24,
+                  ),
+                ),
+                Text(
+                  [
+                    widget.place.city,
+                    widget.place.country,
+                  ].where((s) => s.isNotEmpty).join(' · '),
+                  style: const TextStyle(color: Color(0xffd9e8df)),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
-      gap,
+      const _Section('Qu’avez-vous constaté ?'),
       const Text(
-        'Indiquez uniquement ce que vous avez constaté. L’équipe vérifiera chaque réponse avant publication.',
+        'Vous pouvez répondre à une seule question. L’équipe vérifie chaque réponse avant publication.',
       ),
       gap,
       _PrayerFields(answers, () => setState(() {}), enabled: !sending),
