@@ -107,10 +107,9 @@ class _PlaceGalleryState extends State<_PlaceGallery> {
       ),
       builder: (context, snapshot) {
         if (snapshot.connectionState != ConnectionState.done) {
-          return const Center(
-            child: CircularProgressIndicator(
-              semanticsLabel: 'Chargement de la photo',
-            ),
+          return Semantics(
+            label: 'Chargement de la photo',
+            child: ColoredBox(color: Color(0xffe4ebe6)),
           );
         }
         final bytes = snapshot.data;
@@ -121,7 +120,7 @@ class _PlaceGalleryState extends State<_PlaceGallery> {
           excludeFromSemantics: true,
           errorBuilder: (_, _, _) => _retry(id),
           frameBuilder: (context, child, frame, _) => frame == null
-              ? const Center(child: CircularProgressIndicator())
+              ? const ColoredBox(color: Color(0xffe4ebe6))
               : Stack(
                   fit: StackFit.expand,
                   children: [

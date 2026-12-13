@@ -285,14 +285,6 @@ class _MosqueSearchPageState extends State<MosqueSearchPage> {
                       ),
                   ],
                 ),
-                SizedBox(
-                  height: 3,
-                  child: waiting && items.isEmpty
-                      ? const LinearProgressIndicator(
-                          semanticsLabel: 'Chargement des mosquées',
-                        )
-                      : null,
-                ),
                 if (_showMap && (items.isNotEmpty || _window != null))
                   _SearchMap(
                     onOpen: _openPlace,
@@ -303,10 +295,7 @@ class _MosqueSearchPageState extends State<MosqueSearchPage> {
                     onSearch: _searchWindow,
                   ),
                 if (waiting && items.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 22),
-                    child: Text('Recherche des lieux de prière…'),
-                  ),
+                  const _DirectoryPreview('Recherche des lieux de prière'),
                 if (!waiting && items.isEmpty && error == null) ...[
                   gap,
                   Text(
@@ -357,7 +346,9 @@ class _MosqueSearchPageState extends State<MosqueSearchPage> {
                   gap,
                   Text(error),
                   TextButton(
-                    onPressed: _results.hasMore
+                    onPressed: _results.refreshFailed
+                        ? _results.refresh
+                        : _results.hasMore
                         ? _results.more
                         : () => _submit(_search.text, refresh: true),
                     child: const Text('Réessayer'),
@@ -397,6 +388,17 @@ class _MosqueSearchPageState extends State<MosqueSearchPage> {
             if (_starting) return;
             _debounce?.cancel();
             _debounce = null;
+            if (_query == _search.text.trim() && _results.items.isNotEmpty) {
+              await _results.refresh();
+              if (context.mounted && _results.error != null) {
+                _feedback(
+                  context,
+                  'Actualisation impossible. Les résultats précédents restent affichés.',
+                  attention: true,
+                );
+              }
+              return;
+            }
             setState(() => _query = _search.text.trim());
             await _load();
           },

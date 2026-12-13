@@ -11,6 +11,9 @@ extension _PlaceApi on MosqueApi {
         )
         .timeout(const Duration(seconds: 12));
     if (response.statusCode == 404 || response.statusCode == 410) return null;
+    if (response.statusCode >= 500 || response.statusCode == 429) {
+      throw http.ClientException('Service temporairement indisponible');
+    }
     if (response.statusCode != 200) throw const FormatException();
     final data =
         jsonDecode(utf8.decode(response.bodyBytes))['data']
@@ -92,10 +95,21 @@ class _MosqueDetailsPageState extends State<MosqueDetailsPage> {
     } catch (error) {
       if (error is! Exception && error is! TypeError) rethrow;
       if (mounted) {
+        final temporary =
+            error is http.ClientException ||
+            error is TimeoutException ||
+            error is SocketException;
         setState(() {
           _failed = true;
-          _detail = null;
+          if (!temporary) _detail = null;
         });
+        if (_detail != null) {
+          _feedback(
+            context,
+            'Actualisation impossible. Vous consultez la dernière fiche chargée.',
+            attention: true,
+          );
+        }
       }
     } finally {
       if (mounted) setState(() => _loading = false);
@@ -113,7 +127,8 @@ class _MosqueDetailsPageState extends State<MosqueDetailsPage> {
       );
     }
     final place = widget.mosque;
-    final unavailable = !_loading && !_failed;
+    if (_loading) return _PlacePreview(place);
+    final unavailable = !_failed;
     return Scaffold(
       appBar: const SectionBar('Fiche du lieu'),
       body: SafeArea(
@@ -160,17 +175,8 @@ class _MosqueDetailsPageState extends State<MosqueDetailsPage> {
                 ),
               ),
               const SizedBox(height: 28),
-              if (_loading)
-                const LinearProgressIndicator(
-                  semanticsLabel: 'Chargement de la fiche',
-                ),
-              gap,
               Text(
-                _loading
-                    ? 'Actualisation de la fiche…'
-                    : _failed
-                    ? 'Fiche non chargée'
-                    : 'Fiche indisponible',
+                _failed ? 'Fiche non chargée' : 'Fiche indisponible',
                 style: const TextStyle(
                   fontSize: 22,
                   fontFamily: 'Georgia',
@@ -178,7 +184,7 @@ class _MosqueDetailsPageState extends State<MosqueDetailsPage> {
                   fontWeight: FontWeight.bold,
                 ),
               ),
-              if (!_loading) ...[
+              ...[
                 const SizedBox(height: 8),
                 Text(
                   _failed

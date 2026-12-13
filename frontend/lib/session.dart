@@ -188,14 +188,12 @@ Future<bool> _authenticate(
   int? owner,
 }) async {
   if (mobileSession.closing || mobileSession.restoringFailed) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          mobileSession.closing
-              ? 'Déconnexion en cours…'
-              : 'Déverrouillez votre appareil et relancez la restauration.',
-        ),
-      ),
+    _feedback(
+      context,
+      mobileSession.closing
+          ? 'Déconnexion en cours…'
+          : 'Déverrouillez votre appareil et relancez la restauration.',
+      attention: true,
     );
     return false;
   }
@@ -214,10 +212,10 @@ Future<bool> _authenticate(
       await mobileSession.clear(old);
     } on Exception {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Vérification de session indisponible. Réessayez.'),
-          ),
+        _feedback(
+          context,
+          'Vérification de session indisponible. Réessayez.',
+          attention: true,
         );
       }
       return false;
@@ -322,20 +320,20 @@ class _AccountButton extends StatelessWidget {
         revoke: MosqueApi(client: client).revoke,
       );
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              done
-                  ? 'Déconnexion réussie.'
-                  : 'Déconnecté sur cet appareil. Révocation en attente de connexion.',
-            ),
-          ),
+        _feedback(
+          context,
+          done
+              ? 'Déconnexion réussie.'
+              : 'Déconnecté sur cet appareil. Révocation en attente de connexion.',
+          attention: !done,
         );
       }
     } on PlatformException {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Déconnexion impossible. Réessayez.')),
+        _feedback(
+          context,
+          'Déconnexion impossible. Réessayez.',
+          attention: true,
         );
       }
     } finally {

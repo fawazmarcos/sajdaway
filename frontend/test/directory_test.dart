@@ -10,6 +10,34 @@ import 'package:sajdaway/main.dart';
 import 'directory_fixtures.dart';
 
 void main() {
+  test(
+    'Actualiser conserve la page pendant la requête et permet de repartir du début après une panne',
+    () async {
+      final requests = <String?>[];
+      final interrupted = Completer<DirectoryPage>();
+      final state = DirectoryResults((query, cursor) async {
+        requests.add(cursor);
+        if (requests.length == 2) return interrupted.future;
+        final id = requests.length;
+        return (
+          items: [Mosque.fromJson(place(id, 'Lieu $id'))],
+          next: id == 1 ? 'suite' : null,
+        );
+      });
+      addTearDown(state.dispose);
+      await state.replace((city: null, text: '', nearby: null, bounds: null));
+      final refresh = state.refresh();
+      expect(state.items.single.id, 1);
+      interrupted.completeError(const FormatException());
+      await refresh;
+      expect(state.refreshFailed, isTrue);
+      expect(state.items.single.id, 1);
+      await state.refresh();
+      expect(state.items.single.id, 3);
+      expect(state.hasMore, isFalse);
+      expect(requests, [null, null, null]);
+    },
+  );
   testWidgets(
     '103 mosquées se chargent progressivement pendant le défilement',
     (t) async {

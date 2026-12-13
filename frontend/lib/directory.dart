@@ -119,6 +119,7 @@ class DirectoryResults extends ChangeNotifier {
   String? _next;
   bool get hasMore => _next != null;
   bool loading = false;
+  bool refreshFailed = false;
   String? error;
 
   // Invalidate in-flight requests as soon as the text changes, before debounce.
@@ -128,6 +129,7 @@ class DirectoryResults extends ChangeNotifier {
     _items = <Mosque>[];
     _ids.clear();
     loading = true;
+    refreshFailed = false;
     error = null;
   }
 
@@ -153,21 +155,32 @@ class DirectoryResults extends ChangeNotifier {
     if (!loading && hasMore) unawaited(_load());
   }
 
-  Future<void> _load() async {
+  Future<void> refresh() {
+    _generation++;
+    return _load(restart: true);
+  }
+
+  Future<void> _load({bool restart = false}) async {
     final generation = _generation;
     loading = true;
+    refreshFailed = false;
     error = null;
     notifyListeners();
     try {
       final page = await fetch(
         _query,
-        _next,
+        restart ? null : _next,
       ).timeout(const Duration(seconds: 12));
       if (generation != _generation) return;
+      if (restart) {
+        _ids.clear();
+        _items = [];
+      }
       _items = [..._items, ...page.items.where((item) => _ids.add(item.id))];
       _next = page.next;
     } on Object catch (e) {
       if (generation == _generation) {
+        refreshFailed = restart;
         error = e is FormFailure
             ? e.message
             : 'Impossible de charger les mosquées.';

@@ -1,7 +1,7 @@
 part of 'main.dart';
 
 void _finish(BuildContext context, String text) {
-  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+  _feedback(context, text);
   Navigator.pop(context);
 }
 

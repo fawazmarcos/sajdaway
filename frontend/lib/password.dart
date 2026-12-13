@@ -59,6 +59,7 @@ class _PasswordPageState extends State<PasswordPage> {
           context,
           token,
           'Mot de passe modifié. Reconnectez-vous.',
+          attention: false,
         );
       } else {
         Navigator.pop(context, _email.text.trim());

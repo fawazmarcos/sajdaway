@@ -54,6 +54,7 @@ void main() {
       await t.pumpWidget(
         MaterialApp(
           home: MosqueSearchPage(
+            authorizedFix: () async => null,
             loadMosques: (_) async => [place],
             client: MockClient(
               (_) async => fixtures.detail(fixtures.place(3, 'Akpakpa')),

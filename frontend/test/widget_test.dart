@@ -19,7 +19,10 @@ void main() {
         ),
       ),
     );
-    expect(find.byType(LinearProgressIndicator), findsOneWidget);
+    expect(
+      find.bySemanticsLabel('Recherche des lieux de prière'),
+      findsOneWidget,
+    );
     initial.complete([]);
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'Zongo');

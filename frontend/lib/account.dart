@@ -262,11 +262,7 @@ class _AuthPageState extends State<AuthPage> {
                     _email.text = email;
                     _password.clear();
                     setState(() => _error = null);
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Mot de passe modifié. Connectez-vous.'),
-                      ),
-                    );
+                    _feedback(context, 'Mot de passe modifié. Connectez-vous.');
                   },
             child: const Text('Mot de passe oublié ?'),
           ),
@@ -300,12 +296,10 @@ class _InformationLink extends StatelessWidget {
           // The platform may have no browser available.
         }
         if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text(
-                'Impossible d’ouvrir la page. Réessayez depuis votre navigateur.',
-              ),
-            ),
+          _feedback(
+            context,
+            'Impossible d’ouvrir la page. Réessayez depuis votre navigateur.',
+            attention: true,
           );
         }
       },

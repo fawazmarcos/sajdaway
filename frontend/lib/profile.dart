@@ -66,9 +66,7 @@ class _ProfilePageState extends State<ProfilePage> {
         widget.onSaved?.call();
         if (!mounted) return;
         _saved = profile;
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text('Profil enregistré.')));
+        _feedback(context, 'Profil enregistré.');
       }
     } on SessionExpired {
       if (mounted) {

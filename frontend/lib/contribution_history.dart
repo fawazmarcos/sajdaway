@@ -168,6 +168,9 @@ class _ContributionHistoryState extends State<ContributionHistory> {
           itemBuilder: (context, index) {
             if (index == _items.length) {
               if (_loading) {
+                if (_items.isEmpty) {
+                  return const _DirectoryPreview('Chargement des propositions');
+                }
                 return const Padding(
                   padding: EdgeInsets.all(24),
                   child: Center(

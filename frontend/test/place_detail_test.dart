@@ -31,7 +31,8 @@ void main() {
       await open(t, (_) async {
         calls++;
         if (calls == 1) return http.Response('', 503);
-        if (calls == 3) return http.Response('', 410);
+        if (calls == 3) return http.Response('', 503);
+        if (calls == 4) return http.Response('', 410);
         return detail(place(7, 'Entrée vérifiée'));
       });
       expect(find.text('Fiche non chargée'), findsOneWidget);
@@ -52,9 +53,12 @@ void main() {
       await pull();
       expect(find.text('Entrée vérifiée'), findsOneWidget);
       await pull();
+      expect(find.text('Entrée vérifiée'), findsOneWidget);
+      expect(find.textContaining('Actualisation impossible'), findsOneWidget);
+      await pull();
       expect(find.text('Fiche indisponible'), findsOneWidget);
       expect(find.text('Ouvrir l’itinéraire'), findsNothing);
-      expect(calls, 3);
+      expect(calls, 4);
     },
   );
   testWidgets(
@@ -127,7 +131,9 @@ void main() {
         ),
       );
       await t.pump();
-      expect(find.text('Actualisation de la fiche…'), findsOneWidget);
+      expect(find.bySemanticsLabel('Chargement de la fiche'), findsOneWidget);
+      expect(find.text('Ancien nom'), findsOneWidget);
+      expect(find.text('Ouvrir l’itinéraire'), findsNothing);
       await t.pumpWidget(const SizedBox.shrink());
       pending.complete(http.Response('', 404));
       await t.pumpAndSettle();

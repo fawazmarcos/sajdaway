@@ -125,8 +125,9 @@ String _accountError(Exception e) => e is FormFailure
 Future<void> _endAccount(
   BuildContext context,
   String token,
-  String message,
-) async {
+  String message, {
+  bool attention = true,
+}) async {
   try {
     await mobileSession.clear(token);
   } on PlatformException {
@@ -134,5 +135,5 @@ Future<void> _endAccount(
   }
   if (!context.mounted) return;
   Navigator.popUntil(context, (route) => route.isFirst);
-  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+  _feedback(context, message, attention: attention);
 }
