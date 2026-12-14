@@ -36,6 +36,47 @@ http.Response history(String status, {bool more = false}) =>
     );
 
 void main() {
+  testWidgets(
+    'La première proposition est accessible depuis un historique vide',
+    (t) async {
+      FlutterSecureStorage.setMockInitialValues({});
+      await mobileSession.save(
+        'test',
+        userId: 1,
+        expiresAt: DateTime.now().add(const Duration(hours: 1)),
+      );
+      final pending = Completer<http.Response>();
+      final client = MockClient((r) async {
+        if (r.url.path.endsWith('/profile'))
+          return http.Response(
+            '{"name":"Test","email":"test@example.org","pseudonym":null,"contributor_visibility":"anonymous"}',
+            200,
+          );
+        return pending.future;
+      });
+      addTearDown(client.close);
+      try {
+        await t.pumpWidget(
+          MaterialApp(
+            home: ContributionHistory(token: 'test', client: client),
+          ),
+        );
+        expect(
+          find.bySemanticsLabel('Chargement des propositions'),
+          findsOneWidget,
+        );
+        pending.complete(http.Response('{"data":[],"has_more":false}', 200));
+        await t.pumpAndSettle();
+        await tap(t, 'Proposer une mosquée');
+        expect(find.byType(ContributionPage), findsOneWidget);
+        await t.pageBack();
+        await t.pumpAndSettle();
+        expect(find.text('Aucune proposition pour le moment'), findsOneWidget);
+      } finally {
+        await mobileSession.clear('test');
+      }
+    },
+  );
   testWidgets('Ouverture, correction anonyme et actualisation de la même fiche', (
     t,
   ) async {

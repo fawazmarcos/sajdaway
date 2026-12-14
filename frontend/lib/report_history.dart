@@ -71,7 +71,7 @@ class _ReportHistoryState extends State<ReportHistory> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: SectionBar(
-      'Mon compte',
+      'Mes signalements',
       actions: [
         IconButton(
           tooltip: 'Actualiser',
@@ -83,10 +83,6 @@ class _ReportHistoryState extends State<ReportHistory> {
     body: SafeArea(
       child: Column(
         children: [
-          if (_busy)
-            const LinearProgressIndicator(
-              semanticsLabel: 'Chargement des signalements',
-            ),
           if (_error != null && _retry == null) _failure(),
           Expanded(
             child: RefreshIndicator(
@@ -94,17 +90,34 @@ class _ReportHistoryState extends State<ReportHistory> {
               child: ListView.builder(
                 physics: const AlwaysScrollableScrollPhysics(),
                 padding: const EdgeInsets.fromLTRB(18, 6, 18, 36),
-                itemCount: _records.length + 2,
+                itemCount: _records.length + 1,
                 itemBuilder: (context, index) {
-                  if (index == 0) return const _ReportCover();
-                  final i = index - 1;
-                  if (i < _records.length) {
-                    final record = _records[i];
+                  if (index < _records.length) {
+                    final record = _records[index];
                     return _ReportRow(key: ValueKey(record.id), record: record);
+                  }
+                  if (_busy && _records.isEmpty) {
+                    return const _HistorySkeleton(
+                      'Chargement des signalements',
+                    );
+                  }
+                  if (_busy && _retry != null) {
+                    return const LinearProgressIndicator(
+                      semanticsLabel: 'Chargement de la suite',
+                    );
                   }
                   if (_error != null && _retry != null) return _failure();
                   if (_records.isEmpty && !_busy && _error == null) {
-                    return const _NoReports();
+                    return _HistoryEmpty(
+                      title: 'Aucun signalement',
+                      art: 'assets/places/place2.webp',
+                      message:
+                          'Une erreur sur une fiche ou une photo ? Signalez-la depuis la fiche. Vous pourrez suivre ici la réponse de l’équipe.',
+                      label: 'Explorer les mosquées',
+                      icon: Icons.explore_outlined,
+                      onPressed: () =>
+                          Navigator.popUntil(context, (route) => route.isFirst),
+                    );
                   }
                   if (_next != null) {
                     return OutlinedButton(
@@ -136,86 +149,9 @@ class _ReportHistoryState extends State<ReportHistory> {
   );
 }
 
-class _NoReports extends StatelessWidget {
-  const _NoReports();
-  @override
-  Widget build(BuildContext context) => const Padding(
-    padding: EdgeInsets.symmetric(vertical: 64),
-    child: Column(
-      children: [
-        Icon(Icons.outlined_flag_rounded, color: pine, size: 48),
-        gap,
-        Text(
-          'Aucun signalement',
-          style: TextStyle(
-            fontFamily: 'Georgia',
-            fontWeight: FontWeight.bold,
-            fontSize: 23,
-            color: pine,
-          ),
-        ),
-        gap,
-        Text(
-          'Si vous repérez une erreur sur une fiche ou une photo, utilisez le drapeau. Vous retrouverez ici la réponse de notre équipe.',
-          textAlign: TextAlign.center,
-          style: TextStyle(height: 1.5),
-        ),
-      ],
-    ),
-  );
-}
-
-class _ReportCover extends StatelessWidget {
-  const _ReportCover();
-  @override
-  Widget build(BuildContext context) => Container(
-    margin: const EdgeInsets.only(bottom: 20),
-    padding: const EdgeInsets.fromLTRB(20, 24, 12, 24),
-    decoration: BoxDecoration(
-      color: pine,
-      borderRadius: BorderRadius.circular(24),
-      image: const DecorationImage(
-        image: AssetImage('assets/places/cotonou.webp'),
-        fit: BoxFit.cover,
-        alignment: Alignment(.6, .35),
-      ),
-    ),
-    child: const Text(
-      'Mes\nsignalements',
-      semanticsLabel: 'Mes signalements',
-      style: TextStyle(
-        fontFamily: 'Georgia',
-        fontSize: 27,
-        height: 1.12,
-        color: Colors.white,
-        fontWeight: FontWeight.bold,
-        shadows: [Shadow(blurRadius: 10, color: Colors.black87)],
-      ),
-    ),
-  );
-}
-
 class _ReportRow extends StatelessWidget {
   const _ReportRow({required super.key, required this.record});
   final ReportRecord record;
-  String _date(DateTime date) {
-    const months = [
-      'janv.',
-      'févr.',
-      'mars',
-      'avr.',
-      'mai',
-      'juin',
-      'juil.',
-      'août',
-      'sept.',
-      'oct.',
-      'nov.',
-      'déc.',
-    ];
-    return '${date.day} ${months[date.month - 1]} ${date.year}';
-  }
-
   @override
   Widget build(BuildContext context) {
     final status = record.status;
@@ -240,50 +176,6 @@ class _ReportRow extends StatelessWidget {
           title: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Wrap(
-                spacing: 10,
-                runSpacing: 6,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 9,
-                      vertical: 5,
-                    ),
-                    decoration: BoxDecoration(
-                      color: status == ReportStatus.pending
-                          ? const Color(0xffffefd2)
-                          : status.color.withValues(alpha: .09),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(status.icon, size: 15, color: status.color),
-                        const SizedBox(width: 5),
-                        Flexible(
-                          child: Text(
-                            status.label,
-                            style: TextStyle(
-                              fontSize: 12.5,
-                              color: status.color,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Text(
-                    _date(record.created),
-                    style: const TextStyle(
-                      fontSize: 13,
-                      color: Color(0xff586d67),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 11),
               Text(
                 record.place ?? 'Fiche retirée',
                 style: const TextStyle(
@@ -294,6 +186,22 @@ class _ReportRow extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 7),
+              Wrap(
+                spacing: 10,
+                runSpacing: 6,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  _HistoryStatus(status.label, status.icon, status.color),
+                  Text(
+                    _historyDate(record.created),
+                    style: const TextStyle(
+                      fontSize: 13,
+                      color: Color(0xff586d67),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 11),
               Row(
                 children: [
                   Icon(
@@ -344,11 +252,7 @@ class _ReportRow extends StatelessWidget {
                   children: [
                     Row(
                       children: [
-                        const Icon(
-                          Icons.explore_rounded,
-                          color: pine,
-                          size: 24,
-                        ),
+                        const Icon(Icons.forum_outlined, color: pine, size: 24),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
@@ -375,7 +279,7 @@ class _ReportRow extends StatelessWidget {
                       Padding(
                         padding: const EdgeInsets.only(top: 8),
                         child: Text(
-                          _date(date),
+                          _historyDate(date),
                           style: const TextStyle(
                             fontSize: 12,
                             color: Color(0xff526a63),

@@ -140,7 +140,7 @@ class _ContributionHistoryState extends State<ContributionHistory> {
     }
   }
 
-  Future<void> _correct(Proposal item) async {
+  Future<void> _openProposal([Proposal? item]) async {
     if (mobileSession.token != widget.token) {
       await _endAccount(context, widget.token, 'Rouvrez votre compte.');
       return;
@@ -157,7 +157,16 @@ class _ContributionHistoryState extends State<ContributionHistory> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: SectionBar('Mes contributions'),
+    appBar: SectionBar(
+      'Mes contributions',
+      actions: [
+        IconButton(
+          tooltip: 'Actualiser',
+          icon: const Icon(Icons.refresh_rounded),
+          onPressed: _loading ? null : () => _load(),
+        ),
+      ],
+    ),
     body: SafeArea(
       child: RefreshIndicator(
         onRefresh: _load,
@@ -169,7 +178,7 @@ class _ContributionHistoryState extends State<ContributionHistory> {
             if (index == _items.length) {
               if (_loading) {
                 if (_items.isEmpty) {
-                  return const _DirectoryPreview('Chargement des propositions');
+                  return const _HistorySkeleton('Chargement des propositions');
                 }
                 return const Padding(
                   padding: EdgeInsets.all(24),
@@ -194,32 +203,14 @@ class _ContributionHistoryState extends State<ContributionHistory> {
                 );
               }
               if (_items.isEmpty) {
-                return const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 64),
-                  child: Column(
-                    children: [
-                      Icon(
-                        Icons.add_location_alt_outlined,
-                        size: 46,
-                        color: pine,
-                      ),
-                      gap,
-                      Text(
-                        'Aucune proposition pour le moment',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          color: pine,
-                          fontSize: 19,
-                        ),
-                      ),
-                      gap,
-                      Text(
-                        'Proposez une mosquée depuis l’accueil pour suivre ici sa vérification.',
-                        textAlign: TextAlign.center,
-                      ),
-                    ],
-                  ),
+                return _HistoryEmpty(
+                  title: 'Aucune proposition pour le moment',
+                  art: 'assets/places/place1.webp',
+                  message:
+                      'Vous connaissez un lieu de prière qui manque sur la carte ? Proposez-le ici et suivez sa vérification.',
+                  label: 'Proposer une mosquée',
+                  icon: Icons.add_location_alt_outlined,
+                  onPressed: _openProposal,
                 );
               }
               if (_more) {
@@ -233,7 +224,7 @@ class _ContributionHistoryState extends State<ContributionHistory> {
             final item = _items[index];
             return _ProposalRow(
               item,
-              onCorrect: _loading ? null : () => _correct(item),
+              onCorrect: _loading ? null : () => _openProposal(item),
             );
           },
         ),
@@ -251,81 +242,84 @@ class _ProposalRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final status = item.status;
     final count = item.photoCount;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Wrap(
-          spacing: 12,
-          runSpacing: 6,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(status.icon, size: 18, color: status.color),
-                const SizedBox(width: 6),
-                Flexible(
-                  child: Text(
-                    status.label,
-                    style: TextStyle(
-                      color: status.color,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-              ],
+    return Container(
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: status == ProposalStatus.needsCorrection
+              ? const Color(0xffc69670)
+              : const Color(0xffe6e5db),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            item.name,
+            style: const TextStyle(
+              fontFamily: 'Georgia',
+              fontSize: 23,
+              fontWeight: FontWeight.bold,
+              color: pine,
             ),
-            Text(
-              [
-                item.date.day,
-                item.date.month,
-                item.date.year,
-              ].map((n) => n.toString().padLeft(2, '0')).join('/'),
-              style: Theme.of(context).textTheme.bodySmall,
+          ),
+          const SizedBox(height: 5),
+          Wrap(
+            spacing: 12,
+            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              _HistoryStatus(status.label, status.icon, status.color),
+              Text(
+                _historyDate(item.date),
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            [
+              [item.city, item.country].where((v) => v.isNotEmpty).join(', '),
+              item.visibility.label,
+              '$count photo${count > 1 ? 's' : ''}',
+            ].join('  ·  '),
+          ),
+          if (item.note case final note?) ...[
+            gap,
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: status.color.withValues(alpha: .07),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Message de l’équipe',
+                    style: TextStyle(fontWeight: FontWeight.w600, color: pine),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(note, style: const TextStyle(height: 1.45)),
+                ],
+              ),
             ),
           ],
-        ),
-        const SizedBox(height: 8),
-        Text(
-          item.name,
-          style: const TextStyle(
-            fontFamily: 'Georgia',
-            fontSize: 23,
-            fontWeight: FontWeight.bold,
-            color: pine,
-          ),
-        ),
-        const SizedBox(height: 5),
-        Text(
-          [
-            item.city,
-            item.visibility.label,
-            '$count photo${count > 1 ? 's' : ''}',
-          ].join('  ·  '),
-        ),
-        if (item.note case final note?) ...[
-          gap,
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: status.color.withValues(alpha: .07),
-              borderRadius: BorderRadius.circular(14),
+          if (status == ProposalStatus.rejected && item.note == null)
+            const Text('Aucun motif communiqué.'),
+          if (status == ProposalStatus.needsCorrection) ...[
+            gap,
+            FilledButton.icon(
+              onPressed: onCorrect,
+              icon: const Icon(Icons.edit_outlined),
+              label: const Text('Corriger ma proposition'),
             ),
-            child: Text(note, style: const TextStyle(height: 1.45)),
-          ),
+          ],
         ],
-        if (status == ProposalStatus.rejected && item.note == null)
-          const Text('Aucun motif communiqué.'),
-        if (status == ProposalStatus.needsCorrection) ...[
-          gap,
-          FilledButton.icon(
-            onPressed: onCorrect,
-            icon: const Icon(Icons.edit_outlined),
-            label: const Text('Corriger ma proposition'),
-          ),
-        ],
-        const Divider(height: 40),
-      ],
+      ),
     );
   }
 }

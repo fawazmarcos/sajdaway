@@ -26,6 +26,7 @@ export 'contribution_photo.dart' show isAcceptedPhoto;
 
 part 'reports_page.dart';
 part 'report_history.dart';
+part 'history_ui.dart';
 part 'report_record.dart';
 part 'session.dart';
 part 'editor.dart';
