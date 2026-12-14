@@ -36,6 +36,41 @@ http.Response history(String status, {bool more = false}) =>
     );
 
 void main() {
+  testWidgets('Une photo en attente s’ouvre depuis les détails du dépôt', (
+    t,
+  ) async {
+    final body = jsonDecode(history('pending').body) as Map<String, dynamic>;
+    body['data'][0]['photo_ids'] = [42];
+    body['data'][0]['photos_count'] = 1;
+    final client = MockClient((request) async {
+      expect(request.headers['Authorization'], 'Bearer test');
+      if (request.url.path.endsWith('/mine')) {
+        return http.Response.bytes(utf8.encode(jsonEncode(body)), 200);
+      }
+      expect(request.url.path, '/api/v1/contributions/7/photos/42');
+      return http.Response.bytes(
+        base64Decode(
+          'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jGZkAAAAASUVORK5CYII=',
+        ),
+        200,
+      );
+    });
+    addTearDown(client.close);
+    await t.pumpWidget(
+      MaterialApp(
+        home: ContributionHistory(token: 'test', client: client),
+      ),
+    );
+    await t.pumpAndSettle();
+    expect(find.text('Sud'), findsOneWidget);
+    final thumb = find.byType(Image);
+    await t.ensureVisible(thumb);
+    await t.tap(thumb);
+    await t.pumpAndSettle();
+    expect(find.byType(InteractiveViewer), findsOneWidget);
+    expect(find.text('Photo 1'), findsOneWidget);
+  });
+
   testWidgets(
     'La première proposition est accessible depuis un historique vide',
     (t) async {

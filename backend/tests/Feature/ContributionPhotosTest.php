@@ -41,6 +41,15 @@ class ContributionPhotosTest extends TestCase
             $this->assertSame($files[$i]->get(), Storage::disk('local')->get($photo->path));
             $this->assertStringNotContainsString('original', $photo->path);
         }
+        $item = MosqueContribution::sole();
+        $this->getJson('/api/v1/contributions/mine')->assertOk()
+            ->assertJsonPath('data.0.photo_ids', $photos->modelKeys())
+            ->assertJsonPath('data.0.photos_count', 5);
+        $url = "/api/v1/contributions/{$item->id}/photos/{$photos->first()->id}";
+        $response = $this->get($url)->assertOk()->assertHeader('Content-Type', 'image/jpeg');
+        $this->assertSame(34, getimagesizefromstring($response->getContent())[0]);
+        Sanctum::actingAs(User::factory()->create());
+        $this->getJson($url)->assertNotFound();
         $this->assertSame([], Storage::disk('public')->allFiles());
         $this->assertDatabaseCount('mosques', 0);
     }

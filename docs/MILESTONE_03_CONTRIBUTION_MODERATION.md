@@ -238,3 +238,7 @@ Pour confirmer un dépôt, le client exige le statut HTTP 202 et un objet `data`
 Les routes Sanctum `GET /api/v1/moderation/contributions` et `GET /api/v1/moderation/reports` exigent le droit de modération. La réponse conserve la clé `data`. Depuis M07-F, chaque client doit suivre `next_page_url` jusqu’à la valeur `null` pour lire au-delà des 25 premiers dossiers. Le paramètre facultatif `page` accepte un entier de 1 à 1 000 000. Une page invalide renvoie 422, une session absente 401 et un rôle insuffisant 403.
 
 Les propositions en attente sont triées par date décroissante puis par identifiant décroissant. Après une décision, recharger la première page car le contenu se décale. La file et la réponse de décision fournissent le lieu, la révision, le statut et les dates. Elles excluent l’identité du contributeur et les notes de traitement. Les identifiants numériques dans les chemins de l’API v1 doivent être des entiers positifs sur 18 chiffres au plus, sans zéro initial. Un format invalide renvoie 404.
+
+### Relecture par le contributeur
+
+La réponse authentifiée de `GET /api/v1/contributions/mine` inclut `photo_ids` dans l’ordre de dépôt, couverture en premier. L’auteur peut consulter chaque image avec le même jeton via `GET /api/v1/contributions/{id}/photos/{photo}`, y compris pendant la modération. La réponse est un JPEG sans métadonnées. Une photo archivée, absente ou étrangère à la proposition ou au compte renvoie 404. Une requête sans authentification renvoie 401 avec `Accept: application/json`.

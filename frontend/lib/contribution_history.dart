@@ -33,6 +33,7 @@ class Proposal {
         (json['latitude'] as num).toDouble(),
         (json['longitude'] as num).toDouble(),
       ),
+      photoIds = List<int>.from(json['photo_ids'] as List? ?? const []),
       photoCount = json['photos_count'] as int,
       note = json['moderator_note'] as String?,
       date = DateTime.parse(json['updated_at'] as String).toLocal(),
@@ -40,6 +41,7 @@ class Proposal {
       status = json['status'] == 'needs_correction'
           ? ProposalStatus.needsCorrection
           : ProposalStatus.values.byName(json['status'] as String);
+  final List<int> photoIds;
   final Map<String, String> prayer;
   final int id, revision, photoCount;
   final String name, address, description, city, country;
@@ -224,6 +226,8 @@ class _ContributionHistoryState extends State<ContributionHistory> {
             final item = _items[index];
             return _ProposalRow(
               item,
+              client: widget.client,
+              token: widget.token,
               onCorrect: _loading ? null : () => _openProposal(item),
             );
           },
@@ -234,8 +238,15 @@ class _ContributionHistoryState extends State<ContributionHistory> {
 }
 
 class _ProposalRow extends StatelessWidget {
-  const _ProposalRow(this.item, {required this.onCorrect});
+  const _ProposalRow(
+    this.item, {
+    required this.onCorrect,
+    required this.client,
+    required this.token,
+  });
   final Proposal item;
+  final http.Client client;
+  final String token;
   final VoidCallback? onCorrect;
 
   @override
@@ -360,6 +371,44 @@ class _ProposalRow extends StatelessWidget {
                     _ProposalMeta(item.visibility.icon, item.visibility.label),
                   ],
                 ),
+                if (item.photoIds.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final (index, id) in item.photoIds.indexed)
+                        _SubmittedPhoto(
+                          key: ValueKey((token, item.id, id)),
+                          client: client,
+                          token: token,
+                          proposal: item.id,
+                          photo: id,
+                          number: index + 1,
+                        ),
+                    ],
+                  ),
+                ],
+                const Divider(height: 28),
+                if (item.address.isNotEmpty)
+                  Text(
+                    item.address,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                Text(
+                  'Entrée · ${item.point.latitude.toStringAsFixed(6)}, ${item.point.longitude.toStringAsFixed(6)}',
+                ),
+                if (item.description.isNotEmpty) ...[
+                  gap,
+                  Text(item.description),
+                ],
+                for (final field in PrayerFeature.values)
+                  if (item.prayer[field.code] case 'yes' || 'no')
+                    Text(
+                      '${field.label} · ${item.prayer[field.code] == 'yes' ? 'Oui' : 'Non'}',
+                    ),
+                if (item.prayer['women_entrance'] case final String entrance)
+                  Text('Entrée de l’espace femmes · $entrance'),
                 if (item.note case final note?) ...[
                   gap,
                   Container(
@@ -417,5 +466,102 @@ class _ProposalMeta extends StatelessWidget {
         child: Text(label, style: const TextStyle(color: Color(0xff48625c))),
       ),
     ],
+  );
+}
+
+class _SubmittedPhoto extends StatefulWidget {
+  const _SubmittedPhoto({
+    super.key,
+    required this.client,
+    required this.token,
+    required this.proposal,
+    required this.photo,
+    required this.number,
+  });
+  final http.Client client;
+  final String token;
+  final int proposal, photo, number;
+  @override
+  State<_SubmittedPhoto> createState() => _SubmittedPhotoState();
+}
+
+class _SubmittedPhotoState extends State<_SubmittedPhoto> {
+  late Future<Uint8List> image = _load();
+
+  Future<Uint8List> _load() async {
+    final response = await widget.client
+        .get(
+          Uri.parse(
+            '${MosqueApi.baseUrl}/contributions/${widget.proposal}/photos/${widget.photo}',
+          ),
+          headers: {
+            'Authorization': 'Bearer ${widget.token}',
+            'Accept': 'image/jpeg',
+          },
+        )
+        .timeout(const Duration(seconds: 15));
+    if (response.statusCode != 200) {
+      throw const FormFailure('Photo indisponible.');
+    }
+    return response.bodyBytes;
+  }
+
+  @override
+  Widget build(BuildContext context) => ClipRRect(
+    borderRadius: BorderRadius.circular(12),
+    child: SizedBox.square(
+      dimension: 88,
+      child: ColoredBox(
+        color: const Color(0xffe5eee9),
+        child: FutureBuilder<Uint8List>(
+          future: image,
+          builder: (context, snapshot) {
+            if (snapshot.hasError) {
+              return IconButton(
+                tooltip: 'Recharger la photo ${widget.number}',
+                onPressed: () => setState(() => image = _load()),
+                icon: const Icon(Icons.refresh),
+              );
+            }
+            final bytes = snapshot.data;
+            if (bytes == null) {
+              return const Center(
+                child: SizedBox.square(
+                  dimension: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+              );
+            }
+            final label = 'Agrandir la photo ${widget.number}';
+            return Semantics(
+              button: true,
+              label: label,
+              child: InkWell(
+                onTap: () => showDialog<void>(
+                  context: context,
+                  builder: (context) => Dialog.fullscreen(
+                    child: Scaffold(
+                      appBar: AppBar(
+                        title: Text('Photo ${widget.number}'),
+                        leading: const CloseButton(),
+                      ),
+                      body: Center(
+                        child: InteractiveViewer(child: Image.memory(bytes)),
+                      ),
+                    ),
+                  ),
+                ),
+                child: Image.memory(
+                  bytes,
+                  fit: BoxFit.cover,
+                  cacheWidth: 300,
+                  excludeFromSemantics: true,
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    ),
   );
 }

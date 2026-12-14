@@ -35,6 +35,7 @@ Route::prefix('v1')->where($identifiers)->group(function (): void {
         Route::post('/auth/logout', [AuthController::class, 'logout']);
         Route::post('/contributions', [ContributionController::class, 'store']);
         Route::post('/contributions/{id}/correct', [ContributionController::class, 'correct'])->middleware('throttle:10,1,correction');
+        Route::get('/contributions/{id}/photos/{photo}', [ContributionController::class, 'photo'])->whereNumber(['id', 'photo']);
         Route::get('/contributions/mine', [ContributionController::class, 'mine']);
         Route::get('/reports/mine', [ReportController::class, 'mine'])->middleware('throttle:60,1,my-reports');
         Route::post('/mosques/{mosque}/reports', [ReportController::class, 'store'])->middleware('throttle:10,1,reports');

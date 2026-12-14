@@ -12,6 +12,7 @@ use App\Models\ContributionWorkflow;
 use App\Models\Mosque;
 use App\Models\MosqueContribution;
 use App\Models\MosqueMatches;
+use App\Models\PublishedPhoto;
 use App\Models\TerritoryScope;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response;
@@ -36,16 +37,31 @@ class ContributionController extends Controller
     {
         $items = request()->user()->contributions()->select(['id', 'user_id', 'name', 'address', 'description', 'city', 'country', 'latitude', 'longitude', 'visibility', 'prayer', 'status', 'moderator_note', 'revision', 'created_at', 'updated_at'])
             ->addSelect(['publication' => Mosque::query()->select('publication_status')->whereColumn('mosque_contribution_id', 'mosque_contributions.id')->limit(1)])
-            ->withCount(['photos' => fn ($query) => $query->where('status', '!=', 'archived')])->orderByDesc('id')->simplePaginate(20);
+            ->with(['photos' => fn ($query) => $query->select('id', 'mosque_contribution_id')->where('status', '!=', 'archived')->orderBy('id')])->orderByDesc('id')->simplePaginate(20);
 
         foreach ($items as $item) {
             if ($item->publication === 'archived') {
                 $item->status = 'archived';
             }
+            $item->photo_ids = $item->photos->modelKeys();
+            $item->photos_count = count($item->photo_ids);
+            $item->unsetRelation('photos');
             unset($item->publication);
         }
 
         return response()->json(['data' => $items->items(), 'has_more' => $items->hasMorePages()])->header('Cache-Control', 'private, no-store');
+    }
+
+    public function photo(int $id, int $photo, PublishedPhoto $renderer): Response
+    {
+        $proposal = request()->user()->contributions()->findOrFail($id);
+        $image = $proposal->photos()->where('status', '!=', 'archived')->findOrFail($photo);
+
+        return response($renderer->jpeg($image), 200, [
+            'Content-Type' => 'image/jpeg',
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 
     public function correct(CorrectContributionRequest $request, int $id): JsonResponse
