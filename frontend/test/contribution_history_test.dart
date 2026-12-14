@@ -42,6 +42,13 @@ void main() {
     final body = jsonDecode(history('pending').body) as Map<String, dynamic>;
     body['data'][0]['photo_ids'] = [42];
     body['data'][0]['photos_count'] = 1;
+    body['data'].add({
+      ...body['data'][0] as Map,
+      'id': 8,
+      'name': 'Deuxième lieu',
+      'photo_ids': [],
+      'photos_count': 0,
+    });
     final client = MockClient((request) async {
       expect(request.headers['Authorization'], 'Bearer test');
       if (request.url.path.endsWith('/mine')) {
@@ -62,6 +69,10 @@ void main() {
       ),
     );
     await t.pumpAndSettle();
+    expect(find.text('Sud'), findsNothing);
+    expect(find.byType(Image), findsNothing);
+    expect(find.text('Deuxième lieu'), findsOneWidget);
+    await tap(t, 'Lieu test');
     expect(find.text('Sud'), findsOneWidget);
     final thumb = find.byType(Image);
     await t.ensureVisible(thumb);
@@ -69,6 +80,11 @@ void main() {
     await t.pumpAndSettle();
     expect(find.byType(InteractiveViewer), findsOneWidget);
     expect(find.text('Photo 1'), findsOneWidget);
+    await t.tap(find.byType(CloseButton));
+    await t.pumpAndSettle();
+    await t.tap(find.byTooltip('Back'));
+    await t.pumpAndSettle();
+    expect(find.text('Deuxième lieu'), findsOneWidget);
   });
 
   testWidgets(
@@ -160,6 +176,7 @@ void main() {
       await t.pumpAndSettle();
       await tap(t, 'Mes contributions');
       expect(find.text('À corriger'), findsOneWidget);
+      await tap(t, 'Lieu test');
       await tap(t, 'Corriger ma proposition');
       expect(find.text('Lieu test'), findsOneWidget);
       expect(find.text('Signer avec « Soleil »'), findsOneWidget);
@@ -206,7 +223,7 @@ void main() {
       );
       await t.pumpAndSettle();
       await tap(t, 'Voir la suite');
-      expect(find.text('Vérifiez le nom'), findsOneWidget);
+      expect(find.text('Lieu test'), findsOneWidget);
       expect(find.text('Corriger ma proposition'), findsNothing);
       await tap(t, 'Réessayer');
       expect(requests, 3);

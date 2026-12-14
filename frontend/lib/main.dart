@@ -39,6 +39,7 @@ part 'profile_editor.dart';
 part 'password.dart';
 part 'contribution.dart';
 part 'contribution_history.dart';
+part 'contribution_details.dart';
 part 'entrance_picker.dart';
 part 'entrance_map.dart';
 part 'entrance_review.dart';
