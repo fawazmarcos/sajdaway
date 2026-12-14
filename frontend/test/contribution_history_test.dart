@@ -47,11 +47,12 @@ void main() {
       );
       final pending = Completer<http.Response>();
       final client = MockClient((r) async {
-        if (r.url.path.endsWith('/profile'))
+        if (r.url.path.endsWith('/profile')) {
           return http.Response(
             '{"name":"Test","email":"test@example.org","pseudonym":null,"contributor_visibility":"anonymous"}',
             200,
           );
+        }
         return pending.future;
       });
       addTearDown(client.close);
