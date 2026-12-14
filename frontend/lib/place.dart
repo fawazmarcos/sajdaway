@@ -178,7 +178,7 @@ String _art(Mosque mosque) => switch (mosque.name) {
   'Mosquée de démonstration - Akpakpa' => 'assets/places/place0.webp',
   'Mosquée de démonstration - Cotonou Centre' => 'assets/places/place1.webp',
   'Mosquée de démonstration - Zongo' => 'assets/places/place2.webp',
-  _ => 'assets/places/cotonou.webp',
+  _ => 'assets/brand/place.webp',
 };
 
 class _SourceLine extends StatelessWidget {

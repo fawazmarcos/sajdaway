@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 108 108">
+  <title>SajdaWay</title>
+  <rect width="108" height="108" fill="#064F45"/>
+  <!-- Une porte de mosquée inscrite dans un repère de carte. -->
+  <path fill="#FFE7AD" fill-rule="evenodd" d="M54 13C48 22 24 28 24 49C24 67 41 83 54 96C67 83 84 67 84 49C84 28 60 22 54 13ZM54 32C49 39 37 42 37 53V63H71V53C71 42 59 39 54 32Z"/>
+  <circle cx="54" cy="74" r="4" fill="#064F45"/>
+</svg>

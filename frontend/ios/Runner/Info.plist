@@ -6,6 +6,10 @@
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
+	<key>NSHumanReadableCopyright</key>
+	<string>© 2026 MacoTech</string>
+	<key>CFBundleLocalizations</key>
+	<array><string>fr</string></array>
 	<key>CFBundleDisplayName</key>
 	<string>SajdaWay</string>
 	<key>NSLocationWhenInUseUsageDescription</key>

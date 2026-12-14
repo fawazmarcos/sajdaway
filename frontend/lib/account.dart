@@ -267,6 +267,12 @@ class _AuthPageState extends State<AuthPage> {
             child: const Text('Mot de passe oublié ?'),
           ),
         const _InformationLink(),
+        const Center(
+          child: Text(
+            '© 2026 MacoTech',
+            style: TextStyle(color: Color(0xff526961), fontSize: 13),
+          ),
+        ),
         if (!widget.expired) ...[
           gap,
           TextButton(

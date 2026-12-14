@@ -231,6 +231,12 @@ class _ProfilePageState extends State<ProfilePage> {
         ],
         gap,
         const _InformationLink(),
+        const Center(
+          child: Text(
+            '© 2026 MacoTech',
+            style: TextStyle(color: Color(0xff526961), fontSize: 13),
+          ),
+        ),
         TextButton.icon(
           onPressed: _busy && saved != null
               ? null

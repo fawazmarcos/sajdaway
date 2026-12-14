@@ -627,7 +627,15 @@ class _Brand extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Row(
     children: [
-      const Icon(Icons.explore_rounded, color: _pine, size: 30),
+      ClipRRect(
+        borderRadius: BorderRadius.circular(8),
+        child: Image.asset(
+          'assets/brand/sajdaway.png',
+          width: 32,
+          height: 32,
+          excludeFromSemantics: true,
+        ),
+      ),
       const SizedBox(width: 7),
       const Expanded(
         child: Text(
