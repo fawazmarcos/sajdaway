@@ -23,13 +23,53 @@ class MobileSession extends ChangeNotifier {
   String? get token =>
       _expires?.isAfter(DateTime.now()) == false ? null : _token;
 
+  Profile? _profile;
+  Future<Profile>? _profileRequest;
+  int _profileVersion = 0;
+
+  Profile? profileFor(String expected) => expected == token ? _profile : null;
+
+  void rememberProfile(String expected, Profile profile) {
+    if (expected != token) return;
+    _profileVersion++;
+    _profileRequest = null;
+    _profile = profile;
+  }
+
+  Future<Profile> loadProfile(
+    String expected,
+    Future<Profile> Function() read,
+  ) {
+    if (expected != token) return Future.error(SessionExpired());
+    final version = _profileVersion;
+    return _profileRequest ??= read()
+        .then((value) {
+          if (expected != token) throw SessionExpired();
+          if (version == _profileVersion) _profile = value;
+          return _profile ?? (throw SessionExpired());
+        })
+        .whenComplete(() {
+          if (version == _profileVersion) _profileRequest = null;
+        });
+  }
+
+  void _forgetProfile() {
+    _profileVersion++;
+    _profileRequest = null;
+    _profile = null;
+  }
+
   void _set(String? value, int? owner, DateTime? until) {
     _timer?.cancel();
+    if (_token != value || _userId != owner || token == null) _forgetProfile();
     _token = value;
     _userId = owner;
     _expires = until;
     if (until != null && until.isAfter(DateTime.now())) {
-      _timer = Timer(until.difference(DateTime.now()), notifyListeners);
+      _timer = Timer(until.difference(DateTime.now()), () {
+        _forgetProfile();
+        notifyListeners();
+      });
     }
     restoringFailed = false;
     notifyListeners();

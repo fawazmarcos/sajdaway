@@ -17,6 +17,73 @@ Future<void> tap(WidgetTester t, Finder finder) async {
 
 void main() {
   testWidgets(
+    'Rouvrir Mon compte réutilise le profil de la session, actualiser relit le serveur',
+    (t) async {
+      FlutterSecureStorage.setMockInitialValues({});
+      await mobileSession.save('test', userId: 12);
+      var reads = 0;
+      final client = MockClient((_) async {
+        reads++;
+        return http.Response(
+          '{"name":"Nom $reads","email":"a@example.org","pseudonym":null,"contributor_visibility":"anonymous"}',
+          200,
+        );
+      });
+      addTearDown(client.close);
+      Future<void> open() async {
+        await t.pumpWidget(
+          MaterialApp(
+            home: ProfilePage(token: 'test', client: client),
+          ),
+        );
+        await t.pumpAndSettle();
+      }
+
+      try {
+        await open();
+        await t.pumpWidget(const SizedBox.shrink());
+        await open();
+        expect(reads, 1);
+        expect(find.text('Nom 1'), findsOneWidget);
+        await t.tap(find.byTooltip('Actualiser le profil'));
+        await t.pumpAndSettle();
+        expect(reads, 2);
+        expect(find.text('Nom 2'), findsOneWidget);
+      } finally {
+        await t.pumpWidget(const SizedBox.shrink());
+        await mobileSession.clear('test');
+      }
+      expect(mobileSession.profileFor('test'), isNull);
+    },
+  );
+
+  test(
+    'Une lecture partagée et tardive ne traverse pas le changement de compte',
+    () async {
+      FlutterSecureStorage.setMockInitialValues({});
+      final session = MobileSession();
+      addTearDown(session.dispose);
+      await session.save('first', userId: 1);
+      final pending = Completer<Profile>();
+      final first = session.loadProfile('first', () => pending.future);
+      expect(
+        session.loadProfile('first', () => throw StateError('double requête')),
+        same(first),
+      );
+      await session.save('second', userId: 2);
+      final check = expectLater(first, throwsA(isA<SessionExpired>()));
+      pending.complete((
+        name: 'Ancien',
+        email: 'a@example.org',
+        alias: null,
+        signature: Signature.anonymous,
+      ));
+      await check;
+      expect(session.profileFor('second'), isNull);
+    },
+  );
+
+  testWidgets(
     'Le squelette précède les données privées et laisse place au compte',
     (t) async {
       final pending = Completer<http.Response>();

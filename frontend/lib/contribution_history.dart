@@ -242,84 +242,180 @@ class _ProposalRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final status = item.status;
     final count = item.photoCount;
-    return Container(
-      margin: const EdgeInsets.only(bottom: 14),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: status == ProposalStatus.needsCorrection
-              ? const Color(0xffc69670)
-              : const Color(0xffe6e5db),
-        ),
-      ),
+    final location = [
+      item.city,
+      item.country,
+    ].where((s) => s.isNotEmpty).join(', ');
+    final progress = switch (status) {
+      ProposalStatus.pending =>
+        'L’équipe doit encore examiner votre proposition.',
+      ProposalStatus.needsCorrection =>
+        'Votre proposition attend une modification.',
+      ProposalStatus.published =>
+        'Votre proposition a été publiée dans l’annuaire.',
+      ProposalStatus.rejected => 'Votre proposition n’a pas été retenue.',
+      ProposalStatus.archived => 'Cette proposition a été archivée.',
+    };
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 26),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            item.name,
-            style: const TextStyle(
-              fontFamily: 'Georgia',
-              fontSize: 23,
-              fontWeight: FontWeight.bold,
+          Container(
+            clipBehavior: Clip.antiAlias,
+            decoration: BoxDecoration(
               color: pine,
+              borderRadius: BorderRadius.circular(20),
             ),
-          ),
-          const SizedBox(height: 5),
-          Wrap(
-            spacing: 12,
-            runSpacing: 6,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              _HistoryStatus(status.label, status.icon, status.color),
-              Text(
-                _historyDate(item.date),
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Text(
-            [
-              [item.city, item.country].where((v) => v.isNotEmpty).join(', '),
-              item.visibility.label,
-              '$count photo${count > 1 ? 's' : ''}',
-            ].join('  ·  '),
-          ),
-          if (item.note case final note?) ...[
-            gap,
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: status.color.withValues(alpha: .07),
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Message de l’équipe',
-                    style: TextStyle(fontWeight: FontWeight.w600, color: pine),
+            child: Stack(
+              children: [
+                const Positioned(
+                  right: -20,
+                  bottom: -28,
+                  child: ExcludeSemantics(
+                    child: Icon(
+                      Icons.mosque_outlined,
+                      size: 134,
+                      color: Color(0x196dc1a8),
+                    ),
                   ),
-                  const SizedBox(height: 4),
-                  Text(note, style: const TextStyle(height: 1.45)),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 18, 20, 22),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (location.isNotEmpty)
+                        Row(
+                          children: [
+                            const Icon(
+                              Icons.place_outlined,
+                              size: 16,
+                              color: Color(0xffffdfa0),
+                            ),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Text(
+                                location,
+                                style: const TextStyle(
+                                  color: Color(0xffffdfa0),
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      const SizedBox(height: 10),
+                      Text(
+                        item.name,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 26,
+                          height: 1.14,
+                          fontFamily: 'Georgia',
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(6, 16, 6, 0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Wrap(
+                  spacing: 12,
+                  runSpacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    _HistoryStatus(status.label, status.icon, status.color),
+                    Text(
+                      _historyDate(item.date),
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  progress,
+                  style: const TextStyle(
+                    height: 1.45,
+                    fontSize: 16,
+                    color: Color(0xff243e36),
+                  ),
+                ),
+                const Divider(height: 24),
+                Wrap(
+                  spacing: 18,
+                  runSpacing: 6,
+                  children: [
+                    _ProposalMeta(
+                      Icons.photo_library_outlined,
+                      '$count photo${count > 1 ? 's' : ''}',
+                    ),
+                    _ProposalMeta(item.visibility.icon, item.visibility.label),
+                  ],
+                ),
+                if (item.note case final note?) ...[
+                  gap,
+                  Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: status.color.withValues(alpha: .07),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Message de l’équipe',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w600,
+                            color: pine,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(note, style: const TextStyle(height: 1.45)),
+                      ],
+                    ),
+                  ),
                 ],
-              ),
+                if (status == ProposalStatus.rejected && item.note == null)
+                  const Text('Aucun motif communiqué.'),
+                if (status == ProposalStatus.needsCorrection) ...[
+                  gap,
+                  FilledButton.icon(
+                    onPressed: onCorrect,
+                    icon: const Icon(Icons.edit_outlined),
+                    label: const Text('Corriger ma proposition'),
+                  ),
+                ],
+              ],
             ),
-          ],
-          if (status == ProposalStatus.rejected && item.note == null)
-            const Text('Aucun motif communiqué.'),
-          if (status == ProposalStatus.needsCorrection) ...[
-            gap,
-            FilledButton.icon(
-              onPressed: onCorrect,
-              icon: const Icon(Icons.edit_outlined),
-              label: const Text('Corriger ma proposition'),
-            ),
-          ],
+          ),
         ],
       ),
     );
   }
+}
+
+class _ProposalMeta extends StatelessWidget {
+  const _ProposalMeta(this.icon, this.label);
+  final IconData icon;
+  final String label;
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Icon(icon, size: 17, color: pine),
+      const SizedBox(width: 6),
+      Flexible(
+        child: Text(label, style: const TextStyle(color: Color(0xff48625c))),
+      ),
+    ],
+  );
 }

@@ -18,20 +18,47 @@ class _ProfilePageState extends State<ProfilePage> {
   late final _client = widget.client ?? http.Client();
   Profile? _profile;
   String? _error;
+  late final _sessionBound = mobileSession.token == widget.token;
+  bool _loading = false;
 
   @override
   void initState() {
     super.initState();
-    _load();
+    if (_sessionBound) {
+      _profile = mobileSession.profileFor(widget.token);
+      mobileSession.addListener(_sessionChanged);
+    }
+    if (_profile == null) _load();
+  }
+
+  void _sessionChanged() {
+    if (!mounted || mobileSession.token == widget.token) return;
+    setState(() => _profile = null);
+    Navigator.popUntil(context, (route) => route.isFirst);
+  }
+
+  Future<Profile> _read() async {
+    final injected = widget.client;
+    final client = injected ?? http.Client();
+    try {
+      return await MosqueApi(client: client).profile(widget.token);
+    } finally {
+      if (injected == null) client.close();
+    }
   }
 
   Future<void> _load() async {
+    if (_loading) return;
+    _loading = true;
     setState(() => _error = null);
     try {
-      final result = await MosqueApi(client: _client).profile(widget.token);
+      final result = _sessionBound
+          ? await mobileSession.loadProfile(widget.token, _read)
+          : await _read();
       if (mounted) setState(() => _profile = result);
     } on SessionExpired {
-      if (mounted) {
+      if (mounted && (!_sessionBound || mobileSession.token == widget.token)) {
+        mobileSession.removeListener(_sessionChanged);
         await _endAccount(
           context,
           widget.token,
@@ -39,12 +66,25 @@ class _ProfilePageState extends State<ProfilePage> {
         );
       }
     } on Exception catch (e) {
-      if (mounted) setState(() => _error = _accountError(e));
+      if (mounted) {
+        if (_profile == null) {
+          setState(() => _error = _accountError(e));
+        } else {
+          _feedback(
+            context,
+            'Actualisation impossible. Votre profil reste disponible.',
+            attention: true,
+          );
+        }
+      }
+    } finally {
+      _loading = false;
     }
   }
 
   @override
   void dispose() {
+    mobileSession.removeListener(_sessionChanged);
     if (widget.client == null) _client.close();
     super.dispose();
   }
@@ -61,6 +101,7 @@ class _ProfilePageState extends State<ProfilePage> {
       ),
     );
     if (result == null || !mounted) return;
+    if (_sessionBound) mobileSession.rememberProfile(widget.token, result);
     setState(() => _profile = result);
     widget.onSaved?.call();
     _feedback(context, 'Profil enregistré.');
@@ -78,7 +119,17 @@ class _ProfilePageState extends State<ProfilePage> {
   Widget build(BuildContext context) {
     final profile = _profile;
     return Scaffold(
-      appBar: const SectionBar('Mon compte'),
+      appBar: SectionBar(
+        'Mon compte',
+        actions: [
+          if (profile != null)
+            IconButton(
+              tooltip: 'Actualiser le profil',
+              onPressed: _load,
+              icon: const Icon(Icons.refresh_rounded),
+            ),
+        ],
+      ),
       body: SafeArea(
         top: false,
         child: SingleChildScrollView(
@@ -206,7 +257,9 @@ class _ProfilePageState extends State<ProfilePage> {
                     TextButton.icon(
                       onPressed: () async {
                         await _AccountButton._logout(context, widget.token);
-                        if (context.mounted && mobileSession.token == null) {
+                        if (context.mounted &&
+                            ModalRoute.of(context)?.isCurrent == true &&
+                            mobileSession.token == null) {
                           Navigator.pop(context);
                         }
                       },
