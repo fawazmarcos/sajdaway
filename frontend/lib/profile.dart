@@ -15,59 +15,21 @@ class ProfilePage extends StatefulWidget {
 }
 
 class _ProfilePageState extends State<ProfilePage> {
-  final _name = TextEditingController(), _alias = TextEditingController();
-  final _form = GlobalKey<FormState>();
   late final _client = widget.client ?? http.Client();
-  Profile? _saved;
-  Signature _mode = Signature.anonymous;
+  Profile? _profile;
   String? _error;
-  bool _busy = false;
 
   @override
   void initState() {
     super.initState();
-    _run();
+    _load();
   }
 
-  @override
-  void dispose() {
-    _name.dispose();
-    _alias.dispose();
-    if (widget.client == null) _client.close();
-    super.dispose();
-  }
-
-  Future<void> _run() async {
-    if (_busy) return;
-    final saved = _saved;
-    if (saved != null && !_form.currentState!.validate()) return;
-    if (saved != null) FocusScope.of(context).unfocus();
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
+  Future<void> _load() async {
+    setState(() => _error = null);
     try {
-      final api = MosqueApi(client: _client);
-      if (saved == null) {
-        final profile = await api.profile(widget.token);
-        if (!mounted) return;
-        _saved = profile;
-        _name.text = profile.name;
-        _alias.text = profile.alias ?? '';
-        _mode = profile.signature;
-      } else {
-        final profile = (
-          name: _name.text.trim(),
-          email: saved.email,
-          alias: _alias.text.trim().isEmpty ? null : _alias.text.trim(),
-          signature: _mode,
-        );
-        await api.saveProfile(widget.token, profile);
-        widget.onSaved?.call();
-        if (!mounted) return;
-        _saved = profile;
-        _feedback(context, 'Profil enregistré.');
-      }
+      final result = await MosqueApi(client: _client).profile(widget.token);
+      if (mounted) setState(() => _profile = result);
     } on SessionExpired {
       if (mounted) {
         await _endAccount(
@@ -77,179 +39,264 @@ class _ProfilePageState extends State<ProfilePage> {
         );
       }
     } on Exception catch (e) {
-      _error = _accountError(e);
-    } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) setState(() => _error = _accountError(e));
     }
   }
 
   @override
+  void dispose() {
+    if (widget.client == null) _client.close();
+    super.dispose();
+  }
+
+  Future<void> _edit(Profile profile) async {
+    final result = await Navigator.push<Profile>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => _ProfileEditor(
+          profile: profile,
+          token: widget.token,
+          client: _client,
+        ),
+      ),
+    );
+    if (result == null || !mounted) return;
+    setState(() => _profile = result);
+    widget.onSaved?.call();
+    _feedback(context, 'Profil enregistré.');
+  }
+
+  Widget _link(String title, IconData icon, VoidCallback action) => ListTile(
+    contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+    leading: Icon(icon, color: pine),
+    title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
+    trailing: const Icon(Icons.chevron_right_rounded, color: pine),
+    onTap: action,
+  );
+
+  @override
   Widget build(BuildContext context) {
-    final saved = _saved;
-    return Journey(
-      category: 'ESPACE PERSONNEL',
-      title: 'Mon compte',
-      sending: _busy && saved != null,
-      intro: saved?.email ?? 'Gérez votre identité sur SajdaWay.',
-      fields: [
-        if (saved == null) ...[
-          if (_busy)
-            const LinearProgressIndicator(
-              semanticsLabel: 'Chargement du profil',
-            )
-          else ...[
-            FormNotice(_error),
-            OutlinedButton(onPressed: _run, child: const Text('Réessayer')),
-          ],
-        ] else ...[
-          for (final entry in [
-            (
-              label: 'Mes contributions',
-              icon: Icons.volunteer_activism_outlined,
-              page: () =>
-                  ContributionHistory(token: widget.token, client: _client),
-            ),
-            (
-              label: 'Mes signalements',
-              icon: Icons.outlined_flag_rounded,
-              page: () => ReportHistory(token: widget.token, client: _client),
-            ),
-          ])
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: Icon(entry.icon, color: pine),
-              title: Text(
-                entry.label,
-                style: const TextStyle(
-                  color: pine,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: _busy
-                  ? null
-                  : () => Navigator.push<void>(
-                      context,
-                      MaterialPageRoute(builder: (_) => entry.page()),
+    final profile = _profile;
+    return Scaffold(
+      appBar: const SectionBar('Mon compte'),
+      body: SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 540),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (profile == null && _error == null)
+                    const _ProfileSkeleton()
+                  else if (profile == null) ...[
+                    FormNotice(_error),
+                    OutlinedButton.icon(
+                      onPressed: _load,
+                      icon: const Icon(Icons.refresh),
+                      label: const Text('Réessayer'),
                     ),
-            ),
-          gap,
-          Form(
-            key: _form,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                TextFormField(
-                  controller: _name,
-                  enabled: !_busy,
-                  decoration: const InputDecoration(
-                    labelText: 'Nom',
-                    prefixIcon: Icon(Icons.person_outline),
-                  ),
-                  validator: (v) => v!.trim().isEmpty || v.trim().length > 100
-                      ? 'Indiquez un nom de 1 à 100 caractères.'
-                      : null,
-                ),
-                gap,
-                TextFormField(
-                  controller: _alias,
-                  enabled: !_busy,
-                  decoration: const InputDecoration(
-                    labelText: 'Pseudonyme',
-                    prefixIcon: Icon(Icons.alternate_email),
-                  ),
-                  validator: (v) {
-                    final text = v!.trim();
-                    if (text.isEmpty && _mode != Signature.pseudonym) {
-                      return null;
-                    }
-                    return text.length < 2 ||
-                            text.length > 40 ||
-                            text.contains('@')
-                        ? 'Choisissez un pseudonyme de 2 à 40 caractères.'
-                        : null;
-                  },
-                ),
-                const _Section('Signature des contributions'),
-                const Text(
-                  'Choisissez ce qui apparaît sur les fiches publiées. Votre e-mail reste privé.',
-                ),
-                gap,
-                RadioGroup<Signature>(
-                  groupValue: _mode,
-                  onChanged: (value) {
-                    if (!_busy && value != null) setState(() => _mode = value);
-                  },
-                  child: Column(
-                    children: [
-                      for (final mode in Signature.values)
-                        RadioListTile<Signature>(
-                          value: mode,
-                          enabled: !_busy,
-                          selected: _mode == mode,
-                          selectedTileColor: const Color(0xffe6f1eb),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(16),
+                  ] else ...[
+                    Container(
+                      padding: const EdgeInsets.all(18),
+                      decoration: BoxDecoration(
+                        color: pine,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Row(
+                        children: [
+                          CircleAvatar(
+                            radius: 25,
+                            backgroundColor: const Color(0xffffe7ad),
+                            foregroundColor: pine,
+                            child: Text(
+                              profile.name
+                                  .trim()
+                                  .split(RegExp(r'\s+'))
+                                  .where((part) => part.isNotEmpty)
+                                  .take(2)
+                                  .map(
+                                    (part) =>
+                                        part.characters.first.toUpperCase(),
+                                  )
+                                  .join(),
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
                           ),
-                          secondary: Icon(mode.icon, color: pine),
-                          title: Text(mode.label),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  profile.name,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontFamily: 'Georgia',
+                                    fontSize: 23,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                Text(
+                                  profile.email,
+                                  style: const TextStyle(
+                                    color: Color(0xffdcebe3),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const _Section('Mon activité'),
+                    _link(
+                      'Mes contributions',
+                      Icons.volunteer_activism_outlined,
+                      () => Navigator.push(
+                        context,
+                        MaterialPageRoute<void>(
+                          builder: (_) => ContributionHistory(
+                            token: widget.token,
+                            client: _client,
+                          ),
                         ),
-                    ],
-                  ),
-                ),
-                gap,
-                Text(
-                  saved.signature != Signature.anonymous &&
-                          saved.signature != _mode
-                      ? 'Enregistrer retirera définitivement votre signature des anciennes contributions.'
-                      : _mode == Signature.anonymous
-                      ? 'Aucune signature publique.'
-                      : 'Les fiches déjà signées suivront vos modifications. Activez la signature à chaque ajout pour la rendre visible.',
-                  style: const TextStyle(color: pine, height: 1.4),
-                ),
-                gap,
-                FormNotice(_error),
-                SendAction('Enregistrer', _busy, _run),
-              ],
-            ),
-          ),
-          const _Section('Sécurité'),
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.lock_outline),
-            trailing: const Icon(Icons.chevron_right),
-            title: const Text('Modifier le mot de passe'),
-            enabled: !_busy,
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute<void>(
-                builder: (_) =>
-                    PasswordPage(token: widget.token, client: _client),
+                      ),
+                    ),
+                    _link(
+                      'Mes signalements',
+                      Icons.outlined_flag_rounded,
+                      () => Navigator.push(
+                        context,
+                        MaterialPageRoute<void>(
+                          builder: (_) => ReportHistory(
+                            token: widget.token,
+                            client: _client,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const Divider(height: 20),
+                    const _Section('Réglages'),
+                    _link(
+                      'Identité et signature',
+                      Icons.edit_outlined,
+                      () => _edit(profile),
+                    ),
+                    _link(
+                      'Modifier le mot de passe',
+                      Icons.lock_outline,
+                      () => Navigator.push(
+                        context,
+                        MaterialPageRoute<void>(
+                          builder: (_) => PasswordPage(
+                            token: widget.token,
+                            client: _client,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                  if (profile != null || _error != null) ...[
+                    gap,
+                    TextButton.icon(
+                      onPressed: () async {
+                        await _AccountButton._logout(context, widget.token);
+                        if (context.mounted && mobileSession.token == null) {
+                          Navigator.pop(context);
+                        }
+                      },
+                      icon: const Icon(Icons.logout),
+                      label: const Text('Se déconnecter'),
+                    ),
+                    const _InformationLink(),
+                    const Center(
+                      child: Text(
+                        '© 2026 MacoTech',
+                        style: TextStyle(
+                          color: Color(0xff526961),
+                          fontSize: 13,
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
               ),
             ),
           ),
-        ],
-        gap,
-        const _InformationLink(),
-        const Center(
-          child: Text(
-            '© 2026 MacoTech',
-            style: TextStyle(color: Color(0xff526961), fontSize: 13),
-          ),
         ),
-        TextButton.icon(
-          onPressed: _busy && saved != null
-              ? null
-              : () async {
-                  await _AccountButton._logout(context, widget.token);
-                  if (context.mounted && mobileSession.token == null) {
-                    Navigator.pop(context);
-                  }
-                },
-          icon: const Icon(Icons.logout),
-          label: const Text('Se déconnecter'),
-        ),
-      ],
+      ),
     );
   }
+}
+
+class _ProfileSkeleton extends StatelessWidget {
+  const _ProfileSkeleton();
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: 'Chargement du profil',
+    liveRegion: true,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+            color: const Color(0xffeef2ed),
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: const Row(
+            children: [
+              _PlaceholderBlock(50, width: 50, radius: 25),
+              SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    FractionallySizedBox(
+                      widthFactor: .58,
+                      child: _PlaceholderBlock(18),
+                    ),
+                    SizedBox(height: 8),
+                    FractionallySizedBox(
+                      widthFactor: .86,
+                      child: _PlaceholderBlock(12),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        for (var group = 0; group < 2; group++) ...[
+          const SizedBox(height: 26),
+          const _PlaceholderBlock(18, width: 104),
+          const SizedBox(height: 8),
+          for (var row = 0; row < 2; row++)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 14),
+              child: Row(
+                children: [
+                  const _PlaceholderBlock(24, width: 24),
+                  const SizedBox(width: 18),
+                  Expanded(
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: FractionallySizedBox(
+                        widthFactor: row == 0 ? 0.62 : 0.46,
+                        child: const _PlaceholderBlock(14),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ],
+    ),
+  );
 }

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -15,6 +16,32 @@ Future<void> tap(WidgetTester t, Finder finder) async {
 }
 
 void main() {
+  testWidgets(
+    'Le squelette précède les données privées et laisse place au compte',
+    (t) async {
+      final pending = Completer<http.Response>();
+      final client = MockClient((_) => pending.future);
+      addTearDown(client.close);
+      await t.pumpWidget(
+        MaterialApp(
+          home: ProfilePage(token: 'test', client: client),
+        ),
+      );
+      expect(find.bySemanticsLabel('Chargement du profil'), findsOneWidget);
+      expect(find.byType(LinearProgressIndicator), findsNothing);
+      pending.complete(
+        http.Response(
+          '{"name":"Test","email":"test@example.org","pseudonym":null,"contributor_visibility":"anonymous"}',
+          200,
+        ),
+      );
+      await t.pumpAndSettle();
+      expect(find.text('Mes contributions'), findsOneWidget);
+      expect(find.bySemanticsLabel('Chargement du profil'), findsNothing);
+      expect(find.byType(TextFormField), findsNothing);
+    },
+  );
+
   testWidgets('Profil sur petit écran, reprise et signature explicite', (
     t,
   ) async {
@@ -48,6 +75,8 @@ void main() {
     );
     await t.pumpAndSettle();
     await tap(t, find.text('Réessayer'));
+    expect(find.byType(TextFormField), findsNothing);
+    await tap(t, find.text('Identité et signature'));
     await tap(t, find.byType(RadioListTile<Signature>).at(1));
     await tap(t, find.text('Enregistrer'));
     expect(calls, 2);

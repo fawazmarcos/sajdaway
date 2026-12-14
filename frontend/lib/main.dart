@@ -34,6 +34,7 @@ part 'photos.dart';
 part 'account.dart';
 part 'account_api.dart';
 part 'profile.dart';
+part 'profile_editor.dart';
 part 'password.dart';
 part 'contribution.dart';
 part 'contribution_history.dart';
