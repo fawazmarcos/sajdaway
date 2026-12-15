@@ -1,3 +1,4 @@
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
@@ -10,6 +11,11 @@ import 'package:sajdaway/main.dart';
 import 'directory_fixtures.dart';
 
 void main() {
+  setUp(
+    () => FlutterSecureStorage.setMockInitialValues({
+      'sajdaway.nearby.enabled': 'no',
+    }),
+  );
   test(
     'Actualiser conserve la page pendant la requête et permet de repartir du début après une panne',
     () async {

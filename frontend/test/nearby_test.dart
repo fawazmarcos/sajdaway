@@ -1,3 +1,4 @@
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'dart:async';
 import 'dart:convert';
 
@@ -10,6 +11,11 @@ import 'package:latlong2/latlong.dart';
 import 'package:sajdaway/main.dart';
 
 void main() {
+  setUp(
+    () => FlutterSecureStorage.setMockInitialValues({
+      'sajdaway.nearby.enabled': 'no',
+    }),
+  );
   const point = LatLng(6.37, 2.42);
   const fix = (point: point, accuracy: 11);
   Future<void> press(WidgetTester t, String text) async {
@@ -82,9 +88,9 @@ void main() {
     await press(t, 'Appliquer le rayon');
     await t.pumpAndSettle();
     expect(gps, 1);
-    expect(find.textContaining('dans ce rayon'), findsOneWidget);
+    expect(find.textContaining('dans un rayon de'), findsOneWidget);
     expect(find.text('Zongo'), findsNothing);
-    await press(t, 'Sans GPS');
+    await press(t, 'Annuaire mondial');
     expect(calls.last.method, 'GET');
     expect(calls.last.url.queryParameters, isEmpty);
   });
@@ -186,7 +192,7 @@ void main() {
       expect(requests.length, 2);
       expect(requests.first, requests.last);
       expect(readings, 1);
-      expect(find.textContaining('dans ce rayon'), findsOneWidget);
+      expect(find.textContaining('dans un rayon de'), findsOneWidget);
     },
   );
 }

@@ -43,3 +43,9 @@ Le responsable de recette vérifie chaque point sur iOS et Android avec deux com
 2. Demander le courriel, coller le code reçu dans l’application, contrôler le clavier et le remplissage automatique, puis tester les sessions sur les deux appareils.
 3. En mode avion, se déconnecter puis relancer. Rétablir le réseau et remettre l’application au premier plan. Vérifier que le jeton est révoqué et que le second compte fonctionne toujours.
 4. Vérifier la lisibilité avec texte agrandi et les annonces VoiceOver et TalkBack. Soumettre le bilan au porteur du produit.
+
+### Accueil et zone de recherche
+
+Sur une installation neuve, sans permission de localisation, vérifier que l’accueil invite à chercher autour de soi, choisir une ville ou explorer l’annuaire mondial. Seule l’action de localisation peut déclencher la demande de permission. Une ville choisie et le choix explicite de l’annuaire mondial sont mémorisés pour la prochaine ouverture.
+
+Avec la permission accordée et le mode proximité actif, simuler une position puis ouvrir l’accueil. La première recherche doit porter sur les fiches publiées à moins de 5 km, triées à vol d’oiseau. Dans une zone sans résultat, élargir successivement à 10, 20 et 50 km. Le point de départ et les filtres doivent rester identiques. En cas d’échec de localisation au démarrage, vérifier que l’accueil propose une reprise manuelle et que des résultats mondiaux ne se substituent pas aux résultats locaux.

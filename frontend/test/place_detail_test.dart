@@ -1,3 +1,4 @@
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'dart:async';
 import 'dart:io';
 import 'package:flutter/material.dart';
@@ -8,6 +9,11 @@ import 'package:sajdaway/main.dart';
 import 'directory_fixtures.dart';
 
 void main() {
+  setUp(
+    () => FlutterSecureStorage.setMockInitialValues({
+      'sajdaway.nearby.enabled': 'no',
+    }),
+  );
   Future<void> open(WidgetTester t, MockClientHandler handler) async {
     final client = MockClient((r) async {
       if (r.url.path.endsWith('/mosques')) {

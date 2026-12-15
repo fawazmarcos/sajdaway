@@ -44,12 +44,30 @@ class _MosqueSearchPageState extends State<MosqueSearchPage> {
   static const _autoKey = 'sajdaway.nearby.enabled';
   bool _automatic = true;
   bool _starting = true;
+  bool _worldwide = false;
+  bool _positionUnavailable = false;
+  bool get _needsArea =>
+      !_worldwide &&
+      _area == null &&
+      _window == null &&
+      _city == null &&
+      _query.isEmpty &&
+      _prayer.isEmpty;
+
+  void _exploreWorldwide() {
+    _manualIntent();
+    _worldwide = true;
+    _positionUnavailable = false;
+    unawaited(_rememberScope('no'));
+    _submit(_search.text, refresh: true);
+  }
+
   int _locationVersion = 0;
   DateTime? _lastFix;
 
-  Future<void> _rememberNearby(bool enabled) async {
+  Future<void> _rememberScope(String choice) async {
     try {
-      await _preferences.write(key: _autoKey, value: enabled ? 'yes' : 'no');
+      await _preferences.write(key: _autoKey, value: choice);
     } on Exception {
       // The current session still respects the user's selection.
     }
@@ -58,10 +76,7 @@ class _MosqueSearchPageState extends State<MosqueSearchPage> {
   void _manualIntent() {
     _locationVersion++;
     _automatic = false;
-    if (_starting) {
-      _starting = false;
-      _submit(_search.text, refresh: true);
-    }
+    if (_starting) setState(() => _starting = false);
   }
 
   Future<void> _refreshNearby({bool initial = false}) async {
@@ -83,10 +98,22 @@ class _MosqueSearchPageState extends State<MosqueSearchPage> {
               .timeout(const Duration(seconds: 2));
         } on Exception {
           // If the preference cannot be read, wait for an explicit request.
-          choice = 'no';
+          return;
         }
         if (!mounted || version != _locationVersion) return;
+        if (choice != null && choice.startsWith('{')) {
+          final city = jsonDecode(choice);
+          if (city case {
+            'name': final String name,
+            'country': final String country,
+          }) {
+            _city = (name: name, country: country);
+            _automatic = false;
+            return;
+          }
+        }
         if (choice == 'no') {
+          _worldwide = true;
           _automatic = false;
           return;
         }
@@ -95,6 +122,7 @@ class _MosqueSearchPageState extends State<MosqueSearchPage> {
         const Duration(seconds: 22),
       );
       if (!mounted || version != _locationVersion) return;
+      _positionUnavailable = false;
       if (fix != null) {
         _area = (center: fix.point, radius: _area?.radius ?? 5);
         _lastFix = DateTime.now();
@@ -102,7 +130,10 @@ class _MosqueSearchPageState extends State<MosqueSearchPage> {
         _area = null;
       }
     } on Exception {
-      if (mounted && version == _locationVersion) _area = null;
+      if (mounted && version == _locationVersion) {
+        _positionUnavailable = true;
+        _area = null;
+      }
     } finally {
       if (mounted && version == _locationVersion) {
         _starting = false;
@@ -129,6 +160,10 @@ class _MosqueSearchPageState extends State<MosqueSearchPage> {
 
   Future<void> _load() {
     _draftWindow.value = null;
+    if (_needsArea) {
+      _results.clear();
+      return Future.value();
+    }
     return _results.replace((
       city: _city,
       text: _query,
@@ -159,7 +194,6 @@ class _MosqueSearchPageState extends State<MosqueSearchPage> {
   }
 
   Future<void> _chooseCity() async {
-    _manualIntent();
     FocusScope.of(context).unfocus();
     final city = await showModalBottomSheet<City>(
       context: context,
@@ -169,7 +203,13 @@ class _MosqueSearchPageState extends State<MosqueSearchPage> {
       builder: (_) => _CityPicker(_api, _city),
     );
     if (!mounted || city == null) return;
+    _manualIntent();
+    unawaited(
+      _rememberScope(jsonEncode({'name': city.name, 'country': city.country})),
+    );
+    _worldwide = false;
     _cityVersion++;
+    _positionUnavailable = false;
     _city = city;
     _window = null;
     _area = null;
@@ -249,8 +289,46 @@ class _MosqueSearchPageState extends State<MosqueSearchPage> {
         : _area != null
         ? 'Les plus proches'
         : _query.isEmpty
-        ? (_city == null ? 'Explorer les mosquées' : 'Explorer ${_city!.name}')
+        ? (_city == null ? 'Annuaire mondial' : 'Explorer ${_city!.name}')
         : 'Résultats';
+    if (_needsArea && !_starting) {
+      return SliverPadding(
+        padding: const EdgeInsets.fromLTRB(22, 18, 22, 24),
+        sliver: SliverToBoxAdapter(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                _positionUnavailable
+                    ? 'Position indisponible'
+                    : 'Où cherchez-vous une mosquée ?',
+                style: const TextStyle(
+                  fontFamily: 'Georgia',
+                  fontSize: 22,
+                  fontWeight: FontWeight.bold,
+                  color: pine,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                _positionUnavailable
+                    ? 'Réessayez avec « Autour de moi » ou choisissez une ville.'
+                    : 'Utilisez « Autour de moi » pour chercher à proximité, ou choisissez une ville.',
+              ),
+              TextButton.icon(
+                onPressed: _exploreWorldwide,
+                icon: const Icon(Icons.public),
+                label: const Text('Explorer l’annuaire mondial'),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+    final radius = _area?.radius;
+    final nextRadius = radius == null
+        ? null
+        : [5, 10, 20, 50].where((km) => km > radius).firstOrNull;
     return SliverPadding(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
       sliver: SliverMainAxisGroup(
@@ -305,8 +383,17 @@ class _MosqueSearchPageState extends State<MosqueSearchPage> {
                         ? 'Aucune mosquée dans cette zone. Déplacez la carte ou élargissez la vue.'
                         : _area == null
                         ? 'Aucune mosquée trouvée.'
-                        : 'Aucune mosquée dans ce rayon. Modifiez le rayon ou revenez à la recherche sans GPS.',
+                        : 'Aucune fiche publiée ne correspond à votre recherche dans un rayon de $radius km.',
                   ),
+                  if (nextRadius != null)
+                    OutlinedButton.icon(
+                      onPressed: () {
+                        _area = (center: _area!.center, radius: nextRadius);
+                        _submit(_search.text, refresh: true);
+                      },
+                      icon: const Icon(Icons.zoom_out_map),
+                      label: Text('Élargir à $nextRadius km'),
+                    ),
                   if (_prayer.isNotEmpty)
                     TextButton(
                       onPressed: () {
@@ -322,9 +409,7 @@ class _MosqueSearchPageState extends State<MosqueSearchPage> {
                         _submit('');
                       },
                       child: Text(
-                        _area == null && _area != null
-                            ? 'AUTOUR DE MOI'
-                            : _window == null
+                        _window == null
                             ? 'Afficher toutes les mosquées'
                             : 'Effacer le filtre',
                       ),
@@ -386,6 +471,10 @@ class _MosqueSearchPageState extends State<MosqueSearchPage> {
           color: pine,
           onRefresh: () async {
             if (_starting) return;
+            if (_needsArea && _automatic) {
+              await _refreshNearby(initial: true);
+              return;
+            }
             _debounce?.cancel();
             _debounce = null;
             if (_query == _search.text.trim() && _results.items.isNotEmpty) {
@@ -554,12 +643,17 @@ class _MosqueSearchPageState extends State<MosqueSearchPage> {
                                 locate: widget.locate,
                                 onIntent: _manualIntent,
                                 onChange: (area) {
+                                  _worldwide = area == null;
+                                  _positionUnavailable = false;
+                                  if (area != null) _city = null;
                                   _automatic = area != null;
                                   _locationVersion++;
                                   _lastFix = area == null
                                       ? null
                                       : DateTime.now();
-                                  unawaited(_rememberNearby(_automatic));
+                                  unawaited(
+                                    _rememberScope(_automatic ? 'yes' : 'no'),
+                                  );
                                   _area = area;
                                   _submit(_search.text, refresh: true);
                                 },

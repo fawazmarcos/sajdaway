@@ -9,6 +9,11 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:latlong2/latlong.dart';
 
 void main() {
+  setUp(
+    () => FlutterSecureStorage.setMockInitialValues({
+      'sajdaway.nearby.enabled': 'no',
+    }),
+  );
   Future<void> tap(WidgetTester t, String label) async {
     final item = find.text(label);
     await t.pumpAndSettle();
@@ -43,7 +48,9 @@ void main() {
   testWidgets(
     'Session restaurée partagée par ajout et signalement sans modération',
     (t) async {
-      FlutterSecureStorage.setMockInitialValues({});
+      FlutterSecureStorage.setMockInitialValues({
+        'sajdaway.nearby.enabled': 'no',
+      });
       await mobileSession.save(
         'session',
         userId: 1,

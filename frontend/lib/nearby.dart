@@ -121,13 +121,12 @@ class _NearbyControlState extends State<_NearbyControl> {
           _busy = false;
           _issue = failure;
         });
-        if (failure != null && widget.area != null) widget.onChange(null);
+        // A failed refresh keeps the last search area until the user changes it.
       }
     }
   }
 
   Future<void> _choose() async {
-    widget.onIntent();
     FocusScope.of(context).unfocus();
     final area = widget.area;
     var selected = area?.radius ?? 5;
@@ -155,7 +154,7 @@ class _NearbyControlState extends State<_NearbyControl> {
                 gap,
                 Text(
                   area == null
-                      ? 'Avec votre accord, SajdaWay utilise votre position à l’ouverture et au retour sur l’accueil. La recherche envoie ce point au serveur pour afficher les mosquées proches. « Sans GPS » désactive ce mode.'
+                      ? 'Avec votre accord, SajdaWay utilise votre position à l’ouverture et au retour sur l’accueil. La recherche envoie ce point au serveur pour afficher les mosquées proches. « Annuaire mondial » permet de poursuivre sans GPS.'
                       : 'Choisissez le rayon autour de votre dernier point GPS. Les distances sont à vol d’oiseau.',
                 ),
                 gap,
@@ -255,7 +254,10 @@ class _NearbyControlState extends State<_NearbyControl> {
                   onPressed: () => _find(area.radius),
                   icon: const Icon(Icons.my_location, color: pine),
                 ),
-                TextButton(onPressed: _clear, child: const Text('Sans GPS')),
+                TextButton(
+                  onPressed: _clear,
+                  child: const Text('Annuaire mondial'),
+                ),
               ],
               if (_issue?.settings != null)
                 TextButton(

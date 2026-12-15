@@ -1,3 +1,4 @@
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'dart:async';
 import 'dart:io';
 import 'package:flutter/material.dart';
@@ -10,6 +11,11 @@ import 'directory_fixtures.dart';
 class _FailedTile extends Fake implements TileImage {}
 
 void main() {
+  setUp(
+    () => FlutterSecureStorage.setMockInitialValues({
+      'sajdaway.nearby.enabled': 'no',
+    }),
+  );
   testWidgets('La ville précédente disparaît pendant la saisie', (t) async {
     final client = MockClient(
       (r) async => r.url.path.endsWith('/cities')

@@ -1,3 +1,4 @@
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -6,6 +7,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sajdaway/main.dart';
 
 void main() {
+  setUp(
+    () => FlutterSecureStorage.setMockInitialValues({
+      'sajdaway.nearby.enabled': 'no',
+    }),
+  );
   testWidgets('recherche temporisée et résultat vide', (tester) async {
     final initial = Completer<List<Mosque>>();
     final calls = <String>[];

@@ -133,6 +133,12 @@ class DirectoryResults extends ChangeNotifier {
     error = null;
   }
 
+  void clear() {
+    _reset();
+    loading = false;
+    notifyListeners();
+  }
+
   void invalidate() {
     _reset();
     notifyListeners();

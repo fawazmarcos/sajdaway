@@ -8,6 +8,11 @@ import 'package:sajdaway/main.dart';
 import 'directory_fixtures.dart';
 
 void main() {
+  setUp(
+    () => FlutterSecureStorage.setMockInitialValues({
+      'sajdaway.nearby.enabled': 'no',
+    }),
+  );
   testWidgets('Proposition partielle : réponse inconnue et entrée retirée', (
     t,
   ) async {
