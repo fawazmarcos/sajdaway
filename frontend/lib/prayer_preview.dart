@@ -38,7 +38,7 @@ Future<PrayerPlace?> _resolvePrayerPlace(
 }
 
 String _upcomingText(UpcomingPrayer prayer) =>
-    'Prochaine prière · ${prayer.name} ${prayer.tomorrow ? 'demain ' : ''}à ${TimeOfDay.fromDateTime(prayer.time).format24()}';
+    '${prayer.incompleteDay ? 'Prochain horaire disponible' : 'Prochaine prière'} · ${prayer.name} ${prayer.tomorrow ? 'demain ' : ''}à ${TimeOfDay.fromDateTime(prayer.time).format24()}';
 
 class PrayerPreview extends StatefulWidget {
   const PrayerPreview({

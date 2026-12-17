@@ -23,7 +23,12 @@ const prayerLabels = [
   'Maghrib',
   'Isha',
 ];
-typedef UpcomingPrayer = ({String name, tz.TZDateTime time, bool tomorrow});
+typedef UpcomingPrayer = ({
+  String name,
+  tz.TZDateTime time,
+  bool tomorrow,
+  bool incompleteDay,
+});
 
 class PrayerDay {
   PrayerDay(this.date, this.hours);
@@ -45,10 +50,11 @@ class PrayerDay {
       date.day + 1,
     );
     final candidates = <UpcomingPrayer>[];
-    void consider(int index, tz.TZDateTime? time) {
+    void consider(int index, tz.TZDateTime? time, {bool incomplete = false}) {
       if (index != 1 && time != null && time.isAfter(date)) {
         candidates.add((
           name: prayerLabels[index],
+          incompleteDay: hours.contains(null) || incomplete,
           time: time,
           tomorrow: !time.isBefore(midnight),
         ));
@@ -67,8 +73,9 @@ class PrayerDay {
       consider(index, time);
     }
     if (candidates.isEmpty || candidates.every((p) => p.tomorrow)) {
-      for (final (index, time) in PrayerDay.at(place, midnight).hours.indexed) {
-        consider(index, time);
+      final nextDay = PrayerDay.at(place, midnight);
+      for (final (index, time) in nextDay.hours.indexed) {
+        consider(index, time, incomplete: nextDay.hours.contains(null));
       }
     }
     candidates.sort((a, b) => a.time.compareTo(b.time));

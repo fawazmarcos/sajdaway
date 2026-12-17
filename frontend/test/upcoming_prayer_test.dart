@@ -5,6 +5,69 @@ import 'package:sajdaway/prayer_schedule.dart';
 
 void main() {
   testWidgets(
+    'Au solstice polaire le bandeau qualifie le seul horaire disponible',
+    (t) async {
+      await t.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: PrayerPreview(
+              point: const LatLng(69.65, 18.95),
+              city: null,
+              locating: false,
+              locate: () async => fail('GPS'),
+              now: () => DateTime.utc(2026, 12, 21, 18),
+            ),
+          ),
+        ),
+      );
+      await t.pump();
+      expect(
+        find.text('Prochain horaire disponible · Dhuhr demain à 11:44'),
+        findsOneWidget,
+      );
+    },
+  );
+  testWidgets(
+    'La reprise le lendemain recalcule sans attendre le précédent minuteur',
+    (t) async {
+      var instant = DateTime.utc(2026, 12, 17, 21);
+      await t.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: PrayerPreview(
+              point: const LatLng(6.37, 2.42),
+              city: null,
+              locating: false,
+              locate: () async => fail('GPS'),
+              now: () => instant,
+            ),
+          ),
+        ),
+      );
+      await t.pump();
+      expect(find.textContaining('Fajr demain'), findsOneWidget);
+      for (final state in [
+        AppLifecycleState.resumed,
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+        AppLifecycleState.paused,
+      ]) {
+        t.binding.handleAppLifecycleStateChanged(state);
+      }
+      instant = DateTime.utc(2026, 12, 18, 12);
+      for (final state in [
+        AppLifecycleState.hidden,
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]) {
+        t.binding.handleAppLifecycleStateChanged(state);
+      }
+      await t.pump();
+      expect(find.textContaining('Asr à'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
     'Une nouvelle position remplace ensemble le lieu et la prochaine prière sur petit écran',
     (t) async {
       t.view.physicalSize = const Size(320, 600);

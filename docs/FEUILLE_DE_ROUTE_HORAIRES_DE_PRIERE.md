@@ -1,6 +1,6 @@
 # Horaires de prière et Chourouk dans SajdaWay
 
-**Statut du module** · Phase 1 en cours. Le [calendrier de contrôle et les écarts observés](recette/HORAIRES_PHASE_1_COTONOU.md) sont disponibles. La validation de la référence locale reste ouverte. L’écran du jour et le bandeau de prochaine prière sont disponibles en recette avec le réglage provisoire. La prochaine étape est la recette de phase 4.
+**Statut du module** · Phase 1 en cours. Le [calendrier de contrôle et les écarts observés](recette/HORAIRES_PHASE_1_COTONOU.md) sont disponibles. La validation de la référence locale reste ouverte. L’écran du jour et le bandeau de prochaine prière sont disponibles en recette avec le réglage provisoire. La [recette de phase 4](recette/HORAIRES_PHASE_4.md) consigne les vérifications techniques. La décision de diffusion attend les calendriers locaux et la recette sur téléphone physique.
 
 ## Ce que l’utilisateur doit pouvoir faire
 
@@ -64,4 +64,4 @@ Exécuter les tests de calcul, les tests d’interface et l’analyse statique. 
 
 ## Pilotage
 
-Chaque phase constitue un lot de travail. À sa clôture, présenter le livrable, les vérifications effectuées et les points encore ouverts, puis annoncer la phase suivante et attendre le feu vert du porteur du projet. Le premier travail à engager est la collecte des références de Cotonou pour la phase 1.
+Chaque phase constitue un lot de travail. À sa clôture, présenter le livrable, les vérifications effectuées et les points encore ouverts, puis annoncer la phase suivante et attendre le feu vert du porteur du projet. La prochaine étape est la validation terrain à Cotonou et Porto-Novo.
