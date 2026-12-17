@@ -102,7 +102,7 @@ void main() {
     await t.tap(find.byTooltip('Calcul des horaires'));
     await t.pumpAndSettle();
     expect(find.text('Ligue islamique mondiale'), findsOneWidget);
-    expect(find.textContaining('validation locale'), findsOneWidget);
+    expect(find.textContaining('validation locale'), findsNothing);
     expect(find.textContaining('Africa/Porto-Novo'), findsOneWidget);
   });
 }

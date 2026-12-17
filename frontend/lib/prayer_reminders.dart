@@ -13,24 +13,12 @@ const reminderDays = 12; // Five daily reminders leave room below the iOS limit.
 const _key = 'sajdaway.reminders.v1';
 
 enum ReminderTone {
-  simple(
-    'Notification simple',
-    'Son habituel du téléphone',
-    Icons.notifications_none_rounded,
-  ),
-  short(
-    'Adhan court',
-    'Extrait de 16 secondes au moment de la prière',
-    Icons.graphic_eq,
-  ),
-  full(
-    'Adhan complet',
-    'Dans SajdaWay, lecture intégrale. Sur l’écran verrouillé, extrait de 16 s puis lecture intégrale au toucher.',
-    Icons.headphones_outlined,
-  );
+  simple('Notification simple', Icons.notifications_none_rounded),
+  short('Adhan court', Icons.graphic_eq),
+  full('Adhan complet', Icons.headphones_outlined);
 
-  const ReminderTone(this.label, this.description, this.icon);
-  final String label, description;
+  const ReminderTone(this.label, this.icon);
+  final String label;
   final IconData icon;
 }
 

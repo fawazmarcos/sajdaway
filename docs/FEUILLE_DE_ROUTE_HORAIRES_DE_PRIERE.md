@@ -72,7 +72,7 @@ La cloche de l’écran « Horaires de prière » ouvre cinq interrupteurs, tous
 
 Le lieu des rappels possède son propre réglage. « Fixer une ville » conserve cette ville, y compris pendant un voyage. En mode position, l’application actualise le lieu au premier plan lorsqu’une mesure autorisée est disponible. Consulter la fiche horaire d’une autre ville laisse la programmation intacte.
 
-La programmation locale couvre le jour courant et les onze jours suivants. Elle est renouvelée à l’ouverture et au retour au premier plan. Un horaire indisponible est ignoré. Android utilise les alarmes précises lorsque l’autorisation est accordée et affiche un avertissement dans le cas contraire. Le bouton « Fonctionnement des rappels » explique le renouvellement et le choix du lieu. Sur la page des horaires, l’icône d’information près de la date donne accès à la méthode de calcul, au fuseau du lieu consulté et, au Bénin, au statut de validation locale.
+La programmation locale couvre le jour courant et les onze jours suivants. Elle est renouvelée à l’ouverture et au retour au premier plan. Un horaire indisponible est ignoré. Android utilise les alarmes précises lorsque l’autorisation est accordée et affiche un avertissement dans le cas contraire. Le bouton « Fonctionnement des rappels » explique le renouvellement et le choix du lieu. Sur la page des horaires, l’icône d’information près de la date donne accès à la méthode de calcul et au fuseau du lieu consulté.
 
 ### Recette iPhone de la lecture intégrale
 

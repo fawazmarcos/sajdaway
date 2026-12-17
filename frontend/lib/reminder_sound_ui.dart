@@ -49,7 +49,11 @@ class ReminderToneSheet extends StatelessWidget {
                   : Icons.radio_button_off,
             ),
             title: Text(tone.label),
-            subtitle: Text(tone.description),
+            subtitle: tone == ReminderTone.full
+                ? const Text(
+                    'Écran verrouillé ? Touchez le rappel pour écouter l’adhan complet.',
+                  )
+                : null,
             onTap: () => Navigator.pop(context, tone),
             trailing: tone == ReminderTone.simple
                 ? null

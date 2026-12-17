@@ -263,12 +263,6 @@ class _PrayerSchedulePageState extends State<PrayerSchedulePage> {
                             title: const Text('Fuseau horaire'),
                             subtitle: Text(current.zone),
                           ),
-                          if (current.zone == 'Africa/Porto-Novo')
-                            const ListTile(
-                              subtitle: Text(
-                                'Au Bénin, ces horaires calculés restent en attente de validation locale.',
-                              ),
-                            ),
                         ],
                       ),
                     ),
