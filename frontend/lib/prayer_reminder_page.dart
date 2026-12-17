@@ -57,6 +57,24 @@ class _PrayerReminderPageState extends State<_PrayerReminderPage> {
     }
   }
 
+  static const _trial = MethodChannel('sajdaway/alarm_trial');
+  late final Future<bool> _supportsTrial = _trial
+      .invokeMethod<bool>('supported')
+      .then((v) => v == true);
+
+  Future<void> _tryAlarm(bool cancel) => _run(() async {
+    try {
+      await _trial.invokeMethod<bool>(cancel ? 'cancel' : 'schedule');
+      notice = cancel
+          ? 'Essai annulé.'
+          : 'Alarme dans 30 secondes. Verrouillez l’iPhone ou ouvrez une autre application.';
+    } on PlatformException catch (e) {
+      notice = e.message?.contains('Autorisez') == true
+          ? e.message
+          : 'Alarme indisponible. Vérifiez l’autorisation des alarmes dans les réglages.';
+    }
+  });
+
   Future<PrayerPlace> _gps() async {
     final point = await widget.locate().timeout(const Duration(seconds: 22));
     return (await _resolvePrayerPlace(point, null))!;
@@ -297,6 +315,40 @@ class _PrayerReminderPageState extends State<_PrayerReminderPage> {
                   ],
                 ),
               ),
+              if (const bool.fromEnvironment('SAJDAWAY_ALARM_TRIAL') &&
+                  defaultTargetPlatform == TargetPlatform.iOS)
+                FutureBuilder<bool>(
+                  future: _supportsTrial,
+                  builder: (context, snapshot) {
+                    if (snapshot.data != true) return const SizedBox.shrink();
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Divider(),
+                        Text(
+                          'Essai sur écran verrouillé',
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                        const Text(
+                          'Dans 30 secondes, l’iPhone déclenchera une alarme avec l’enregistrement de 2 min 34. Elle peut sonner en mode silencieux. Utilisez Arrêter pour couper la sonnerie.',
+                        ),
+                        Wrap(
+                          children: [
+                            TextButton.icon(
+                              onPressed: busy ? null : () => _tryAlarm(false),
+                              icon: const Icon(Icons.alarm),
+                              label: const Text('Tester l’alarme'),
+                            ),
+                            TextButton(
+                              onPressed: busy ? null : () => _tryAlarm(true),
+                              child: const Text('Annuler l’essai'),
+                            ),
+                          ],
+                        ),
+                      ],
+                    );
+                  },
+                ),
               if (!allowed && s.enabled.isNotEmpty)
                 const _PlaceNotice(
                   'Les notifications sont bloquées dans les réglages du téléphone.',

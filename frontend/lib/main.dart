@@ -20,7 +20,7 @@ import 'api_environment.dart';
 import 'walk_progress.dart';
 import 'prayer_schedule.dart';
 import 'prayer_reminders.dart';
-import 'reminder_sound_ui.dart';
+import 'adhan_audio.dart';
 import 'prayer_clock.dart';
 import 'contribution_photo.dart';
 import 'photo_checkpoint.dart';
@@ -81,7 +81,7 @@ class _SajdaWayAppState extends State<SajdaWayApp> {
   late final AppLifecycleListener _lifecycle;
 
   final _navigator = GlobalKey<NavigatorState>();
-  bool _showingAdhan = false;
+
   static const _foregroundAdhan = MethodChannel('sajdaway/foreground_adhan');
 
   Future<bool> _handleForegroundAdhan(MethodCall call) async {
@@ -91,22 +91,15 @@ class _SajdaWayAppState extends State<SajdaWayApp> {
         WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
       return false;
     }
-    unawaited(_openAdhan());
-    return true;
+    return _playReminder();
   }
 
-  Future<void> _openAdhan() async {
-    final navigator = _navigator.currentState;
-    if (navigator == null || _showingAdhan) return;
-    _showingAdhan = true;
+  Future<bool> _playReminder() async {
     try {
-      await navigator.push(
-        MaterialPageRoute<void>(
-          builder: (_) => const AdhanPlayerPage(tone: ReminderTone.full),
-        ),
-      );
-    } finally {
-      _showingAdhan = false;
+      await adhanAudio.play(adhanAudio.inline, ReminderTone.full);
+      return true;
+    } on Exception {
+      return false;
     }
   }
 
@@ -132,7 +125,9 @@ class _SajdaWayAppState extends State<SajdaWayApp> {
   void initState() {
     super.initState();
     _foregroundAdhan.setMethodCallHandler(_handleForegroundAdhan);
-    prayerReminders.onFullAdhan = _openAdhan;
+    prayerReminders.onFullAdhan = () {
+      unawaited(_playReminder());
+    };
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) unawaited(_notificationLaunch());
     });
@@ -157,6 +152,12 @@ class _SajdaWayAppState extends State<SajdaWayApp> {
   Widget build(BuildContext context) {
     return MaterialApp(
       navigatorKey: _navigator,
+      builder: (_, child) => Column(
+        children: [
+          Expanded(child: child!),
+          const AdhanPlaybackBar(),
+        ],
+      ),
       title: 'SajdaWay',
       supportedLocales: const [Locale('fr')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,

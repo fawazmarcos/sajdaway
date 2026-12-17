@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'adhan_audio.dart';
 
 import 'form_ui.dart';
 import 'prayer_artwork.dart';
@@ -77,7 +77,7 @@ class AdhanPlayerPage extends StatefulWidget {
 }
 
 class _AdhanPlayerState extends State<AdhanPlayerPage> {
-  final player = AudioPlayer();
+  AudioPlayer get player => adhanAudio.player;
   bool loading = true, failed = false;
   @override
   void initState() {
@@ -91,25 +91,7 @@ class _AdhanPlayerState extends State<AdhanPlayerPage> {
       failed = false;
     });
     try {
-      if (widget.tone == ReminderTone.short) {
-        final data = await rootBundle.load(
-          'android/app/src/main/res/raw/adhan_short.wav',
-        );
-        if (!mounted) return;
-        await player.play(
-          BytesSource(
-            data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
-            mimeType: 'audio/wav',
-          ),
-        );
-      } else {
-        await player.play(
-          AssetSource('audio/adhan.mp3'),
-          ctx: AudioContext(
-            iOS: AudioContextIOS(category: AVAudioSessionCategory.playback),
-          ),
-        );
-      }
+      await adhanAudio.play(this, widget.tone);
     } on Exception {
       failed = true;
     } finally {
@@ -119,7 +101,7 @@ class _AdhanPlayerState extends State<AdhanPlayerPage> {
 
   @override
   void dispose() {
-    unawaited(player.dispose());
+    unawaited(adhanAudio.stop(this));
     super.dispose();
   }
 
@@ -161,7 +143,11 @@ class _AdhanPlayerState extends State<AdhanPlayerPage> {
             initialData: Duration.zero,
             builder: (context, snapshot) {
               final total = widget.tone == ReminderTone.short ? 16 : 154;
-              final seconds = (snapshot.data?.inSeconds ?? 0).clamp(0, total);
+              final seconds =
+                  (adhanAudio.owner.value == this
+                          ? snapshot.data?.inSeconds ?? 0
+                          : 0)
+                      .clamp(0, total);
               String clock(int s) =>
                   '${s ~/ 60}:${(s % 60).toString().padLeft(2, '0')}';
               return Column(
@@ -185,17 +171,19 @@ class _AdhanPlayerState extends State<AdhanPlayerPage> {
             stream: player.onPlayerStateChanged,
             initialData: player.state,
             builder: (context, state) {
-              final playing = state.data == PlayerState.playing;
-              final paused = state.data == PlayerState.paused;
+              final playing =
+                  adhanAudio.owner.value == this &&
+                  state.data == PlayerState.playing;
+              final paused =
+                  adhanAudio.owner.value == this &&
+                  state.data == PlayerState.paused;
               return FilledButton.icon(
                 onPressed: loading
                     ? null
                     : () async {
                         try {
-                          if (playing) {
-                            await player.pause();
-                          } else if (paused && !failed) {
-                            await player.resume();
+                          if (playing || (paused && !failed)) {
+                            await adhanAudio.toggle(this);
                           } else {
                             await play();
                           }

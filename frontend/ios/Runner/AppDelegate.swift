@@ -68,6 +68,7 @@ private final class PrayerPresentationDelegate: NSObject, UNUserNotificationCent
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+    PrayerAlarmTrial.register(engineBridge.applicationRegistrar.messenger())
     presentation.playerChannel = FlutterMethodChannel(
       name: "sajdaway/foreground_adhan", binaryMessenger: engineBridge.applicationRegistrar.messenger())
   }
