@@ -130,6 +130,11 @@ class _PrayerReminderPageState extends State<_PrayerReminderPage> {
                   ),
                 ),
               ),
+            TextButton.icon(
+              onPressed: () => showLicensePage(context: context, applicationName: 'SajdaWay'),
+              icon: const Icon(Icons.copyright, size: 16),
+              label: const Text('Crédits et licences'),
+            ),
           ],
         ),
       ),

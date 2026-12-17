@@ -67,6 +67,27 @@ void main() {
       isNull,
     );
   });
+  test(
+    'Chaque voix conserve sa piste et son extrait sur les deux plateformes',
+    () {
+      final sounds = <String?>{};
+      final channels = <String?>{};
+      for (final voice in AdhanVoice.values) {
+        final restored = ReminderSettings.decode(
+          ReminderSettings(voice: voice).encode(),
+        );
+        expect(restored.voice, voice);
+        final details = PrayerReminders.detailsFor(ReminderTone.full, voice);
+        expect(details.iOS?.sound, voice.iosSound);
+        expect(sounds.add(details.iOS?.sound), isTrue);
+        expect(channels.add(details.android?.channelId), isTrue);
+        expect(
+          AdhanVoice.fromPayload('sample:voice=${voice.name}:tone=full'),
+          voice,
+        );
+      }
+    },
+  );
   const cotonou = PrayerPlace('Cotonou', 6.37, 2.42, 'Africa/Porto-Novo');
   const ny = PrayerPlace('New York', 40.71, -74, 'America/New_York');
   test('Rappels indépendants de la consultation et désactivés au départ', () {

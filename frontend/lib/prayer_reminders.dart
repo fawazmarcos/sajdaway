@@ -31,6 +31,23 @@ enum AdhanVoice {
     'adhan_aaqib.caf',
     87,
     6,
+  ),
+  azan('Azan', 'adhan_azan.mp3', 'adhan_azan', 'adhan_azan.caf', 183, 18),
+  casablanca(
+    'Mosquée Hassan II · Casablanca',
+    'adhan_casablanca.mp3',
+    'adhan_casablanca',
+    'adhan_casablanca.caf',
+    176,
+    11,
+  ),
+  jarih(
+    'Récitation de Jarih',
+    'adhan_jarih.mp3',
+    'adhan_jarih',
+    'adhan_jarih.caf',
+    27,
+    5,
   );
 
   const AdhanVoice(

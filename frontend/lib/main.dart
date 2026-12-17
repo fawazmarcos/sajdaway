@@ -3,6 +3,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io' show SocketException;
 
+import 'package:flutter/foundation.dart'
+    show LicenseRegistry, LicenseEntryWithLineBreaks;
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter/rendering.dart' show ScrollDirection;
@@ -65,6 +67,11 @@ part 'place_markers.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  LicenseRegistry.addLicense(() async* {
+    yield LicenseEntryWithLineBreaks([
+      'Adhans de SajdaWay',
+    ], await rootBundle.loadString('assets/audio/CREDITS.txt'));
+  });
   validateApiUrl(MosqueApi.baseUrl);
   await mobileSession.restore();
   unawaited(mobileSession.retryRevocations());
