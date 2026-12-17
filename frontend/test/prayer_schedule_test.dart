@@ -4,6 +4,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:sajdaway/prayer_schedule.dart';
+import 'package:sajdaway/prayer_clock.dart';
 
 void main() {
   testWidgets('Une autorisation existante ouvre directement les horaires GPS', (
@@ -31,8 +32,8 @@ void main() {
     await t.pumpAndSettle();
     expect(silentReads, 1);
     expect(find.text('Ma position'), findsOneWidget);
-    expect(find.text('Dhuhr'), findsOneWidget);
-    await t.scrollUntilVisible(find.text('Choisir une ville'), 160);
+    expect(find.text('Dhuhr'), findsWidgets);
+    expect(find.byTooltip('Choisir une ville'), findsOneWidget);
     expect(find.text('Utiliser ma position'), findsNothing);
   });
 
@@ -56,9 +57,34 @@ void main() {
     await t.tap(find.text('Utiliser ma position'));
     await t.pumpAndSettle();
     expect(reads, 1);
-    expect(find.textContaining('Lieu indisponible'), findsOneWidget);
+    expect(find.textContaining('Position indisponible'), findsOneWidget);
     expect(find.text('Choisir une ville'), findsOneWidget);
   });
+  testWidgets(
+    'Un échec GPS conserve la ville et explique les horaires affichés',
+    (t) async {
+      const city = PrayerPlace('New York City', 40.71, -74, 'America/New_York');
+      await t.pumpWidget(
+        MaterialApp(
+          home: PrayerSchedulePage(
+            initialPlace: city,
+            locate: () async => throw Exception('GPS'),
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      await t.tap(find.text('Utiliser ma position'));
+      await t.pumpAndSettle();
+      expect(
+        find.text(
+          'Position indisponible. Les horaires restent ceux de New York City.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Fajr'), findsWidgets);
+      expect(find.byTooltip('Choisir une ville'), findsOneWidget);
+    },
+  );
   testWidgets('Le point de l’accueil est réutilisé à Cotonou', (t) async {
     await t.pumpWidget(
       MaterialApp(
@@ -70,7 +96,7 @@ void main() {
     );
     await t.pumpAndSettle();
     expect(find.text('Chourouk · Lever du soleil'), findsOneWidget);
-    expect(find.text('Dhuhr'), findsOneWidget);
+    expect(find.text('Dhuhr'), findsWidgets);
     await t.scrollUntilVisible(find.textContaining('validation locale'), 160);
     expect(find.textContaining('Africa/Porto-Novo'), findsOneWidget);
   });

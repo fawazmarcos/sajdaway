@@ -12,6 +12,7 @@ import 'skeleton_block.dart';
 import 'prayer_clock.dart';
 
 part 'prayer_towns.dart';
+part 'prayer_schedule_header.dart';
 part 'prayer_schedule_skeleton.dart';
 part 'prayer_preview.dart';
 
@@ -98,11 +99,24 @@ class _PrayerSchedulePageState extends State<PrayerSchedulePage> {
           widget.onSelected?.call(resolved);
         }
       }
-    } catch (_) {
+    } on Exception {
+      PrayerPlace? fallback;
+      if (initial && widget.city == null && widget.point == null) {
+        try {
+          fallback = await _resolvePrayerPlace(null, null);
+        } on Exception {
+          // A storage failure must still leave manual selection available.
+        }
+      }
       if (mounted && current == version) {
+        if (place == null && fallback != null) {
+          _setPlace(fallback);
+          widget.onSelected?.call(fallback);
+        }
         setState(() {
-          message =
-              'Lieu indisponible. Choisissez une ville ou réessayez la localisation.';
+          message = place == null
+              ? 'Position indisponible. Choisissez une ville ou réessayez.'
+              : 'Position indisponible. Les horaires restent ceux de ${place!.name}.';
         });
       }
     } finally {
@@ -179,58 +193,37 @@ class _PrayerSchedulePageState extends State<PrayerSchedulePage> {
           padding: const EdgeInsets.all(20),
           children: [
             if (busy && day == null) const _ScheduleSkeleton(),
-            if (message != null) Text(message!),
             if (day != null && current != null) ...[
-              Container(
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: pine,
-                  borderRadius: BorderRadius.circular(20),
+              _ScheduleHeader(
+                place: current,
+                day: day,
+                next: upcoming,
+                choose: _choose,
+              ),
+              if (current.name != 'Ma position')
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    onPressed: busy ? null : () => _resolve(),
+                    icon: const Icon(Icons.my_location, size: 18),
+                    label: Text(
+                      busy
+                          ? 'Recherche de votre position…'
+                          : 'Utiliser ma position',
+                    ),
+                  ),
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        const Icon(
-                          Icons.place_outlined,
-                          size: 16,
-                          color: Color(0xffffdc98),
-                        ),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: Text(
-                            current.name,
-                            style: const TextStyle(
-                              color: Color(0xffffdc98),
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 14),
-                    if (upcoming case final next?)
-                      Text(
-                        _upcomingText(next),
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 23,
-                          fontFamily: 'Georgia',
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    const SizedBox(height: 6),
-                    Text(
-                      MaterialLocalizations.of(
-                        context,
-                      ).formatFullDate(day.date),
-                      style: const TextStyle(color: Colors.white70),
-                    ),
-                  ],
+              if (message != null) _PlaceNotice(message!),
+              Padding(
+                padding: const EdgeInsets.only(top: 18, bottom: 8),
+                child: Text(
+                  MaterialLocalizations.of(context).formatFullDate(day.date),
+                  style: const TextStyle(
+                    color: pine,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
-              const SizedBox(height: 16),
               for (final (index, label) in prayerLabels.indexed)
                 ListTile(
                   selected:
@@ -278,7 +271,8 @@ class _PrayerSchedulePageState extends State<PrayerSchedulePage> {
                 'Pour quel lieu souhaitez-vous les horaires ?',
                 style: TextStyle(fontSize: 20, color: pine),
               ),
-            if (!busy || day != null) ...[
+            if (!busy && day == null) ...[
+              if (message != null) _PlaceNotice(message!),
               const SizedBox(height: 16),
               OutlinedButton.icon(
                 onPressed: _choose,

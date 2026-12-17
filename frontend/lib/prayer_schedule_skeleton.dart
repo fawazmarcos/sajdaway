@@ -21,7 +21,9 @@ class _ScheduleSkeleton extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 SkeletonBlock(14, width: 104),
-                SizedBox(height: 14),
+                SizedBox(height: 24),
+                SkeletonBlock(12, width: 96),
+                SizedBox(height: 6),
                 FractionallySizedBox(
                   widthFactor: .76,
                   child: SkeletonBlock(24),
@@ -33,6 +35,11 @@ class _ScheduleSkeleton extends StatelessWidget {
           ),
         ),
         SizedBox(height: 16),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: SkeletonBlock(16, width: 142),
+        ),
+        SizedBox(height: 8),
         _ScheduleRowsPlaceholder(count: 6),
       ],
     ),
