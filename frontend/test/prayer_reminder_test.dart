@@ -26,6 +26,19 @@ void main() {
       );
     },
   );
+  test(
+    'Le rappel complet utilise l’ouverture de l’adhan sur écran verrouillé',
+    () {
+      expect(
+        PrayerReminders.detailsFor(ReminderTone.full).iOS?.sound,
+        'adhan_short.wav',
+      );
+      expect(
+        PrayerReminders.detailsFor(ReminderTone.simple).iOS?.sound,
+        isNull,
+      );
+    },
+  );
   const cotonou = PrayerPlace('Cotonou', 6.37, 2.42, 'Africa/Porto-Novo');
   const ny = PrayerPlace('New York', 40.71, -74, 'America/New_York');
   test('Rappels indépendants de la consultation et désactivés au départ', () {

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'form_ui.dart';
+import 'prayer_artwork.dart';
 import 'prayer_reminders.dart';
 
 class ReminderToneSheet extends StatelessWidget {
@@ -119,45 +120,108 @@ class _AdhanPlayerState extends State<AdhanPlayerPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: SectionBar(widget.tone.label),
-    body: Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
+    appBar: const SectionBar('Écouter l’adhan'),
+    body: SafeArea(
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
         children: [
-          const Icon(Icons.graphic_eq, size: 64, color: pine),
-          const SizedBox(height: 16),
-          Text(
-            failed ? 'Lecture indisponible' : widget.tone.label,
-            style: Theme.of(context).textTheme.headlineSmall,
+          PrayerArtwork(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(24, 110, 24, 24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(
+                    Icons.graphic_eq,
+                    size: 32,
+                    color: Color(0xffffdc98),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    widget.tone.label,
+                    style: const TextStyle(
+                      fontFamily: 'Georgia',
+                      fontSize: 32,
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
+          const SizedBox(height: 24),
+          StreamBuilder<Duration>(
+            stream: player.onPositionChanged,
+            initialData: Duration.zero,
+            builder: (context, snapshot) {
+              final total = widget.tone == ReminderTone.short ? 16 : 154;
+              final seconds = (snapshot.data?.inSeconds ?? 0).clamp(0, total);
+              String clock(int s) =>
+                  '${s ~/ 60}:${(s % 60).toString().padLeft(2, '0')}';
+              return Column(
+                children: [
+                  LinearProgressIndicator(
+                    value: seconds / total,
+                    minHeight: 4,
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [Text(clock(seconds)), Text(clock(total))],
+                  ),
+                ],
+              );
+            },
+          ),
+          const SizedBox(height: 20),
           StreamBuilder<PlayerState>(
             stream: player.onPlayerStateChanged,
             initialData: player.state,
-            builder: (_, state) {
+            builder: (context, state) {
               final playing = state.data == PlayerState.playing;
-              return TextButton.icon(
+              final paused = state.data == PlayerState.paused;
+              return FilledButton.icon(
                 onPressed: loading
                     ? null
-                    : playing
-                    ? player.stop
-                    : play,
+                    : () async {
+                        try {
+                          if (playing) {
+                            await player.pause();
+                          } else if (paused && !failed) {
+                            await player.resume();
+                          } else {
+                            await play();
+                          }
+                        } on Exception {
+                          if (mounted) setState(() => failed = true);
+                        }
+                      },
                 icon: Icon(
-                  playing
-                      ? Icons.stop_circle_outlined
-                      : Icons.play_circle_outline,
+                  playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
                 ),
                 label: Text(
                   loading
                       ? 'Ouverture…'
-                      : playing
-                      ? 'Arrêter'
                       : failed
                       ? 'Réessayer'
+                      : playing
+                      ? 'Mettre en pause'
+                      : paused
+                      ? 'Reprendre'
                       : 'Réécouter',
                 ),
               );
             },
           ),
+          if (failed)
+            const Padding(
+              padding: EdgeInsets.only(top: 12),
+              child: Text(
+                'Lecture indisponible. Réessayez pour relancer l’audio.',
+              ),
+            ),
         ],
       ),
     ),

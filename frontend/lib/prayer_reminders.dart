@@ -25,7 +25,7 @@ enum ReminderTone {
   ),
   full(
     'Adhan complet',
-    'Touchez la notification pour écouter 2 min 34',
+    'Un extrait à la réception. Touchez pour écouter l’adhan entier.',
     Icons.headphones_outlined,
   );
 
@@ -280,7 +280,7 @@ class PrayerReminders {
     ),
   );
   static NotificationDetails detailsFor(ReminderTone tone) =>
-      tone == ReminderTone.short ? _shortDetails : _details;
+      tone == ReminderTone.simple ? _details : _shortDetails;
 
   Future<void> _sync(ReminderSettings desired) async {
     await _init();
@@ -299,7 +299,7 @@ class PrayerReminders {
       final name = desired.place!.name;
       final tone = desired.toneFor(a.index);
       final payload =
-          'prayer:${a.time.millisecondsSinceEpoch}:$name:$exact:tone=${tone.name}';
+          'prayer:${a.time.millisecondsSinceEpoch}:$name:$exact:audio2:tone=${tone.name}';
       if (existing[a.id] == payload) continue;
       if (!a.time.isAfter(DateTime.now())) continue;
       await _plugin.zonedSchedule(
@@ -320,13 +320,20 @@ class PrayerReminders {
     }
   }
 
-  Future<void> sample({ReminderTone tone = ReminderTone.simple}) async {
+  Future<void> sample({
+    ReminderTone tone = ReminderTone.simple,
+    String? prayer,
+  }) async {
     await _plugin.zonedSchedule(
       id: 90001,
       payload: 'sample:tone=${tone.name}',
       scheduledDate: tz.TZDateTime.now(tz.UTC).add(const Duration(seconds: 30)),
-      title: 'Rappel de test · SajdaWay',
-      body: 'Vos notifications de prière sont autorisées.',
+      title: prayer == null
+          ? 'Rappel de test · SajdaWay'
+          : 'Rappel de test · $prayer',
+      body: tone == ReminderTone.full
+          ? 'Touchez pour écouter l’adhan complet.'
+          : tone.label,
       notificationDetails: detailsFor(tone),
       androidScheduleMode: await precise()
           ? AndroidScheduleMode.exactAllowWhileIdle

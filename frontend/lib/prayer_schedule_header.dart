@@ -15,9 +15,7 @@ class _ScheduleHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final event = next;
-    return Material(
-      color: pine,
-      borderRadius: BorderRadius.circular(22),
+    return PrayerArtwork(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(18, 8, 18, 20),
         child: Column(
@@ -67,7 +65,7 @@ class _ScheduleHeader extends StatelessWidget {
                       event.incompleteDay
                           ? 'Prochain horaire disponible'
                           : 'Prochaine prière',
-                      style: const TextStyle(color: Colors.white70),
+                      style: const TextStyle(color: Colors.white),
                     ),
                     const SizedBox(height: 4),
                     Wrap(
@@ -99,7 +97,7 @@ class _ScheduleHeader extends StatelessWidget {
             const SizedBox(height: 6),
             Text(
               'Heure locale · ${day.date.timeZoneName}',
-              style: const TextStyle(color: Colors.white70),
+              style: const TextStyle(color: Colors.white),
             ),
           ],
         ),

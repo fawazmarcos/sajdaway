@@ -124,6 +124,52 @@ class _PrayerReminderPageState extends State<_PrayerReminderPage> {
     });
   });
 
+  Future<void> _testReminder(ReminderSettings settings) async {
+    final index = await showModalBottomSheet<int>(
+      context: context,
+      showDragHandle: true,
+      useSafeArea: true,
+      isScrollControlled: true,
+      builder: (context) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+          children: [
+            Text(
+              'Tester un rappel',
+              style: Theme.of(
+                context,
+              ).textTheme.headlineSmall?.copyWith(fontFamily: 'Georgia'),
+            ),
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 10),
+              child: Text(
+                'Choisissez une prière, puis verrouillez l’écran. Le rappel arrivera dans 30 secondes.',
+              ),
+            ),
+            for (final i in reminderPrayers.where(settings.enabled.contains))
+              ListTile(
+                leading: Icon(settings.toneFor(i).icon, color: pine),
+                title: Text(prayerLabels[i]),
+                subtitle: Text(settings.toneFor(i).label),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.pop(context, i),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (index == null || !mounted) return;
+    await _run(() async {
+      await service.sample(
+        tone: settings.toneFor(index),
+        prayer: prayerLabels[index],
+      );
+      notice =
+          'Rappel de ${prayerLabels[index]} dans 30 secondes. Vous pouvez verrouiller l’écran.';
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = settings;
@@ -135,35 +181,33 @@ class _PrayerReminderPageState extends State<_PrayerReminderPage> {
           children: [
             if (s == null && busy) const _ScheduleRowsPlaceholder(count: 5),
             if (s != null) ...[
-              Container(
-                padding: const EdgeInsets.all(18),
-                decoration: BoxDecoration(
-                  color: pine,
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'Lieu des rappels',
-                      style: TextStyle(color: Colors.white70),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      s.place?.name ?? 'Ma position',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontFamily: 'Georgia',
-                        fontSize: 26,
-                        fontWeight: FontWeight.bold,
+              PrayerArtwork(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 32, 20, 28),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Lieu des rappels',
+                        style: TextStyle(color: Colors.white),
                       ),
-                    ),
-                    if (s.place != null)
+                      const SizedBox(height: 6),
                       Text(
-                        s.place!.zone,
-                        style: const TextStyle(color: Colors.white70),
+                        s.place?.name ?? 'Ma position',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontFamily: 'Georgia',
+                          fontSize: 26,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
-                  ],
+                      if (s.place != null)
+                        Text(
+                          s.place!.zone,
+                          style: const TextStyle(color: Colors.white),
+                        ),
+                    ],
+                  ),
                 ),
               ),
               Wrap(
@@ -276,20 +320,9 @@ class _PrayerReminderPageState extends State<_PrayerReminderPage> {
                 ),
                 if (allowed)
                   TextButton.icon(
-                    onPressed: busy
-                        ? null
-                        : () => _run(() async {
-                            final first = reminderPrayers.firstWhere(
-                              s.enabled.contains,
-                            );
-                            await service.sample(tone: s.toneFor(first));
-                            notice =
-                                'Test programmé dans 30 secondes. Verrouillez votre écran.';
-                          }),
-                    icon: const Icon(Icons.notifications_outlined),
-                    label: Text(
-                      'Tester le rappel de ${prayerLabels[reminderPrayers.firstWhere(s.enabled.contains)]}',
-                    ),
+                    onPressed: busy ? null : () => _testReminder(s),
+                    icon: const Icon(Icons.notifications_active_outlined),
+                    label: const Text('Tester un rappel'),
                   ),
               ],
             ],
