@@ -1,0 +1,57 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:sajdaway/prayer_reminders.dart';
+import 'package:sajdaway/prayer_clock.dart';
+
+void main() {
+  const cotonou = PrayerPlace('Cotonou', 6.37, 2.42, 'Africa/Porto-Novo');
+  const ny = PrayerPlace('New York', 40.71, -74, 'America/New_York');
+  test('Rappels indépendants de la consultation et désactivés au départ', () {
+    final now = DateTime.utc(2026, 12, 17);
+    expect(planPrayerReminders(const ReminderSettings(), now), isEmpty);
+    const config = ReminderSettings(
+      place: cotonou,
+      followGps: false,
+      enabled: {0, 4},
+    );
+    final before = planPrayerReminders(config, now);
+    PrayerDay.at(ny, now);
+    expect(
+      planPrayerReminders(ReminderSettings.decode(config.encode()), now),
+      before,
+    );
+    expect(before.map((a) => a.index).toSet(), {0, 4});
+    final after = planPrayerReminders(
+      const ReminderSettings(place: cotonou, enabled: {4}),
+      now,
+    );
+    expect(after, before.where((a) => a.index == 4));
+  });
+  test(
+    'Les dates et les heures suivent le fuseau et le passage à l’heure d’été',
+    () {
+      final now = DateTime.utc(2026, 3, 7, 2);
+      final list = planPrayerReminders(
+        const ReminderSettings(place: ny, enabled: {0, 2, 3, 4, 5}),
+        now,
+      );
+      expect(list.length, lessThanOrEqualTo(61));
+      expect(list.map((a) => a.id).toSet().length, list.length);
+      for (final a in list) {
+        expect(a.time.isAfter(now), isTrue);
+        final hour = PrayerDay.at(ny, a.time).hours[a.index]!;
+        expect(
+          a.time.millisecondsSinceEpoch ~/ 60000,
+          hour.millisecondsSinceEpoch ~/ 60000,
+        );
+      }
+    },
+  );
+  test('Les heures indisponibles et Chourouk ne déclenchent aucun rappel', () {
+    const north = PrayerPlace('Tromsø', 69.65, 18.96, 'Europe/Oslo');
+    final list = planPrayerReminders(
+      const ReminderSettings(place: north, enabled: {0, 1, 2, 3, 4, 5}),
+      DateTime.utc(2026, 6, 21),
+    );
+    expect(list.map((a) => a.index).toSet(), {2});
+  });
+}

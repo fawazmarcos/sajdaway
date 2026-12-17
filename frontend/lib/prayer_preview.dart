@@ -5,11 +5,7 @@ Future<PrayerPlace?> _resolvePrayerPlace(
   ({String name, String country})? city,
 ) async {
   if (point != null) {
-    final zone = latLngToTimezoneString(point.latitude, point.longitude);
-    if (!hasPrayerZone(zone)) {
-      throw const FormatException('Fuseau non reconnu.');
-    }
-    return PrayerPlace('Ma position', point.latitude, point.longitude, zone);
+    return PrayerPlace.fromGps(point.latitude, point.longitude);
   }
 
   if (city != null) {
@@ -95,7 +91,9 @@ class _PrayerPreviewState extends State<PrayerPreview> {
     } on Exception {
       resolved = null;
     }
-    if (mounted && id == version) _display(resolved);
+    if (mounted && id == version) {
+      _display(resolved);
+    }
   }
 
   void _display(PrayerPlace? value) {

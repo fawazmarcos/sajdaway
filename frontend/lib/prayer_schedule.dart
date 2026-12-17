@@ -4,17 +4,18 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import 'package:lat_lng_to_timezone/lat_lng_to_timezone.dart';
 import 'package:latlong2/latlong.dart';
 
 import 'form_ui.dart';
 import 'skeleton_block.dart';
 import 'prayer_clock.dart';
+import 'prayer_reminders.dart';
 
 part 'prayer_towns.dart';
 part 'prayer_schedule_header.dart';
 part 'prayer_schedule_skeleton.dart';
 part 'prayer_preview.dart';
+part 'prayer_reminder_page.dart';
 
 const _storage = FlutterSecureStorage();
 const _key = 'sajdaway.prayer.city';
@@ -187,7 +188,21 @@ class _PrayerSchedulePageState extends State<PrayerSchedulePage> {
     final current = place;
     final day = this.day;
     return Scaffold(
-      appBar: const SectionBar('Horaires de prière'),
+      appBar: SectionBar(
+        'Horaires de prière',
+        actions: [
+          IconButton(
+            tooltip: 'Rappels de prière',
+            icon: const Icon(Icons.notifications_outlined),
+            onPressed: () => Navigator.push<void>(
+              context,
+              MaterialPageRoute(
+                builder: (_) => _PrayerReminderPage(widget.locate),
+              ),
+            ),
+          ),
+        ],
+      ),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(20),

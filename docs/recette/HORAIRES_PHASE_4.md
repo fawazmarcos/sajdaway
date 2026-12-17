@@ -36,3 +36,11 @@ L’analyse statique Flutter et les 107 tests unitaires et de widgets passent. L
 
 1. Obtenir, pour Cotonou et Porto-Novo, une photo ou un document daté dont l’émetteur et l’usage local sont identifiables. Confirmer que les colonnes donnent les heures d’entrée. Reprendre la comparaison, notamment pendant Ramadan, puis consigner la décision de l’équipe sur Fajr, Asr et Isha.
 2. Sur un téléphone de test, ouvrir l’accueil avec permission indéterminée, la refuser, sélectionner une ville, puis accorder la permission et vérifier le point réel. Couper le réseau, rouvrir les horaires, tester la reprise et écouter les libellés avec le lecteur d’écran. Consigner le modèle, la version système et les résultats.
+
+## Complément du 17 décembre · notifications simples
+
+Sur l’émulateur Android 15 (API 35), la recette a activé Dhuhr avec un lieu de test choisi pour obtenir un horaire imminent. Le moteur de SajdaWay a programmé la notification pour 16 h 41 UTC. À 16 h 41 min 08 s UTC, le système exposait le titre « C’est l’heure de Dhuhr », l’écran était éteint et le verrouillage par code actif. Le test a ensuite identifié la notification livrée par son identifiant et annulé les rappels de recette.
+
+Sur l’iPhone 15 Pro Max physique, la version de recette autonome a été installée et lancée. Le testeur a confirmé la réception de la notification « Tester un rappel » sur écran verrouillé. Cette observation porte sur le rappel de test à 30 secondes. L’annuaire distant ne fait pas partie de ce montage de recette. Les horaires et la programmation des rappels sont calculés localement.
+
+Le parcours Android a également activé Fajr et Isha à Cotonou, ouvert les horaires de New York puis comparé les identifiants et les échéances conservés par le système. La liste était identique. Après désactivation de Fajr, seuls les rappels d’Isha restaient programmés.

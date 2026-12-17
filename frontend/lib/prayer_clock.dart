@@ -1,4 +1,5 @@
 import 'package:adhan_dart/adhan_dart.dart';
+import 'package:lat_lng_to_timezone/lat_lng_to_timezone.dart';
 import 'package:timezone/data/latest_all.dart' as database;
 import 'package:timezone/timezone.dart' as tz;
 
@@ -11,6 +12,13 @@ bool hasPrayerZone(String name) => _zones.locations.containsKey(name);
 
 class PrayerPlace {
   const PrayerPlace(this.name, this.latitude, this.longitude, this.zone);
+  factory PrayerPlace.fromGps(double latitude, double longitude) {
+    final zone = latLngToTimezoneString(latitude, longitude);
+    if (!hasPrayerZone(zone)) {
+      throw const FormatException('Fuseau non reconnu.');
+    }
+    return PrayerPlace('Ma position', latitude, longitude, zone);
+  }
   final String name, zone;
   final double latitude, longitude;
 }

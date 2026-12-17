@@ -65,3 +65,11 @@ Exécuter les tests de calcul, les tests d’interface et l’analyse statique. 
 ## Pilotage
 
 Chaque phase constitue un lot de travail. À sa clôture, présenter le livrable, les vérifications effectuées et les points encore ouverts, puis annoncer la phase suivante et attendre le feu vert du porteur du projet. La prochaine étape est la validation terrain à Cotonou et Porto-Novo.
+
+## Rappels locaux facultatifs
+
+La cloche de l’écran « Horaires de prière » ouvre cinq interrupteurs, tous désactivés à la première utilisation. L’autorisation système est demandée à la première activation. Chourouk reste un repère solaire. Un rappel utilise le son de notification du téléphone et respecte ses réglages de présentation.
+
+Le lieu des rappels possède son propre réglage. « Fixer une ville » conserve cette ville, y compris pendant un voyage. En mode position, l’application actualise le lieu au premier plan lorsqu’une mesure autorisée est disponible. Consulter la fiche horaire d’une autre ville laisse la programmation intacte.
+
+La programmation locale couvre le jour courant et les onze jours suivants. Elle est renouvelée à l’ouverture et au retour au premier plan. Un horaire indisponible est ignoré. Android utilise les alarmes précises lorsque l’autorisation est accordée et affiche un avertissement dans le cas contraire. « Tester un rappel » permet de vérifier les réglages du téléphone avant la prochaine prière.

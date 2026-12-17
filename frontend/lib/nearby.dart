@@ -9,7 +9,13 @@ class LocationIssue implements Exception {
   final Future<bool> Function()? settings;
 }
 
-Future<LocationFix?> _authorizedFix() async {
+Future<LocationFix?>? _pendingAuthorizedFix;
+Future<LocationFix?> _authorizedFix() =>
+    _pendingAuthorizedFix ??= _readAuthorizedFix().whenComplete(() {
+      _pendingAuthorizedFix = null;
+    });
+
+Future<LocationFix?> _readAuthorizedFix() async {
   final permission = await Geolocator.checkPermission();
   if (permission != LocationPermission.whileInUse &&
       permission != LocationPermission.always) {

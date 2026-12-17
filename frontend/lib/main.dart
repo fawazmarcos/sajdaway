@@ -19,6 +19,8 @@ import 'package:url_launcher/url_launcher.dart';
 import 'api_environment.dart';
 import 'walk_progress.dart';
 import 'prayer_schedule.dart';
+import 'prayer_reminders.dart';
+import 'prayer_clock.dart';
 import 'contribution_photo.dart';
 import 'photo_checkpoint.dart';
 import 'photo_selection.dart';
@@ -76,11 +78,22 @@ class SajdaWayApp extends StatefulWidget {
 
 class _SajdaWayAppState extends State<SajdaWayApp> {
   late final AppLifecycleListener _lifecycle;
+
+  Future<void> _renewReminders() => prayerReminders.refresh(
+    readGps: () async {
+      final fix = await _authorizedFix();
+      return fix == null
+          ? null
+          : PrayerPlace.fromGps(fix.point.latitude, fix.point.longitude);
+    },
+  );
   @override
   void initState() {
     super.initState();
+    unawaited(_renewReminders());
     _lifecycle = AppLifecycleListener(
       onResume: () {
+        unawaited(_renewReminders());
         unawaited(mobileSession.retryRevocations());
       },
     );
