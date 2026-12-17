@@ -1,0 +1,1 @@
+L’enregistrement « Beautiful adhan » est une œuvre d’Adam-synagda publiée sous CC0 1.0. SajdaWay embarque un transcodage mono et un extrait de l’ouverture qui se termine à la première pause longue. [Enregistrement original](https://commons.wikimedia.org/wiki/File:Beautiful_adhan.ogg) · [Licence](https://creativecommons.org/publicdomain/zero/1.0/)

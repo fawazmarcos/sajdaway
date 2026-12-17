@@ -78,13 +78,28 @@ class _PrayerReminderPageState extends State<_PrayerReminderPage> {
         return;
       }
       await service.update(
-        (s) => ReminderSettings(
-          place: town.place,
-          followGps: false,
-          enabled: s.enabled,
-        ),
+        (s) =>
+            s.copyWith(place: town.place, followGps: false, enabled: s.enabled),
       );
     });
+  }
+
+  Future<void> _selectTone(int i) async {
+    final selected = await showModalBottomSheet<ReminderTone>(
+      context: context,
+      showDragHandle: true,
+      useSafeArea: true,
+      backgroundColor: Colors.white,
+      isScrollControlled: true,
+      builder: (_) => ReminderToneSheet(
+        prayer: prayerLabels[i],
+        selected: settings!.toneFor(i),
+      ),
+    );
+    if (selected == null || !mounted) return;
+    await _run(
+      () => service.update((s) => s.copyWith(tones: {...s.tones, i: selected})),
+    );
   }
 
   Future<void> _toggle(int index, bool enable) => _run(() async {
@@ -101,7 +116,7 @@ class _PrayerReminderPageState extends State<_PrayerReminderPage> {
       } else {
         selected.remove(index);
       }
-      return ReminderSettings(
+      return s.copyWith(
         place: s.place ?? gps,
         followGps: s.followGps,
         enabled: selected,
@@ -138,7 +153,8 @@ class _PrayerReminderPageState extends State<_PrayerReminderPage> {
                       s.place?.name ?? 'Ma position',
                       style: const TextStyle(
                         color: Colors.white,
-                        fontSize: 22,
+                        fontFamily: 'Georgia',
+                        fontSize: 26,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
@@ -164,8 +180,9 @@ class _PrayerReminderPageState extends State<_PrayerReminderPage> {
                           : () => _run(() async {
                               final p = await _gps();
                               await service.update(
-                                (s) => ReminderSettings(
+                                (s) => s.copyWith(
                                   place: p,
+                                  followGps: true,
                                   enabled: s.enabled,
                                 ),
                               );
@@ -174,13 +191,68 @@ class _PrayerReminderPageState extends State<_PrayerReminderPage> {
                     ),
                 ],
               ),
-              for (final i in reminderPrayers)
-                SwitchListTile.adaptive(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(prayerLabels[i]),
-                  value: s.enabled.contains(i),
-                  onChanged: busy ? null : (v) => _toggle(i, v),
+              Padding(
+                padding: const EdgeInsets.only(top: 10, bottom: 8),
+                child: Text(
+                  'Les cinq prières',
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                    fontFamily: 'Georgia',
+                    color: pine,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
+              ),
+              Material(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(20),
+                child: Column(
+                  children: [
+                    for (final i in reminderPrayers) ...[
+                      ListTile(
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 3,
+                        ),
+                        leading: CircleAvatar(
+                          backgroundColor: const Color(0xffedf4ef),
+                          foregroundColor: pine,
+                          child: Icon(
+                            const {
+                              0: Icons.wb_twilight,
+                              2: Icons.light_mode_outlined,
+                              3: Icons.wb_sunny_outlined,
+                              4: Icons.nights_stay_outlined,
+                              5: Icons.dark_mode_outlined,
+                            }[i],
+                          ),
+                        ),
+                        title: Text(
+                          prayerLabels[i],
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                        subtitle: Wrap(
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            Text(s.toneFor(i).label),
+                            const Icon(Icons.expand_more, size: 16),
+                          ],
+                        ),
+                        onTap: busy ? null : () => _selectTone(i),
+                        trailing: Semantics(
+                          label: 'Activer le rappel de ${prayerLabels[i]}',
+                          child: Switch.adaptive(
+                            key: ValueKey('rappel-${prayerLabels[i]}'),
+                            value: s.enabled.contains(i),
+                            onChanged: busy ? null : (v) => _toggle(i, v),
+                          ),
+                        ),
+                      ),
+                      if (i != reminderPrayers.last)
+                        const Divider(height: 1, indent: 16, endIndent: 16),
+                    ],
+                  ],
+                ),
+              ),
               if (!allowed && s.enabled.isNotEmpty)
                 const _PlaceNotice(
                   'Les notifications sont bloquées dans les réglages du téléphone.',
@@ -207,12 +279,17 @@ class _PrayerReminderPageState extends State<_PrayerReminderPage> {
                     onPressed: busy
                         ? null
                         : () => _run(() async {
-                            await service.sample();
+                            final first = reminderPrayers.firstWhere(
+                              s.enabled.contains,
+                            );
+                            await service.sample(tone: s.toneFor(first));
                             notice =
                                 'Test programmé dans 30 secondes. Verrouillez votre écran.';
                           }),
                     icon: const Icon(Icons.notifications_outlined),
-                    label: const Text('Tester un rappel'),
+                    label: Text(
+                      'Tester le rappel de ${prayerLabels[reminderPrayers.firstWhere(s.enabled.contains)]}',
+                    ),
                   ),
               ],
             ],

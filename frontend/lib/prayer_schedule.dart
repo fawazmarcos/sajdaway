@@ -10,6 +10,7 @@ import 'form_ui.dart';
 import 'skeleton_block.dart';
 import 'prayer_clock.dart';
 import 'prayer_reminders.dart';
+import 'reminder_sound_ui.dart';
 
 part 'prayer_towns.dart';
 part 'prayer_schedule_header.dart';

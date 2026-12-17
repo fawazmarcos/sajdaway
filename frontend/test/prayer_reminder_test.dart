@@ -3,6 +3,29 @@ import 'package:sajdaway/prayer_reminders.dart';
 import 'package:sajdaway/prayer_clock.dart';
 
 void main() {
+  test(
+    'Chaque prière conserve son mode après désactivation et changement de lieu',
+    () {
+      final old = ReminderSettings.decode(
+        '{"gps":true,"prayers":[0],"tones":{"2":"inconnu"}}',
+      );
+      expect(old.toneFor(0), ReminderTone.simple);
+      expect(old.toneFor(2), ReminderTone.simple);
+      final saved = old.copyWith(
+        tones: {0: ReminderTone.short, 2: ReminderTone.full},
+      );
+      final restored = ReminderSettings.decode(
+        saved.copyWith(enabled: {}, followGps: false).encode(),
+      );
+      expect(restored.toneFor(0), ReminderTone.short);
+      expect(restored.toneFor(2), ReminderTone.full);
+      expect(restored.enabled, isEmpty);
+      expect(
+        PrayerReminders.detailsFor(restored.toneFor(0)).iOS?.sound,
+        'adhan_short.wav',
+      );
+    },
+  );
   const cotonou = PrayerPlace('Cotonou', 6.37, 2.42, 'Africa/Porto-Novo');
   const ny = PrayerPlace('New York', 40.71, -74, 'America/New_York');
   test('Rappels indépendants de la consultation et désactivés au départ', () {

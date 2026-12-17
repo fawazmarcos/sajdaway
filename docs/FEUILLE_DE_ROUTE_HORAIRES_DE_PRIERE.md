@@ -68,7 +68,7 @@ Chaque phase constitue un lot de travail. À sa clôture, présenter le livrable
 
 ## Rappels locaux facultatifs
 
-La cloche de l’écran « Horaires de prière » ouvre cinq interrupteurs, tous désactivés à la première utilisation. L’autorisation système est demandée à la première activation. Chourouk reste un repère solaire. Un rappel utilise le son de notification du téléphone et respecte ses réglages de présentation.
+La cloche de l’écran « Horaires de prière » ouvre cinq interrupteurs, tous désactivés à la première utilisation. L’autorisation système est demandée à la première activation. Chourouk reste un repère solaire. Toucher le nom d’une prière permet de choisir son mode. « Notification simple » utilise le son habituel du téléphone. « Adhan court » joue un extrait de 16 secondes à la réception lorsque les réglages sonores du système le permettent. « Adhan complet » ouvre le lecteur local au toucher de la notification. Les deux enregistrements sont disponibles hors ligne et peuvent être écoutés avant de choisir. Désactiver une prière conserve le son choisi pour sa prochaine activation.
 
 Le lieu des rappels possède son propre réglage. « Fixer une ville » conserve cette ville, y compris pendant un voyage. En mode position, l’application actualise le lieu au premier plan lorsqu’une mesure autorisée est disponible. Consulter la fiche horaire d’une autre ville laisse la programmation intacte.
 

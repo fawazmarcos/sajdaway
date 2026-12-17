@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart' show IconData, Icons;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:timezone/timezone.dart' as tz;
@@ -11,18 +12,57 @@ const reminderPrayers = [0, 2, 3, 4, 5];
 const reminderDays = 12; // Five daily reminders leave room below the iOS limit.
 const _key = 'sajdaway.reminders.v1';
 
+enum ReminderTone {
+  simple(
+    'Notification simple',
+    'Son habituel du téléphone',
+    Icons.notifications_none_rounded,
+  ),
+  short(
+    'Adhan court',
+    'Extrait de 16 secondes au moment de la prière',
+    Icons.graphic_eq,
+  ),
+  full(
+    'Adhan complet',
+    'Touchez la notification pour écouter 2 min 34',
+    Icons.headphones_outlined,
+  );
+
+  const ReminderTone(this.label, this.description, this.icon);
+  final String label, description;
+  final IconData icon;
+}
+
 class ReminderSettings {
   const ReminderSettings({
     this.place,
     this.followGps = true,
     this.enabled = const {},
+    this.tones = const {},
   });
   final PrayerPlace? place;
   final bool followGps;
   final Set<int> enabled;
+  final Map<int, ReminderTone> tones;
+  ReminderTone toneFor(int i) => tones[i] ?? ReminderTone.simple;
+  ReminderSettings copyWith({
+    PrayerPlace? place,
+    bool? followGps,
+    Set<int>? enabled,
+    Map<int, ReminderTone>? tones,
+  }) => ReminderSettings(
+    place: place ?? this.place,
+    followGps: followGps ?? this.followGps,
+    enabled: enabled ?? this.enabled,
+    tones: tones ?? this.tones,
+  );
 
   String encode() => jsonEncode({
     if (place case final p?) 'place': [p.name, p.latitude, p.longitude, p.zone],
+    'tones': {
+      for (final item in tones.entries) item.key.toString(): item.value.name,
+    },
     'gps': followGps,
     'prayers': enabled.toList(),
   });
@@ -39,6 +79,13 @@ class ReminderSettings {
     };
     return ReminderSettings(
       place: p,
+      tones: {
+        for (final i in reminderPrayers)
+          if (data['tones'] case final Map entries)
+            i: ?ReminderTone.values
+                .where((t) => t.name == entries[i.toString()])
+                .firstOrNull,
+      },
       followGps: data['gps'] == true,
       enabled: reminderPrayers
           .where((data['prayers'] as List).contains)
@@ -88,7 +135,20 @@ class PrayerReminders {
   final _plugin = FlutterLocalNotificationsPlugin();
   final _storage = const FlutterSecureStorage();
   Future<void> _tail = Future.value();
-  bool _ready = false;
+  Future<void>? _initializing;
+  VoidCallback? onFullAdhan;
+  Future<void> listenForLaunch() async {
+    await _init();
+    final launch = await _plugin.getNotificationAppLaunchDetails();
+    if (launch?.didNotificationLaunchApp == true) {
+      _handleTap(launch?.notificationResponse);
+    }
+  }
+
+  void _handleTap(NotificationResponse? response) {
+    if (response?.payload?.endsWith(':tone=full') == true) onFullAdhan?.call();
+  }
+
   AndroidFlutterLocalNotificationsPlugin? get _android => _plugin
       .resolvePlatformSpecificImplementation<
         AndroidFlutterLocalNotificationsPlugin
@@ -98,9 +158,14 @@ class PrayerReminders {
         IOSFlutterLocalNotificationsPlugin
       >();
 
-  Future<void> _init() async {
-    if (_ready) return;
+  Future<void> _init() =>
+      _initializing ??= _initialize().onError((Object error, StackTrace stack) {
+        _initializing = null;
+        Error.throwWithStackTrace(error, stack);
+      });
+  Future<void> _initialize() async {
     await _plugin.initialize(
+      onDidReceiveNotificationResponse: _handleTap,
       settings: const InitializationSettings(
         android: AndroidInitializationSettings('ic_prayer_reminder'),
         iOS: DarwinInitializationSettings(
@@ -110,7 +175,6 @@ class PrayerReminders {
         ),
       ),
     );
-    _ready = true;
   }
 
   Future<bool> allowed({bool request = false}) async {
@@ -180,7 +244,7 @@ class PrayerReminders {
       }
       await update(
         (s) => s.followGps && s.enabled.isNotEmpty && gps != null
-            ? ReminderSettings(place: gps, enabled: s.enabled)
+            ? s.copyWith(place: gps)
             : s,
       );
     } on Exception catch (e) {
@@ -201,6 +265,23 @@ class PrayerReminders {
     ),
   );
 
+  static const _shortDetails = NotificationDetails(
+    android: AndroidNotificationDetails(
+      'prayer_adhan_short',
+      'Adhan court',
+      importance: Importance.high,
+      priority: Priority.high,
+      sound: RawResourceAndroidNotificationSound('adhan_short'),
+    ),
+    iOS: DarwinNotificationDetails(
+      sound: 'adhan_short.wav',
+      presentSound: true,
+      threadIdentifier: 'prayer-entries',
+    ),
+  );
+  static NotificationDetails detailsFor(ReminderTone tone) =>
+      tone == ReminderTone.short ? _shortDetails : _details;
+
   Future<void> _sync(ReminderSettings desired) async {
     await _init();
     final exact = await precise();
@@ -216,16 +297,22 @@ class PrayerReminders {
     }
     for (final a in events.values) {
       final name = desired.place!.name;
-      final payload = 'prayer:${a.time.millisecondsSinceEpoch}:$name:$exact';
+      final tone = desired.toneFor(a.index);
+      final payload =
+          'prayer:${a.time.millisecondsSinceEpoch}:$name:$exact:tone=${tone.name}';
       if (existing[a.id] == payload) continue;
       if (!a.time.isAfter(DateTime.now())) continue;
       await _plugin.zonedSchedule(
         id: a.id,
         scheduledDate: a.time,
         title: 'C’est l’heure de ${prayerLabels[a.index]}',
-        body: name == 'Ma position' ? 'Selon votre dernière position.' : name,
+        body: tone == ReminderTone.full
+            ? 'Touchez pour écouter l’adhan complet.'
+            : name == 'Ma position'
+            ? 'Selon votre dernière position.'
+            : name,
         payload: payload,
-        notificationDetails: _details,
+        notificationDetails: detailsFor(tone),
         androidScheduleMode: exact
             ? AndroidScheduleMode.exactAllowWhileIdle
             : AndroidScheduleMode.inexactAllowWhileIdle,
@@ -233,13 +320,14 @@ class PrayerReminders {
     }
   }
 
-  Future<void> sample() async {
+  Future<void> sample({ReminderTone tone = ReminderTone.simple}) async {
     await _plugin.zonedSchedule(
       id: 90001,
+      payload: 'sample:tone=${tone.name}',
       scheduledDate: tz.TZDateTime.now(tz.UTC).add(const Duration(seconds: 30)),
       title: 'Rappel de test · SajdaWay',
       body: 'Vos notifications de prière sont autorisées.',
-      notificationDetails: _details,
+      notificationDetails: detailsFor(tone),
       androidScheduleMode: await precise()
           ? AndroidScheduleMode.exactAllowWhileIdle
           : AndroidScheduleMode.inexactAllowWhileIdle,

@@ -20,6 +20,7 @@ import 'api_environment.dart';
 import 'walk_progress.dart';
 import 'prayer_schedule.dart';
 import 'prayer_reminders.dart';
+import 'reminder_sound_ui.dart';
 import 'prayer_clock.dart';
 import 'contribution_photo.dart';
 import 'photo_checkpoint.dart';
@@ -79,6 +80,34 @@ class SajdaWayApp extends StatefulWidget {
 class _SajdaWayAppState extends State<SajdaWayApp> {
   late final AppLifecycleListener _lifecycle;
 
+  final _navigator = GlobalKey<NavigatorState>();
+  bool _showingAdhan = false;
+
+  Future<void> _openAdhan() async {
+    final navigator = _navigator.currentState;
+    if (navigator == null || _showingAdhan) return;
+    _showingAdhan = true;
+    try {
+      await navigator.push(
+        MaterialPageRoute<void>(
+          builder: (_) => const AdhanPlayerPage(tone: ReminderTone.full),
+        ),
+      );
+    } finally {
+      _showingAdhan = false;
+    }
+  }
+
+  Future<void> _notificationLaunch() async {
+    try {
+      await prayerReminders.listenForLaunch();
+    } on PlatformException catch (error) {
+      debugPrint('Initialisation des rappels : ${error.code}');
+    } on MissingPluginException {
+      // No native notification implementation on this platform.
+    }
+  }
+
   Future<void> _renewReminders() => prayerReminders.refresh(
     readGps: () async {
       final fix = await _authorizedFix();
@@ -90,6 +119,10 @@ class _SajdaWayAppState extends State<SajdaWayApp> {
   @override
   void initState() {
     super.initState();
+    prayerReminders.onFullAdhan = _openAdhan;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(_notificationLaunch());
+    });
     unawaited(_renewReminders());
     _lifecycle = AppLifecycleListener(
       onResume: () {
@@ -101,6 +134,7 @@ class _SajdaWayAppState extends State<SajdaWayApp> {
 
   @override
   void dispose() {
+    prayerReminders.onFullAdhan = null;
     _lifecycle.dispose();
     super.dispose();
   }
@@ -108,6 +142,7 @@ class _SajdaWayAppState extends State<SajdaWayApp> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      navigatorKey: _navigator,
       title: 'SajdaWay',
       supportedLocales: const [Locale('fr')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,

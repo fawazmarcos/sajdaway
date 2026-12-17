@@ -24,7 +24,7 @@ void main() {
       await t.tap(find.byTooltip('Rappels de prière'));
       await t.pumpAndSettle();
       Future<void> toggle(String name) async {
-        final item = find.widgetWithText(SwitchListTile, name);
+        final item = find.byKey(ValueKey('rappel-$name'));
         final ready = DateTime.now().add(const Duration(seconds: 20));
         while (item.evaluate().isEmpty && DateTime.now().isBefore(ready)) {
           await t.pump(const Duration(milliseconds: 100));
@@ -34,7 +34,7 @@ void main() {
         await t.pumpAndSettle();
         // Wait for platform persistence and notification scheduling to finish.
         final deadline = DateTime.now().add(const Duration(seconds: 20));
-        while (t.widget<SwitchListTile>(item).onChanged == null &&
+        while (t.widget<Switch>(item).onChanged == null &&
             DateTime.now().isBefore(deadline)) {
           await t.pump(const Duration(milliseconds: 100));
         }
