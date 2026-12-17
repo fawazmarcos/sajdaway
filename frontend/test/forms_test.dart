@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'directory_fixtures.dart' as fixtures;
 import 'package:http/testing.dart';
 import 'package:http/http.dart' as http;
@@ -36,6 +37,61 @@ void main() {
     expect(find.text('Indiquez votre nom.'), findsOneWidget);
     await tap(t, 'J’ai déjà un compte');
     expect(find.byType(TextFormField), findsNWidgets(2));
+  });
+  testWidgets('Le code reçu termine une inscription et peut être renvoyé', (
+    t,
+  ) async {
+    final requests = <Map<String, dynamic>>[];
+    final client = MockClient((request) async {
+      final data = jsonDecode(request.body) as Map<String, dynamic>;
+      requests.add(data);
+      if (data['verification_code'] == '123456') {
+        return http.Response(
+          jsonEncode({
+            'token': 'verified',
+            'user': {'id': 4},
+            'expires_at': '2099-01-01T00:00:00Z',
+          }),
+          200,
+        );
+      }
+      return http.Response('{"status":"email_verification_required"}', 202);
+    });
+    await t.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => AuthPage(client: client)),
+              ),
+              child: const Text('Accéder au compte'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tap(t, 'Accéder au compte');
+    await tap(t, 'Créer un compte');
+    final fields = find.byType(TextFormField);
+    for (final (i, value) in [
+      'Aminata',
+      'test@example.org',
+      'Password123',
+      'Password123',
+    ].indexed) {
+      await t.enterText(fields.at(i), value);
+    }
+    await tap(t, 'Créer mon compte');
+    expect(find.text('Code de confirmation'), findsOneWidget);
+    await tap(t, 'Renvoyer un code');
+    expect(requests.last['resend'], true);
+    await t.enterText(find.byType(TextFormField), '123456');
+    await tap(t, 'Confirmer mon adresse');
+    expect(find.text('Accéder au compte'), findsOneWidget);
+    expect(requests.last['verification_code'], '123456');
+    await mobileSession.clear('verified');
   });
   const place = Mosque(
     id: 3,

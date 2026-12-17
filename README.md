@@ -47,6 +47,9 @@ cd backend
 php artisan queue:work --tries=3
 ```
 
+Les nouveaux comptes mobiles doivent confirmer leur adresse avec le code envoyé par e-mail. Configurez le SMTP de l’environnement et laissez le worker actif. Par défaut, les confirmations utilisent la file habituelle. Si vous définissez `EMAIL_VERIFICATION_QUEUE=verification`, démarrez aussi un worker avec `php artisan queue:work database --queue=verification --timeout=50`.
+
+
 Le modèle local écrit les courriels dans les journaux. Utiliser uniquement des données de test et ne pas partager les journaux. Vérifier le service avec `curl -fsS http://127.0.0.1:8000/api/v1/mosques`. Une liste vide est attendue au premier lancement.
 
 ## Application mobile

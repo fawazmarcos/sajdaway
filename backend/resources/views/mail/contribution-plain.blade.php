@@ -12,3 +12,4 @@ SajdaWay · {!! $section !!}
 @endif
 @endforeach
 L’équipe SajdaWay
+© {{ date('Y') }} MacoTech

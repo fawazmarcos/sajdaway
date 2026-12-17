@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\LoginRequest;
 use App\Http\Requests\RegisterRequest;
 use App\Http\Requests\UpdateProfileRequest;
+use App\Models\EmailVerificationChallenge;
 use App\Models\User;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
@@ -26,7 +27,9 @@ class AuthController extends Controller
                     'contributor_visibility' => $request->validated('contributor_visibility', 'anonymous'),
                 ]);
 
-                return $this->session($user, 201);
+                EmailVerificationChallenge::issue($user);
+
+                return $this->pending();
             });
         } catch (UniqueConstraintViolationException) {
             return response()->json(['message' => 'Inscription impossible avec ces informations.'], 422);
@@ -44,15 +47,41 @@ class AuthController extends Controller
             }
             $timer->returnEarly();
 
-            return DB::transaction(function () use ($user): JsonResponse {
+            return DB::transaction(function () use ($user, $credentials): JsonResponse {
                 $locked = User::query()->lockForUpdate()->findOrFail($user->id);
                 if ($locked->password !== $user->password) {
                     return response()->json(['message' => 'Identifiants invalides.'], 422);
                 }
 
+                $challenge = EmailVerificationChallenge::find($locked->id);
+                if ($challenge) {
+                    if ($credentials['resend'] ?? false) {
+                        if ($challenge->updated_at->gt(now()->subMinute())) {
+                            return response()->json(['message' => 'Patientez une minute avant de demander un nouveau code.'], 429);
+                        }
+                        EmailVerificationChallenge::issue($locked);
+
+                        return $this->pending();
+                    }
+                    if (! isset($credentials['verification_code'])) {
+                        return $this->pending();
+                    }
+                    if (! $challenge->consume($credentials['verification_code'])) {
+                        return response()->json(['message' => 'Code incorrect ou expiré.'], 422);
+                    }
+                    $locked->forceFill(['email_verified_at' => now()])->save();
+                } elseif (isset($credentials['verification_code']) || ($credentials['resend'] ?? false)) {
+                    return response()->json(['message' => 'Reconnectez-vous pour continuer.'], 422);
+                }
+
                 return $this->session($locked);
             });
         }, 200000);
+    }
+
+    private function pending(): JsonResponse
+    {
+        return response()->json(['status' => 'email_verification_required'], 202)->header('Cache-Control', 'no-store');
     }
 
     private function session(User $user, int $status = 200): JsonResponse

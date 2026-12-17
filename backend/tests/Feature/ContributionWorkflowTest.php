@@ -8,6 +8,7 @@ use App\Models\MosqueReport;
 use App\Models\User;
 use App\Notifications\ContributionStatusChanged;
 use App\Notifications\NewModerationItem;
+use App\Notifications\VerifyEmailCode;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Notification;
@@ -24,12 +25,15 @@ class ContributionWorkflowTest extends TestCase
         Notification::fake();
         $moderator = User::factory()->create(['role' => 'moderator']);
         $password = 'Pilot-Example-123!';
-        $account = $this->postJson('/api/v1/auth/register', [
+        $this->postJson('/api/v1/auth/register', [
             'name' => 'Compte de recette',
             'email' => 'recette@example.com',
             'password' => $password,
             'password_confirmation' => $password,
-        ])->assertCreated();
+        ])->assertAccepted();
+        $user = User::where('email', 'recette@example.com')->firstOrFail();
+        $account = $this->postJson('/api/v1/auth/login', ['email' => $user->email, 'password' => $password,
+            'verification_code' => Notification::sent($user, VerifyEmailCode::class)->sole()->code])->assertOk();
 
         $submission = $this->withToken($account->json('token'))->postJson('/api/v1/contributions', [
             'name' => 'Lieu fictif de recette',
@@ -70,10 +74,12 @@ class ContributionWorkflowTest extends TestCase
             'pseudonym' => 'Voyageur',
         ]);
 
-        $registration->assertCreated()->assertJsonStructure(['token', 'user']);
+        $registration->assertAccepted()->assertJsonMissingPath('token');
 
         $user = User::query()->where('email', 'contributeur@example.com')->firstOrFail();
-        Sanctum::actingAs($user);
+        $session = $this->postJson('/api/v1/auth/login', ['email' => $user->email, 'password' => 'Password123!',
+            'verification_code' => Notification::sent($user, VerifyEmailCode::class)->sole()->code])->assertOk();
+        $this->withToken($session->json('token'));
 
         $response = $this->postJson('/api/v1/contributions', [
             'name' => 'Nouvelle mosquée',

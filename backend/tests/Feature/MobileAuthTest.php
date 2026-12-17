@@ -3,8 +3,10 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\Notifications\VerifyEmailCode;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
 class MobileAuthTest extends TestCase
@@ -19,12 +21,46 @@ class MobileAuthTest extends TestCase
 
     public function test_registration_is_private_by_default_and_cannot_grant_privileges(): void
     {
+        Notification::fake();
         $data = ['name' => 'A', 'email' => 'A@example.org', 'password' => 'Example-123', 'password_confirmation' => 'Example-123', 'role' => 'admin'];
         $this->postJson(self::REGISTER, array_replace($data, ['password_confirmation' => 'wrong']))->assertUnprocessable();
-        $res = $this->postJson(self::REGISTER, $data)->assertCreated()->assertJsonPath('user.role', 'contributor')->assertJsonPath('user.contributor_visibility', 'anonymous')->assertJsonMissingPath('user.password');
+        $this->postJson(self::REGISTER, $data)->assertAccepted()->assertJsonMissingPath('token');
+        $user = User::firstOrFail();
+        $this->assertSame('anonymous', $user->contributor_visibility);
+        $this->assertSame('contributor', $user->role);
+        $this->postJson(self::LOGIN, $data)->assertAccepted();
+        $this->assertDatabaseCount('personal_access_tokens', 0);
+        $notice = Notification::sent($user, VerifyEmailCode::class)->sole();
+        $this->assertMatchesRegularExpression('/^[0-9]{6}$/', $notice->code);
+        $this->assertStringContainsString($notice->code, (string) $notice->toMail($user)->render());
+        $res = $this->postJson(self::LOGIN, $data + ['verification_code' => $notice->code])->assertOk();
+        $this->assertNotNull($user->fresh()->email_verified_at);
+        $this->postJson(self::LOGIN, $data + ['verification_code' => $notice->code])->assertUnprocessable();
         $this->postJson(self::REGISTER, array_replace($data, ['email' => 'a@example.org']))->assertUnprocessable();
         $this->assertDatabaseCount('users', 1);
         $this->withToken($res->json('token'))->getJson('/api/v1/moderation/reports')->assertForbidden();
+    }
+
+    public function test_expired_codes_and_resend_limits(): void
+    {
+        Notification::fake();
+        $credentials = ['email' => 'new@example.org', 'password' => 'Example-123'];
+        $this->postJson(self::REGISTER, $credentials + ['name' => 'Test', 'password_confirmation' => 'Example-123'])->assertAccepted();
+        $user = User::firstOrFail();
+        $old = Notification::sent($user, VerifyEmailCode::class)->sole();
+        $this->postJson(self::LOGIN, $credentials + ['resend' => true])->assertTooManyRequests();
+        $this->travel(11)->minutes();
+        $this->postJson(self::LOGIN, $credentials + ['verification_code' => $old->code])->assertUnprocessable();
+        $this->postJson(self::LOGIN, $credentials + ['resend' => true])->assertAccepted();
+        $this->assertFalse($old->shouldSend($user, 'mail'));
+        $new = Notification::sent($user, VerifyEmailCode::class)->last();
+        $wrong = $new->code === '000000' ? '111111' : '000000';
+        for ($i = 0; $i < 5; $i++) {
+            $this->travel(61)->seconds();
+            $this->postJson(self::LOGIN, $credentials + ['verification_code' => $wrong])->assertUnprocessable();
+        }
+        $this->postJson(self::LOGIN, $credentials + ['verification_code' => $new->code])->assertUnprocessable();
+        $this->assertDatabaseCount('personal_access_tokens', 0);
     }
 
     public function test_sessions_are_isolated_and_logout_only_revokes_the_presented_token(): void

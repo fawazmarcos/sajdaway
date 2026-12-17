@@ -19,11 +19,11 @@
             @foreach ($introLines as $line)
                 <p style="margin:14px 0 0">{{ $line }}</p>
                 @if ($loop->first && $code !== null)
-                    <div dir="ltr" style="margin-top:16px;padding:16px;border-radius:12px;background:#e6f2ed;color:#064f45;word-break:break-all;font:bold 16px/1.6 monospace">{{ $code }}</div>
+                    <div dir="ltr" style="margin-top:16px;padding:16px;border-radius:12px;background:#e6f2ed;color:#064f45;word-break:break-all;font:bold {{ strlen($code) === 6 ? 30 : 16 }}px/1.6 monospace;letter-spacing:{{ strlen($code) === 6 ? 5 : 0 }}px">{{ $code }}</div>
                 @endif
             @endforeach
         </td></tr>
-        <tr><td style="border-top:1px solid #e6e3d9;padding:18px 26px;color:#064f45;font-weight:bold">L’équipe SajdaWay</td></tr>
+        <tr><td style="border-top:1px solid #e6e3d9;padding:18px 26px;color:#064f45;font-weight:bold">L’équipe SajdaWay<br><span style="font-size:12px;color:#526961">© {{ date('Y') }} MacoTech</span></td></tr>
     </table>
 </td></tr>
 </table>

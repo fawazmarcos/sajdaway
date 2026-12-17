@@ -25,6 +25,8 @@ class _AuthPageState extends State<AuthPage> {
   final _email = TextEditingController();
   final _confirmation = TextEditingController();
   final _password = TextEditingController();
+  final _code = TextEditingController();
+  bool _verifying = false;
   bool _register = false;
   bool _loading = false;
 
@@ -33,6 +35,7 @@ class _AuthPageState extends State<AuthPage> {
     if (widget.client == null) {
       _client.close();
     }
+    _code.dispose();
     _name.dispose();
     _email.dispose();
     _password.dispose();
@@ -45,8 +48,8 @@ class _AuthPageState extends State<AuthPage> {
   bool _hidden = true;
   String? _error;
 
-  Future<void> _submit() async {
-    if (_loading || !_form.currentState!.validate()) return;
+  Future<void> _submit({bool resend = false}) async {
+    if (_loading || (!resend && !_form.currentState!.validate())) return;
     FocusScope.of(context).unfocus();
     setState(() {
       _loading = true;
@@ -57,7 +60,9 @@ class _AuthPageState extends State<AuthPage> {
         email: _email.text.trim(),
         password: _password.text,
         confirmation: _register ? _confirmation.text : null,
-        name: _register ? _name.text.trim() : null,
+        name: _register && !_verifying ? _name.text.trim() : null,
+        verificationCode: _verifying && !resend ? _code.text.trim() : null,
+        resend: resend,
       );
       try {
         if (widget.owner != null && widget.owner != session.userId) {
@@ -87,6 +92,14 @@ class _AuthPageState extends State<AuthPage> {
       if (!mounted) return;
       _password.clear();
       Navigator.pop(context, true);
+    } on EmailVerificationRequired {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _verifying = true;
+        _code.clear();
+      });
+      if (resend) _feedback(context, 'Un nouveau code a été demandé.');
     } on Exception catch (e) {
       if (mounted) {
         setState(() {
@@ -112,6 +125,56 @@ class _AuthPageState extends State<AuthPage> {
 
   @override
   Widget build(BuildContext context) {
+    if (_verifying) {
+      return Journey(
+        category: 'MON COMPTE',
+        title: 'Vérifiez votre e-mail',
+        intro:
+            'Saisissez le code à six chiffres envoyé à ${_email.text.trim()}. Il est valable 10 minutes.',
+        sending: _loading,
+        fields: [
+          Form(
+            key: _form,
+            child: TextFormField(
+              controller: _code,
+              enabled: !_loading,
+              autofocus: true,
+              autofillHints: const [AutofillHints.oneTimeCode],
+              keyboardType: TextInputType.number,
+              inputFormatters: [
+                FilteringTextInputFormatter.digitsOnly,
+                LengthLimitingTextInputFormatter(6),
+              ],
+              decoration: const InputDecoration(
+                labelText: 'Code de confirmation',
+                prefixIcon: Icon(Icons.mark_email_read_outlined),
+              ),
+              validator: (v) =>
+                  v?.length == 6 ? null : 'Saisissez les six chiffres du code.',
+              onFieldSubmitted: (_) => _submit(),
+            ),
+          ),
+          gap,
+          FormNotice(_error),
+          SendAction('Confirmer mon adresse', _loading, _submit),
+          TextButton(
+            onPressed: _loading ? null : () => _submit(resend: true),
+            child: const Text('Renvoyer un code'),
+          ),
+          TextButton(
+            onPressed: _loading
+                ? null
+                : () => setState(() {
+                    _register = false;
+                    _verifying = false;
+                    _error = null;
+                    _code.clear();
+                  }),
+            child: const Text('Retour à la connexion'),
+          ),
+        ],
+      );
+    }
     return Journey(
       sending: _loading,
       category: widget.standalone

@@ -204,6 +204,10 @@ class _SajdaWayAppState extends State<SajdaWayApp> {
   }
 }
 
+class EmailVerificationRequired implements Exception {
+  const EmailVerificationRequired();
+}
+
 class MosqueApi {
   MosqueApi({http.Client? client}) : _client = client ?? http.Client();
 
@@ -218,9 +222,16 @@ class MosqueApi {
     required String password,
     String? name,
     String? confirmation,
+    String? verificationCode,
+    bool resend = false,
   }) async {
     final endpoint = name == null ? 'login' : 'register';
-    final payload = <String, dynamic>{'email': email, 'password': password};
+    final payload = <String, dynamic>{
+      'email': email,
+      'password': password,
+      'verification_code': ?verificationCode,
+      if (resend) 'resend': true,
+    };
     if (name != null) {
       payload['name'] = name;
       payload['password_confirmation'] = confirmation;
@@ -236,12 +247,20 @@ class MosqueApi {
           body: jsonEncode(payload),
         )
         .timeout(const Duration(seconds: 15));
+    if (response.statusCode == 202 &&
+        jsonDecode(response.body)['status'] == 'email_verification_required') {
+      throw const EmailVerificationRequired();
+    }
     if (response.statusCode != 200 && response.statusCode != 201) {
       throw FormFailure(switch (response.statusCode) {
+        422 when verificationCode != null =>
+          'Code incorrect ou expiré. Vérifiez le code ou demandez-en un nouveau.',
         422 =>
           name == null
               ? 'Adresse e-mail ou mot de passe incorrect.'
               : 'Vérifiez vos informations ou connectez-vous si vous avez déjà un compte.',
+        429 when resend =>
+          'Patientez une minute avant de demander un nouveau code.',
         429 => 'Trop de tentatives. Patientez avant de réessayer.',
         _ => 'Service indisponible. Réessayez plus tard.',
       });

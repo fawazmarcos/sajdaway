@@ -76,7 +76,7 @@ Sous /api/v1, envoyer Accept application/json et conserver les jetons uniquement
 
 | Action | Contrat |
 |---|---|
-| POST /auth/register | name, email, password, password_confirmation et contributor_visibility facultative. Compte contributeur anonyme par défaut. Succès 201. |
+| POST /auth/register | name, email, password, password_confirmation et contributor_visibility facultative. Compte contributeur anonyme par défaut. Réponse 202 avec status=email_verification_required. Un code à six chiffres expire après dix minutes. POST /auth/login avec email, password et verification_code confirme l’adresse et ouvre la session (200). Pour renvoyer le code, utiliser resend=true avec les identifiants, au plus une fois par minute. |
 | POST /auth/login | email et password. Succès 200. Erreur 422 identique pour adresse inconnue et mot de passe incorrect. |
 | GET /auth/session | Renvoie user.id et expires_at sans renvoyer le jeton. Permet la mise à niveau des anciennes sessions. |
 | POST /auth/logout | Révoque le jeton présenté uniquement. Succès 200. Le client considère également 401 comme une session terminée. |

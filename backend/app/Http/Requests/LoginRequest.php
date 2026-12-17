@@ -32,6 +32,8 @@ class LoginRequest extends FormRequest
         return [
             'email' => ['required', 'email:rfc', 'max:255'],
             'password' => ['required', 'string'],
+            'verification_code' => ['sometimes', 'string', 'regex:/^[0-9]{6}$/D'],
+            'resend' => ['sometimes', 'boolean', 'prohibits:verification_code'],
         ];
     }
 }

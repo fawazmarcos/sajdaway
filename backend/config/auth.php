@@ -3,6 +3,7 @@
 use App\Models\User;
 
 return [
+    'verification_queue' => env('EMAIL_VERIFICATION_QUEUE'),
 
     /*
     |--------------------------------------------------------------------------
