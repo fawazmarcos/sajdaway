@@ -1,0 +1,4 @@
+Catalogue de villes et de régions dérivé de GeoNames, extrait du 17 décembre 2026.
+https://download.geonames.org/export/dump/ (cities15000.zip et admin1CodesASCII.txt)
+Licence Creative Commons Attribution 4.0 : https://creativecommons.org/licenses/by/4.0/
+Adaptation MacoTech : sélection des champs, classement par population, pays en français.

@@ -501,9 +501,21 @@ class _MosqueSearchPageState extends State<MosqueSearchPage> {
                   padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
                   child: Column(
                     children: [
-                      _Brand(() {
-                        if (mounted) _submit(_search.text, refresh: true);
-                      }),
+                      _Brand(
+                        onSchedule: () => Navigator.push<void>(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => PrayerSchedulePage(
+                              point: _area?.center,
+                              city: _area == null ? _city : null,
+                              locate: () async => (await widget.locate()).point,
+                            ),
+                          ),
+                        ),
+                        refresh: () {
+                          if (mounted) _submit(_search.text, refresh: true);
+                        },
+                      ),
                       const SizedBox(height: 10),
                       if (MediaQuery.sizeOf(context).height > 650)
                         _Cover(
@@ -716,7 +728,8 @@ class _ErrorState extends StatelessWidget {
 const _pine = pine;
 
 class _Brand extends StatelessWidget {
-  const _Brand(this.refresh);
+  const _Brand({required this.refresh, required this.onSchedule});
+  final VoidCallback onSchedule;
   final VoidCallback refresh;
   @override
   Widget build(BuildContext context) => Row(
@@ -741,6 +754,11 @@ class _Brand extends StatelessWidget {
             color: _pine,
           ),
         ),
+      ),
+      IconButton(
+        tooltip: 'Horaires de prière',
+        onPressed: onSchedule,
+        icon: const Icon(Icons.schedule_outlined, color: pine),
       ),
       _AccountButton(refresh),
     ],

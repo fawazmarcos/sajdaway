@@ -1,0 +1,47 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:integration_test/integration_test.dart';
+import 'package:latlong2/latlong.dart';
+import 'package:sajdaway/main.dart';
+
+void main() {
+  IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  testWidgets('Horaires depuis l’accueil puis ville américaine hors annuaire', (
+    t,
+  ) async {
+    FlutterSecureStorage.setMockInitialValues({});
+    await t.pumpWidget(
+      MaterialApp(
+        home: MosqueSearchPage(
+          authorizedFix: () async =>
+              (point: const LatLng(6.37, 2.42), accuracy: 5),
+          loadMosques: (_) async => [],
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
+    final deadline = DateTime.now().add(const Duration(seconds: 10));
+    while (find.text('Rayon · 5 km').evaluate().isEmpty &&
+        DateTime.now().isBefore(deadline)) {
+      await t.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.text('Rayon · 5 km'), findsOneWidget);
+    await t.tap(find.byTooltip('Horaires de prière'));
+    await t.pumpAndSettle();
+    expect(find.text('Chourouk · Lever du soleil'), findsOneWidget);
+    final choose = find.text('Choisir une ville');
+    await t.scrollUntilVisible(
+      choose,
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await t.tap(choose);
+    await t.pumpAndSettle();
+    await t.enterText(find.byType(TextField).last, 'New York City');
+    await t.pumpAndSettle();
+    await t.tap(find.widgetWithText(ListTile, 'New York City').first);
+    await t.pumpAndSettle();
+    expect(find.textContaining('America/New_York'), findsOneWidget);
+  });
+}

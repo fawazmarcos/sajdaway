@@ -1,0 +1,46 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:latlong2/latlong.dart';
+import 'package:sajdaway/prayer_schedule.dart';
+
+void main() {
+  testWidgets('Sans lieu, un refus permet toujours de choisir une ville', (
+    t,
+  ) async {
+    FlutterSecureStorage.setMockInitialValues({});
+    var reads = 0;
+    await t.pumpWidget(
+      MaterialApp(
+        home: PrayerSchedulePage(
+          locate: () async {
+            reads++;
+            throw Exception('refus');
+          },
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
+    expect(reads, 0);
+    await t.tap(find.text('Utiliser ma position'));
+    await t.pumpAndSettle();
+    expect(reads, 1);
+    expect(find.textContaining('Lieu indisponible'), findsOneWidget);
+    expect(find.text('Choisir une ville'), findsOneWidget);
+  });
+  testWidgets('Le point de l’accueil est réutilisé à Cotonou', (t) async {
+    await t.pumpWidget(
+      MaterialApp(
+        home: PrayerSchedulePage(
+          point: const LatLng(6.37, 2.42),
+          locate: () async => fail('Deuxième lecture GPS'),
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
+    expect(find.text('Chourouk · Lever du soleil'), findsOneWidget);
+    expect(find.text('Dhuhr'), findsOneWidget);
+    await t.ensureVisible(find.textContaining('validation locale'));
+    expect(find.textContaining('Africa/Porto-Novo'), findsOneWidget);
+  });
+}

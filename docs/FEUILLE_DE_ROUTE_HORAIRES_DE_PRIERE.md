@@ -1,6 +1,6 @@
 # Horaires de prière et Chourouk dans SajdaWay
 
-**Statut du module** · Phase 1 en cours. Le [calendrier de contrôle et les écarts observés](recette/HORAIRES_PHASE_1_COTONOU.md) sont disponibles. La validation de la référence locale reste ouverte.
+**Statut du module** · Phase 1 en cours. Le [calendrier de contrôle et les écarts observés](recette/HORAIRES_PHASE_1_COTONOU.md) sont disponibles. La validation de la référence locale reste ouverte. L’écran du jour de phase 2 est disponible en recette avec le réglage provisoire.
 
 ## Ce que l’utilisateur doit pouvoir faire
 
@@ -29,6 +29,10 @@ Réutiliser le choix de lieu de l’accueil. En mode « Autour de moi », repren
 Calculer les heures pour la **date civile du lieu consulté**. Afficher la ville, la date et la méthode appliquée. Une fois le lieu et son fuseau connus, permettre la consultation hors ligne. En cas de GPS indisponible, identifier explicitement un éventuel dernier lieu connu et permettre d’en choisir un autre. Une réponse GPS tardive doit respecter tout choix manuel intervenu entre-temps.
 
 **Critère de fin.** Depuis un téléphone réglé sur Cotonou, sélectionner New York affiche la journée de New York à son heure locale. Couper le réseau après résolution du lieu permet encore de consulter ses horaires. Refuser la localisation laisse le parcours par ville accessible.
+
+**Recette de la version pilote.** Depuis l’accueil, toucher l’horloge « Horaires de prière ». Contrôler la ville active ou la position, puis ouvrir « Choisir une ville » et rechercher New York City. Le catalogue GeoNames embarqué couvre 34 295 localités et affiche la région et le pays. Il fonctionne indépendamment de la couverture de l’annuaire des mosquées. Pour une localité absente, le GPS permet un calcul au point exact. Une ville sélectionnée est conservée sur le téléphone et peut être retrouvée à la prochaine consultation sans zone active sur l’accueil. Le fuseau est résolu sur l’appareil. Les cas polaires sans lever ou coucher exploitable affichent Dhuhr et signalent les autres heures indisponibles par prudence pendant le pilote.
+
+**Contrôles réalisés le 17 décembre 2026.** Les 102 tests Flutter passent. Le test d’intégration sur iPhone 17 Pro Max a ouvert l’écran depuis l’accueil avec une position injectée à Cotonou, choisi New York City dans le catalogue embarqué et vérifié le fuseau America/New_York. Les tests de calcul couvrent aussi les deux transitions horaires américaines, la ligne de changement de date et le soleil de minuit. La confirmation des paramètres par une référence locale et la recette sur appareil physique restent ouvertes.
 
 ## Phase 3 — Intégrer la prochaine prière à l’accueil
 
