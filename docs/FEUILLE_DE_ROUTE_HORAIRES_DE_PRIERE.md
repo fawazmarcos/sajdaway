@@ -1,0 +1,61 @@
+# Horaires de prière et Chourouk dans SajdaWay
+
+**Statut du module** · Cadrage rédigé. La phase 1 est la prochaine étape à engager.
+
+## Ce que l’utilisateur doit pouvoir faire
+
+Une personne qui arrive à Porto-Novo doit pouvoir ouvrir SajdaWay, connaître l’heure d’entrée de la prochaine prière et trouver une mosquée à proximité. Si aucune mosquée n’a encore été référencée dans sa zone, les horaires restent utiles. Une personne qui prépare un voyage peut aussi consulter les horaires de sa destination en choisissant une ville.
+
+SajdaWay assume la responsabilité du calcul. L’équipe définit la méthode applicable, les règles de calcul d’Asr et les éventuelles adaptations régionales. L’utilisateur choisit son lieu de référence. Les paramètres religieux et les heures affichées relèvent exclusivement de l’équipe SajdaWay.
+
+L’écran du jour présente, dans l’ordre, **Fajr**, **Chourouk · Lever du soleil**, **Dhuhr**, **Asr**, **Maghrib** et **Isha**. Le Chourouk constitue un repère solaire. Seules les cinq prières peuvent figurer sous le libellé « Prochaine prière ». Le vendredi, l’horaire calculé de la mi-journée porte le nom **Dhuhr**. Sur une fiche de mosquée, la communauté peut toujours indiquer si la Joumou’a y est célébrée, selon le circuit de modération existant. L’heure du rassemblement reste hors du périmètre de ce module.
+
+## Phase 1 — Valider les règles de calcul sur des dates de référence
+
+**Livrable attendu.** Un calendrier de contrôle pour Cotonou, reproductible et approuvé par l’équipe, avant toute intégration à l’accueil.
+
+Recueillir un calendrier local identifié et daté pour plusieurs périodes de l’année. Documenter sa provenance, son fuseau et la signification des heures publiées afin de comparer des heures d’entrée en prière. Examiner notamment Fajr et Isha, la règle d’Asr et l’arrondi à la minute. Consigner les écarts observés et faire approuver la tolérance ainsi que le réglage retenu. Une concordance sur une seule journée ne suffit pas à choisir la méthode du pilote.
+
+Évaluer le calcul local en Dart avec [adhan_dart](https://pub.dev/packages/adhan_dart). Ce choix vise un usage hors ligne et évite une requête payante ou un transfert de position à chaque consultation. Vérifier la compatibilité Flutter, la licence et les résultats sur les dates témoins. Définir comment l’équipe versionnera les règles, quelle méthode s’appliquera lorsqu’un pays n’a pas de réglage validé et comment présenter une heure indéterminable aux hautes latitudes.
+
+**Critère de fin.** Une seconde personne peut reproduire les horaires de référence. La méthode, les écarts admis, le traitement des cas indéterminables et la décision de l’équipe sont consignés. Tout écart inexpliqué reste ouvert.
+
+## Phase 2 — Livrer les horaires du jour pour le lieu choisi
+
+**Livrable attendu.** Un premier écran « Horaires de prière » accessible sur mobile, fonctionnel pour une position autorisée ou une ville choisie.
+
+Réutiliser le choix de lieu de l’accueil. En mode « Autour de moi », reprendre la position obtenue avec l’accord de l’utilisateur. En recherche manuelle, utiliser la ville sélectionnée. Aujourd’hui, le sélecteur renvoie un nom et un pays et s’appuie sur les villes de l’annuaire. Pour les horaires, résoudre des coordonnées de référence et un fuseau IANA pour la ville, y compris lorsqu’elle ne contient aucune mosquée publiée. Traiter les villes homonymes en présentant leur région et leur pays. Pour un premier lancement sans lieu connu, proposer de choisir une ville ou d’utiliser sa position.
+
+Calculer les heures pour la **date civile du lieu consulté**. Afficher la ville, la date et la méthode appliquée. Une fois le lieu et son fuseau connus, permettre la consultation hors ligne. En cas de GPS indisponible, identifier explicitement un éventuel dernier lieu connu et permettre d’en choisir un autre. Une réponse GPS tardive doit respecter tout choix manuel intervenu entre-temps.
+
+**Critère de fin.** Depuis un téléphone réglé sur Cotonou, sélectionner New York affiche la journée de New York à son heure locale. Couper le réseau après résolution du lieu permet encore de consulter ses horaires. Refuser la localisation laisse le parcours par ville accessible.
+
+## Phase 3 — Intégrer la prochaine prière à l’accueil
+
+**Livrable attendu.** Une ligne compacte indique la prochaine prière, son heure et le lieu. Un appui ouvre les horaires du jour. La recherche de mosquées reste immédiatement accessible.
+
+Partager le même calcul entre l’accueil et l’écran détaillé. Actualiser au passage d’un horaire, à minuit dans le lieu consulté, au retour dans l’application et au changement de lieu. Après Fajr, la prochaine prière est Dhuhr, même si le Chourouk est encore à venir. Après Isha, afficher le Fajr du lendemain avec la mention « demain ».
+
+Prévoir un chargement discret lors du premier calcul. Lors d’une actualisation du même lieu, garder les horaires valides à l’écran. Lors d’un changement de ville, associer le nom et les heures à la même réponse afin d’éviter d’afficher brièvement les heures de l’ancienne ville sous le nouveau nom.
+
+**Critère de fin.** Une horloge de test permet de franchir Fajr, le Chourouk, Isha et minuit sans rouvrir l’écran. L’accueil et le détail affichent toujours la même prochaine prière. Vérifier aussi le vendredi, les petits écrans, le texte agrandi et la lecture vocale du Chourouk.
+
+## Phase 4 — Faire la recette et décider de la mise à disposition
+
+**Livrable attendu.** Un compte rendu avec les dates simulées, les résultats attendus et obtenus, les écarts corrigés et la décision de diffusion.
+
+| Parcours | Vérification attendue |
+|---|---|
+| Cotonou et Porto-Novo | Confronter les horaires affichés aux références locales identifiées. Relever les écarts par prière et par date. |
+| New York en voyage | Vérifier les deux changements d’heure et une consultation où le téléphone et la ville choisie sont à des dates différentes. |
+| Ville sans mosquée référencée | Les horaires restent consultables pendant que la recherche de mosquées indique l’absence de fiche. |
+| Très haute latitude | Tester une date où le soleil ne se lève ou ne se couche pas. Afficher le traitement validé en phase 1 et vérifier le calcul de la prochaine prière. |
+| GPS refusé, réseau coupé, reprise le lendemain | Contrôler le lieu affiché, le changement de journée, la reprise de la session et les actions de récupération. |
+
+Exécuter les tests de calcul, les tests d’interface et l’analyse statique. Rejouer les parcours sur l’iPhone 17 Pro Max simulé, sur Android et sur un téléphone physique pour la permission et le GPS réel.
+
+**Critère de fin.** Les résultats de la recette sont rattachés à la version des règles testée. Les écarts qui affectent une heure affichée sont résolus ou explicitement pris en compte par la règle approuvée. L’équipe dispose des éléments pour décider de la mise à disposition.
+
+## Pilotage
+
+Chaque phase constitue un lot de travail. À sa clôture, présenter le livrable, les vérifications effectuées et les points encore ouverts, puis annoncer la phase suivante et attendre le feu vert du porteur du projet. Le premier travail à engager est la collecte des références de Cotonou pour la phase 1.

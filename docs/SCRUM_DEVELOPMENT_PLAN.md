@@ -115,6 +115,8 @@ Ce module ne correspond pas uniquement à du code. Il regroupera la préparation
 
 Ce module couvrira les langues, les formats locaux et les évolutions validées après le pilote : horaires de prière, notifications, mode hors ligne ciblé et outils avancés.
 
+Le développement des horaires de prière et du Chourouk suit la [feuille de route en quatre phases](FEUILLE_DE_ROUTE_HORAIRES_DE_PRIERE.md).
+
 ## 6. Ordre des jalons fonctionnels
 
 Les étapes techniques internes sont regroupées en jalons plus larges. Le porteur du projet ne sera sollicité qu'à la fin d'un jalon produisant une valeur visible, une décision structurante ou un résultat exploitable.
