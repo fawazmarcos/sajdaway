@@ -72,12 +72,8 @@ La cloche de l’écran « Horaires de prière » ouvre cinq interrupteurs, tous
 
 Le lieu des rappels possède son propre réglage. « Fixer une ville » conserve cette ville, y compris pendant un voyage. En mode position, l’application actualise le lieu au premier plan lorsqu’une mesure autorisée est disponible. Consulter la fiche horaire d’une autre ville laisse la programmation intacte.
 
-La programmation locale couvre le jour courant et les onze jours suivants. Elle est renouvelée à l’ouverture et au retour au premier plan. Un horaire indisponible est ignoré. Android utilise les alarmes précises lorsque l’autorisation est accordée et affiche un avertissement dans le cas contraire. « Tester un rappel » permet de sélectionner une prière activée et de vérifier son propre mode sonore sur écran verrouillé, après 30 secondes.
+La programmation locale couvre le jour courant et les onze jours suivants. Elle est renouvelée à l’ouverture et au retour au premier plan. Un horaire indisponible est ignoré. Android utilise les alarmes précises lorsque l’autorisation est accordée et affiche un avertissement dans le cas contraire. Le bouton « Fonctionnement des rappels » explique le renouvellement et le choix du lieu. Sur la page des horaires, l’icône d’information près de la date donne accès à la méthode de calcul, au fuseau du lieu consulté et, au Bénin, au statut de validation locale.
 
 ### Recette iPhone de la lecture intégrale
 
 Au premier plan, le rappel utilise un lecteur compact avec pause, reprise et arrêt sur la page en cours. Les aperçus et les rappels partagent une sortie audio. Fermer un aperçu après le déclenchement d’un rappel laisse ce dernier se poursuivre.
-
-Sur iOS 26 et versions ultérieures, la compilation de recette avec `--dart-define=SAJDAWAY_ALARM_TRIAL=true` propose « Tester l’alarme ». Cette commande demande l’autorisation AlarmKit puis programme une alarme unique dans 30 secondes, avec l’enregistrement entier converti en CAF. Relancer l’essai remplace cette seule alarme. « Annuler l’essai » la retire. Les rappels quotidiens gardent leur propre programmation.
-
-Sur un iPhone physique, déclencher un essai puis verrouiller le téléphone. Chronométrer du premier au dernier son, relever une éventuelle coupure, répétition ou sonnerie système, puis arrêter l’alarme. Répéter depuis une autre application. L’option quotidienne « Alarme de prière » nécessite la confirmation des 2 min 34 sans interaction dans les deux situations.

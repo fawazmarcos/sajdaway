@@ -233,12 +233,46 @@ class _PrayerSchedulePageState extends State<PrayerSchedulePage> {
               if (message != null) _PlaceNotice(message!),
               Padding(
                 padding: const EdgeInsets.only(top: 18, bottom: 8),
-                child: Text(
-                  MaterialLocalizations.of(context).formatFullDate(day.date),
-                  style: const TextStyle(
-                    color: pine,
-                    fontWeight: FontWeight.w700,
-                  ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        MaterialLocalizations.of(
+                          context,
+                        ).formatFullDate(day.date),
+                        style: const TextStyle(
+                          color: pine,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Calcul des horaires',
+                      icon: const Icon(Icons.info_outline, color: pine),
+                      onPressed: () => _showPrayerInfo(
+                        context,
+                        'Calcul des horaires',
+                        [
+                          const ListTile(
+                            leading: Icon(Icons.wb_twilight),
+                            title: Text('Méthode de calcul'),
+                            subtitle: Text('Ligue islamique mondiale'),
+                          ),
+                          ListTile(
+                            leading: const Icon(Icons.schedule),
+                            title: const Text('Fuseau horaire'),
+                            subtitle: Text(current.zone),
+                          ),
+                          if (current.zone == 'Africa/Porto-Novo')
+                            const ListTile(
+                              subtitle: Text(
+                                'Au Bénin, ces horaires calculés restent en attente de validation locale.',
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
               ),
               for (final (index, label) in prayerLabels.indexed)
@@ -271,17 +305,9 @@ class _PrayerSchedulePageState extends State<PrayerSchedulePage> {
                     ),
                   ),
                 ),
-              const Divider(),
-              Text(
-                'Méthode de calcul · Ligue islamique mondiale\nFuseau · ${current.zone}',
-              ),
               if (day.hours.contains(null))
                 const Text(
-                  'Conditions polaires · certains horaires attendent une règle locale validée.',
-                ),
-              if (current.zone == 'Africa/Porto-Novo')
-                const Text(
-                  'Réglage provisoire au Bénin · validation locale en cours.',
+                  'À cette latitude, certains horaires ne peuvent pas être calculés pour cette date.',
                 ),
             ] else if (!busy)
               const Text(
@@ -314,3 +340,43 @@ extension on TimeOfDay {
   String format24() =>
       '${hour.toString().padLeft(2, '0')}:${minute.toString().padLeft(2, '0')}';
 }
+
+Future<void> _showPrayerInfo(
+  BuildContext context,
+  String title,
+  List<Widget> details,
+) => showModalBottomSheet<void>(
+  context: context,
+  backgroundColor: Colors.white,
+  showDragHandle: true,
+  useSafeArea: true,
+  isScrollControlled: true,
+  builder: (context) => SafeArea(
+    top: false,
+    child: ListView(
+      shrinkWrap: true,
+      padding: const EdgeInsets.fromLTRB(8, 0, 8, 20),
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(left: 16, right: 4),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  title,
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                    fontFamily: 'Georgia',
+                    fontWeight: FontWeight.bold,
+                    color: pine,
+                  ),
+                ),
+              ),
+              CloseButton(onPressed: () => Navigator.pop(context)),
+            ],
+          ),
+        ),
+        ...details,
+      ],
+    ),
+  ),
+);

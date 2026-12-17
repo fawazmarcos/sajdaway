@@ -57,24 +57,6 @@ class _PrayerReminderPageState extends State<_PrayerReminderPage> {
     }
   }
 
-  static const _trial = MethodChannel('sajdaway/alarm_trial');
-  late final Future<bool> _supportsTrial = _trial
-      .invokeMethod<bool>('supported')
-      .then((v) => v == true);
-
-  Future<void> _tryAlarm(bool cancel) => _run(() async {
-    try {
-      await _trial.invokeMethod<bool>(cancel ? 'cancel' : 'schedule');
-      notice = cancel
-          ? 'Essai annulé.'
-          : 'Alarme dans 30 secondes. Verrouillez l’iPhone ou ouvrez une autre application.';
-    } on PlatformException catch (e) {
-      notice = e.message?.contains('Autorisez') == true
-          ? e.message
-          : 'Alarme indisponible. Vérifiez l’autorisation des alarmes dans les réglages.';
-    }
-  });
-
   Future<PrayerPlace> _gps() async {
     final point = await widget.locate().timeout(const Duration(seconds: 22));
     return (await _resolvePrayerPlace(point, null))!;
@@ -142,57 +124,37 @@ class _PrayerReminderPageState extends State<_PrayerReminderPage> {
     });
   });
 
-  Future<void> _testReminder(ReminderSettings settings) async {
-    final index = await showModalBottomSheet<int>(
-      context: context,
-      showDragHandle: true,
-      useSafeArea: true,
-      isScrollControlled: true,
-      builder: (context) => SafeArea(
-        child: ListView(
-          shrinkWrap: true,
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-          children: [
-            Text(
-              'Tester un rappel',
-              style: Theme.of(
-                context,
-              ).textTheme.headlineSmall?.copyWith(fontFamily: 'Georgia'),
-            ),
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 10),
-              child: Text(
-                'Choisissez une prière, puis verrouillez l’écran. Le rappel arrivera dans 30 secondes.',
-              ),
-            ),
-            for (final i in reminderPrayers.where(settings.enabled.contains))
-              ListTile(
-                leading: Icon(settings.toneFor(i).icon, color: pine),
-                title: Text(prayerLabels[i]),
-                subtitle: Text(settings.toneFor(i).label),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => Navigator.pop(context, i),
-              ),
-          ],
-        ),
-      ),
-    );
-    if (index == null || !mounted) return;
-    await _run(() async {
-      await service.sample(
-        tone: settings.toneFor(index),
-        prayer: prayerLabels[index],
-      );
-      notice =
-          'Rappel de ${prayerLabels[index]} dans 30 secondes. Vous pouvez verrouiller l’écran.';
-    });
-  }
-
   @override
   Widget build(BuildContext context) {
     final s = settings;
     return Scaffold(
-      appBar: const SectionBar('Rappels de prière'),
+      appBar: SectionBar(
+        'Rappels de prière',
+        actions: [
+          IconButton(
+            tooltip: 'Fonctionnement des rappels',
+            icon: const Icon(Icons.info_outline),
+            onPressed: () => _showPrayerInfo(
+              context,
+              'Fonctionnement des rappels',
+              const [
+                ListTile(
+                  title: Text('Lieu des rappels'),
+                  subtitle: Text(
+                    'Consulter les horaires d’une autre ville ne change pas le lieu de vos rappels.',
+                  ),
+                ),
+                ListTile(
+                  title: Text('Renouvellement'),
+                  subtitle: Text(
+                    'Ouvrez SajdaWay au moins une fois tous les $reminderDays jours pour continuer à recevoir vos rappels.',
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(20),
@@ -315,40 +277,6 @@ class _PrayerReminderPageState extends State<_PrayerReminderPage> {
                   ],
                 ),
               ),
-              if (const bool.fromEnvironment('SAJDAWAY_ALARM_TRIAL') &&
-                  defaultTargetPlatform == TargetPlatform.iOS)
-                FutureBuilder<bool>(
-                  future: _supportsTrial,
-                  builder: (context, snapshot) {
-                    if (snapshot.data != true) return const SizedBox.shrink();
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Divider(),
-                        Text(
-                          'Essai sur écran verrouillé',
-                          style: Theme.of(context).textTheme.titleMedium,
-                        ),
-                        const Text(
-                          'Dans 30 secondes, l’iPhone déclenchera une alarme avec l’enregistrement de 2 min 34. Elle peut sonner en mode silencieux. Utilisez Arrêter pour couper la sonnerie.',
-                        ),
-                        Wrap(
-                          children: [
-                            TextButton.icon(
-                              onPressed: busy ? null : () => _tryAlarm(false),
-                              icon: const Icon(Icons.alarm),
-                              label: const Text('Tester l’alarme'),
-                            ),
-                            TextButton(
-                              onPressed: busy ? null : () => _tryAlarm(true),
-                              child: const Text('Annuler l’essai'),
-                            ),
-                          ],
-                        ),
-                      ],
-                    );
-                  },
-                ),
               if (!allowed && s.enabled.isNotEmpty)
                 const _PlaceNotice(
                   'Les notifications sont bloquées dans les réglages du téléphone.',
@@ -365,18 +293,6 @@ class _PrayerReminderPageState extends State<_PrayerReminderPage> {
                     'Autoriser les alarmes précises pour éviter les retards',
                   ),
                 ),
-              if (s.enabled.isNotEmpty) ...[
-                const Divider(),
-                const Text(
-                  'Les rappels sont préparés pour les 12 prochains jours et renouvelés à l’ouverture de SajdaWay.',
-                ),
-                if (allowed)
-                  TextButton.icon(
-                    onPressed: busy ? null : () => _testReminder(s),
-                    icon: const Icon(Icons.notifications_active_outlined),
-                    label: const Text('Tester un rappel'),
-                  ),
-              ],
             ],
             if (notice != null) _PlaceNotice(notice!),
             if (retry && !busy)

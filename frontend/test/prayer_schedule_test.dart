@@ -97,7 +97,12 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('Chourouk · Lever du soleil'), findsOneWidget);
     expect(find.text('Dhuhr'), findsWidgets);
-    await t.scrollUntilVisible(find.textContaining('validation locale'), 160);
+    expect(find.text('Ligue islamique mondiale'), findsNothing);
+    await t.ensureVisible(find.byTooltip('Calcul des horaires'));
+    await t.tap(find.byTooltip('Calcul des horaires'));
+    await t.pumpAndSettle();
+    expect(find.text('Ligue islamique mondiale'), findsOneWidget);
+    expect(find.textContaining('validation locale'), findsOneWidget);
     expect(find.textContaining('Africa/Porto-Novo'), findsOneWidget);
   });
 }

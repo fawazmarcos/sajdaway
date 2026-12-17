@@ -49,6 +49,15 @@ void main() {
       try {
         await toggle('Fajr');
         await toggle('Isha');
+        await t.drag(find.byType(ListView).first, const Offset(0, -800));
+        await t.pumpAndSettle();
+        expect(find.text('Tester un rappel'), findsNothing);
+        expect(find.text('Essai sur écran verrouillé'), findsNothing);
+        await t.tap(find.byTooltip('Fonctionnement des rappels'));
+        await t.pumpAndSettle();
+        expect(find.text('Renouvellement'), findsOneWidget);
+        await t.tap(find.byType(CloseButton));
+        await t.pumpAndSettle();
         final before = await prayerReminders.read();
         expect(before.enabled, {0, 5});
         expect(before.place!.zone, 'Africa/Porto-Novo');
