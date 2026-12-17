@@ -22,32 +22,67 @@ enum ReminderTone {
   final IconData icon;
 }
 
+enum AdhanVoice {
+  classic('Classique', 'adhan.mp3', 'adhan_short', 'adhan_intro.caf', 154, 16),
+  aaqib(
+    'Aaqib Azeez',
+    'adhan_aaqib.mp3',
+    'adhan_aaqib',
+    'adhan_aaqib.caf',
+    87,
+    6,
+  );
+
+  const AdhanVoice(
+    this.label,
+    this.track,
+    this.excerpt,
+    this.iosSound,
+    this.seconds,
+    this.excerptSeconds,
+  );
+  final String label, track, excerpt, iosSound;
+  final int seconds, excerptSeconds;
+
+  static AdhanVoice fromName(Object? name) =>
+      values.where((v) => v.name == name).firstOrNull ?? classic;
+
+  static AdhanVoice fromPayload(String? payload) => fromName(
+    RegExp(r':voice=(\w+):tone=full$').firstMatch(payload ?? '')?.group(1),
+  );
+}
+
 class ReminderSettings {
   const ReminderSettings({
     this.place,
     this.followGps = true,
     this.enabled = const {},
     this.tones = const {},
+    this.voice = AdhanVoice.classic,
   });
   final PrayerPlace? place;
   final bool followGps;
   final Set<int> enabled;
   final Map<int, ReminderTone> tones;
+  final AdhanVoice voice;
   ReminderTone toneFor(int i) => tones[i] ?? ReminderTone.simple;
   ReminderSettings copyWith({
     PrayerPlace? place,
     bool? followGps,
     Set<int>? enabled,
     Map<int, ReminderTone>? tones,
+    AdhanVoice? voice,
   }) => ReminderSettings(
     place: place ?? this.place,
     followGps: followGps ?? this.followGps,
     enabled: enabled ?? this.enabled,
     tones: tones ?? this.tones,
+    voice: voice ?? this.voice,
   );
 
   String encode() => jsonEncode({
     if (place case final p?) 'place': [p.name, p.latitude, p.longitude, p.zone],
+    'voice': voice.name,
     'tones': {
       for (final item in tones.entries) item.key.toString(): item.value.name,
     },
@@ -67,6 +102,7 @@ class ReminderSettings {
     };
     return ReminderSettings(
       place: p,
+      voice: AdhanVoice.fromName(data['voice']),
       tones: {
         for (final i in reminderPrayers)
           if (data['tones'] case final Map entries)
@@ -124,7 +160,7 @@ class PrayerReminders {
   final _storage = const FlutterSecureStorage();
   Future<void> _tail = Future.value();
   Future<void>? _initializing;
-  VoidCallback? onFullAdhan;
+  ValueChanged<AdhanVoice>? onFullAdhan;
   Future<void> listenForLaunch() async {
     await _init();
     final launch = await _plugin.getNotificationAppLaunchDetails();
@@ -134,7 +170,9 @@ class PrayerReminders {
   }
 
   void _handleTap(NotificationResponse? response) {
-    if (response?.payload?.endsWith(':tone=full') == true) onFullAdhan?.call();
+    if (response?.payload?.endsWith(':tone=full') == true) {
+      onFullAdhan?.call(AdhanVoice.fromPayload(response?.payload));
+    }
   }
 
   AndroidFlutterLocalNotificationsPlugin? get _android => _plugin
@@ -253,22 +291,26 @@ class PrayerReminders {
     ),
   );
 
-  static const _shortDetails = NotificationDetails(
-    android: AndroidNotificationDetails(
-      'prayer_adhan_short',
-      'Adhan court',
-      importance: Importance.high,
-      priority: Priority.high,
-      sound: RawResourceAndroidNotificationSound('adhan_short'),
-    ),
-    iOS: DarwinNotificationDetails(
-      sound: 'adhan_intro.caf',
-      presentSound: true,
-      threadIdentifier: 'prayer-entries',
-    ),
-  );
-  static NotificationDetails detailsFor(ReminderTone tone) =>
-      tone == ReminderTone.simple ? _details : _shortDetails;
+  static NotificationDetails detailsFor(
+    ReminderTone tone, [
+    AdhanVoice voice = AdhanVoice.classic,
+  ]) {
+    if (tone == ReminderTone.simple) return _details;
+    return NotificationDetails(
+      android: AndroidNotificationDetails(
+        'prayer_${voice.excerpt}',
+        'Adhan · ${voice.label}',
+        importance: Importance.high,
+        priority: Priority.high,
+        sound: RawResourceAndroidNotificationSound(voice.excerpt),
+      ),
+      iOS: DarwinNotificationDetails(
+        sound: voice.iosSound,
+        presentSound: true,
+        threadIdentifier: 'prayer-entries',
+      ),
+    );
+  }
 
   Future<void> _sync(ReminderSettings desired) async {
     await _init();
@@ -287,7 +329,7 @@ class PrayerReminders {
       final name = desired.place!.name;
       final tone = desired.toneFor(a.index);
       final payload =
-          'prayer:${a.time.millisecondsSinceEpoch}:$name:$exact:audio3:tone=${tone.name}';
+          'prayer:${a.time.millisecondsSinceEpoch}:$name:$exact:audio3${tone == ReminderTone.simple ? '' : ':voice=${desired.voice.name}'}:tone=${tone.name}';
       if (existing[a.id] == payload) continue;
       if (!a.time.isAfter(DateTime.now())) continue;
       await _plugin.zonedSchedule(
@@ -300,7 +342,7 @@ class PrayerReminders {
             ? 'Selon votre dernière position.'
             : name,
         payload: payload,
-        notificationDetails: detailsFor(tone),
+        notificationDetails: detailsFor(tone, desired.voice),
         androidScheduleMode: exact
             ? AndroidScheduleMode.exactAllowWhileIdle
             : AndroidScheduleMode.inexactAllowWhileIdle,
@@ -312,9 +354,10 @@ class PrayerReminders {
     ReminderTone tone = ReminderTone.simple,
     String? prayer,
   }) async {
+    final desired = await read();
     await _plugin.zonedSchedule(
       id: 90001,
-      payload: 'sample:tone=${tone.name}',
+      payload: 'sample:voice=${desired.voice.name}:tone=${tone.name}',
       scheduledDate: tz.TZDateTime.now(tz.UTC).add(const Duration(seconds: 30)),
       title: prayer == null
           ? 'Rappel de test · SajdaWay'
@@ -322,7 +365,7 @@ class PrayerReminders {
       body: tone == ReminderTone.full
           ? 'Touchez pour écouter l’adhan complet.'
           : tone.label,
-      notificationDetails: detailsFor(tone),
+      notificationDetails: detailsFor(tone, desired.voice),
       androidScheduleMode: await precise()
           ? AndroidScheduleMode.exactAllowWhileIdle
           : AndroidScheduleMode.inexactAllowWhileIdle,

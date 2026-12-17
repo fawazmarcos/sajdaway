@@ -75,6 +75,8 @@ flutter:
     - assets/places/
     - assets/brand/
     - assets/prayer/
+    - assets/audio/adhan_aaqib.mp3
+    - android/app/src/main/res/raw/adhan_aaqib.wav
     - assets/audio/adhan.mp3
     - android/app/src/main/res/raw/adhan_short.wav
 

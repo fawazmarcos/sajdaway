@@ -16,6 +16,7 @@
 		78A318202AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage in Frameworks */ = {isa = PBXBuildFile; productRef = 78A3181F2AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage */; };
 		97C146FC1CF9000F007C117D /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FA1CF9000F007C117D /* Main.storyboard */; };
 		D5061CDF69AF4E15BA21A291 /* adhan_intro.caf in Resources */ = {isa = PBXBuildFile; fileRef = D5061CDF69AF4E15BA21A292 /* adhan_intro.caf */; };
+		A4711CDF69AF4E15BA21A291 /* adhan_aaqib.caf in Resources */ = {isa = PBXBuildFile; fileRef = A4711CDF69AF4E15BA21A292 /* adhan_aaqib.caf */; };
 		97C146FE1CF9000F007C117D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FD1CF9000F007C117D /* Assets.xcassets */; };
 		97C147011CF9000F007C117D /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FF1CF9000F007C117D /* LaunchScreen.storyboard */; };
 /* End PBXBuildFile section */
@@ -60,6 +61,7 @@
 		97C146EE1CF9000F007C117D /* Runner.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Runner.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		97C146FB1CF9000F007C117D /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/Main.storyboard; sourceTree = "<group>"; };
 		D5061CDF69AF4E15BA21A292 /* adhan_intro.caf */ = {isa = PBXFileReference; lastKnownFileType = file; path = adhan_intro.caf; sourceTree = "<group>"; };
+		A4711CDF69AF4E15BA21A292 /* adhan_aaqib.caf */ = {isa = PBXFileReference; lastKnownFileType = file; path = adhan_aaqib.caf; sourceTree = "<group>"; };
 		97C146FD1CF9000F007C117D /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		97C147001CF9000F007C117D /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		97C147021CF9000F007C117D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
@@ -121,6 +123,7 @@
 			children = (
 				97C146FA1CF9000F007C117D /* Main.storyboard */,
 				D5061CDF69AF4E15BA21A292 /* adhan_intro.caf */,
+				A4711CDF69AF4E15BA21A292 /* adhan_aaqib.caf */,
 				97C146FD1CF9000F007C117D /* Assets.xcassets */,
 				97C146FF1CF9000F007C117D /* LaunchScreen.storyboard */,
 				97C147021CF9000F007C117D /* Info.plist */,
@@ -234,6 +237,7 @@
 				97C147011CF9000F007C117D /* LaunchScreen.storyboard in Resources */,
 				3B3967161E833CAA004F5970 /* AppFrameworkInfo.plist in Resources */,
 				D5061CDF69AF4E15BA21A291 /* adhan_intro.caf in Resources */,
+				A4711CDF69AF4E15BA21A291 /* adhan_aaqib.caf in Resources */,
 				97C146FE1CF9000F007C117D /* Assets.xcassets in Resources */,
 				97C146FC1CF9000F007C117D /* Main.storyboard in Resources */,
 			);

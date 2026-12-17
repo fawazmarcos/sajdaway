@@ -39,6 +39,34 @@ void main() {
       );
     },
   );
+  test('La voix suit le rappel et les anciens réglages restent lisibles', () {
+    final previous = ReminderSettings.decode('{"gps":true,"prayers":[0]}');
+    expect(previous.voice, AdhanVoice.classic);
+    final selected = previous.copyWith(
+      voice: AdhanVoice.aaqib,
+      tones: {0: ReminderTone.full},
+    );
+    final restored = ReminderSettings.decode(selected.encode());
+    expect(restored.voice, AdhanVoice.aaqib);
+    expect(restored.toneFor(0), ReminderTone.full);
+    expect(
+      AdhanVoice.fromPayload('prayer:123:voice=aaqib:tone=full'),
+      restored.voice,
+    );
+    expect(AdhanVoice.fromPayload('prayer:123:tone=full'), AdhanVoice.classic);
+    for (final tone in [ReminderTone.short, ReminderTone.full]) {
+      final details = PrayerReminders.detailsFor(tone, restored.voice);
+      expect(details.iOS?.sound, 'adhan_aaqib.caf');
+      expect(details.android?.channelId, 'prayer_adhan_aaqib');
+    }
+    expect(
+      PrayerReminders.detailsFor(
+        ReminderTone.simple,
+        restored.voice,
+      ).iOS?.sound,
+      isNull,
+    );
+  });
   const cotonou = PrayerPlace('Cotonou', 6.37, 2.42, 'Africa/Porto-Novo');
   const ny = PrayerPlace('New York', 40.71, -74, 'America/New_York');
   test('Rappels indépendants de la consultation et désactivés au départ', () {

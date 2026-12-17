@@ -24,7 +24,11 @@ class AdhanAudio {
     return next;
   }
 
-  Future<void> play(Object requester, ReminderTone tone) => _serial(() async {
+  Future<void> play(
+    Object requester,
+    ReminderTone tone, [
+    AdhanVoice voice = AdhanVoice.classic,
+  ]) => _serial(() async {
     if (requester == inline &&
         owner.value == inline &&
         player.state == PlayerState.playing) {
@@ -36,14 +40,14 @@ class AdhanAudio {
       Source source;
       if (tone == ReminderTone.short) {
         final bytes = await rootBundle.load(
-          'android/app/src/main/res/raw/adhan_short.wav',
+          'android/app/src/main/res/raw/${voice.excerpt}.wav',
         );
         source = BytesSource(
           bytes.buffer.asUint8List(bytes.offsetInBytes, bytes.lengthInBytes),
           mimeType: 'audio/wav',
         );
       } else {
-        source = AssetSource('audio/adhan.mp3');
+        source = AssetSource('audio/${voice.track}');
       }
       await player.play(
         source,

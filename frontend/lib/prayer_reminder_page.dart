@@ -84,6 +84,60 @@ class _PrayerReminderPageState extends State<_PrayerReminderPage> {
     });
   }
 
+  Future<void> _chooseVoice(AdhanVoice current) async {
+    final voice = await showModalBottomSheet<AdhanVoice>(
+      context: context,
+      backgroundColor: Colors.white,
+      useSafeArea: true,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+          children: [
+            Text(
+              'Voix de l’adhan',
+              style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                fontFamily: 'Georgia',
+                color: pine,
+              ),
+            ),
+            const SizedBox(height: 8),
+            const Text('Pour tous vos rappels avec adhan.'),
+            const SizedBox(height: 12),
+            for (final option in AdhanVoice.values)
+              ListTile(
+                title: Text(option.label),
+                selected: current == option,
+                leading: Icon(
+                  current == option
+                      ? Icons.radio_button_checked
+                      : Icons.radio_button_off,
+                ),
+                onTap: () => Navigator.pop(context, option),
+                trailing: IconButton(
+                  tooltip: 'Écouter · ${option.label}',
+                  icon: const Icon(Icons.play_circle_outline),
+                  onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute<void>(
+                      builder: (_) => AdhanPlayerPage(
+                        tone: ReminderTone.full,
+                        voice: option,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (!mounted || voice == null || voice == current) return;
+    await _run(() => service.update((s) => s.copyWith(voice: voice)));
+  }
+
   Future<void> _selectTone(int i) async {
     final selected = await showModalBottomSheet<ReminderTone>(
       context: context,
@@ -94,6 +148,7 @@ class _PrayerReminderPageState extends State<_PrayerReminderPage> {
       builder: (_) => ReminderToneSheet(
         prayer: prayerLabels[i],
         selected: settings!.toneFor(i),
+        voice: settings!.voice,
       ),
     );
     if (selected == null || !mounted) return;
@@ -214,6 +269,17 @@ class _PrayerReminderPageState extends State<_PrayerReminderPage> {
                       child: const Text('Utiliser ma position'),
                     ),
                 ],
+              ),
+              ListTile(
+                tileColor: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                leading: const Icon(Icons.graphic_eq, color: pine),
+                title: const Text('Voix de l’adhan'),
+                subtitle: Text(s.voice.label),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: busy ? null : () => _chooseVoice(s.voice),
               ),
               Padding(
                 padding: const EdgeInsets.only(top: 10, bottom: 8),

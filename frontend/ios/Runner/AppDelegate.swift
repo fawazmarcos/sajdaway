@@ -23,7 +23,7 @@ private final class PrayerPresentationDelegate: NSObject, UNUserNotificationCent
       downstream?.userNotificationCenter?(center, willPresent: notification, withCompletionHandler: completion)
       return
     }
-    playerChannel.invokeMethod("playFull", arguments: nil) { result in
+    playerChannel.invokeMethod("playFull", arguments: payload) { result in
       // The reader provides the audio. Fall back to the scheduled excerpt if Flutter is not ready.
       var options: UNNotificationPresentationOptions
       if #available(iOS 14, *) { options = [.banner, .list] } else { options = [.alert] }
@@ -41,7 +41,7 @@ private final class PrayerPresentationDelegate: NSObject, UNUserNotificationCent
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
-    installAlertSound()
+    for sound in ["adhan_intro", "adhan_aaqib"] { installAlertSound(sound) }
     presentation.downstream = self
     UNUserNotificationCenter.current().delegate = presentation
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
@@ -49,9 +49,9 @@ private final class PrayerPresentationDelegate: NSObject, UNUserNotificationCent
 
   // The system resolves this file while the phone is locked, outside the app process.
   // Only this non-private audio resource gets this protection class.
-  private func installAlertSound() {
+  private func installAlertSound(_ sound: String) {
     let files = FileManager.default
-    guard let source = Bundle.main.url(forResource: "adhan_intro", withExtension: "caf"),
+    guard let source = Bundle.main.url(forResource: sound, withExtension: "caf"),
           let library = files.urls(for: .libraryDirectory, in: .userDomainMask).first else { return }
     let directory = library.appendingPathComponent("Sounds", isDirectory: true)
     let target = directory.appendingPathComponent(source.lastPathComponent)

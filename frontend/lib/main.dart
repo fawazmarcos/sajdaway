@@ -91,12 +91,12 @@ class _SajdaWayAppState extends State<SajdaWayApp> {
         WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
       return false;
     }
-    return _playReminder();
+    return _playReminder(AdhanVoice.fromPayload(call.arguments as String?));
   }
 
-  Future<bool> _playReminder() async {
+  Future<bool> _playReminder(AdhanVoice voice) async {
     try {
-      await adhanAudio.play(adhanAudio.inline, ReminderTone.full);
+      await adhanAudio.play(adhanAudio.inline, ReminderTone.full, voice);
       return true;
     } on Exception {
       return false;
@@ -125,8 +125,8 @@ class _SajdaWayAppState extends State<SajdaWayApp> {
   void initState() {
     super.initState();
     _foregroundAdhan.setMethodCallHandler(_handleForegroundAdhan);
-    prayerReminders.onFullAdhan = () {
-      unawaited(_playReminder());
+    prayerReminders.onFullAdhan = (voice) {
+      unawaited(_playReminder(voice));
     };
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) unawaited(_notificationLaunch());

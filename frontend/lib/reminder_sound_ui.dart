@@ -13,9 +13,11 @@ class ReminderToneSheet extends StatelessWidget {
     super.key,
     required this.prayer,
     required this.selected,
+    this.voice = AdhanVoice.classic,
   });
   final String prayer;
   final ReminderTone selected;
+  final AdhanVoice voice;
 
   @override
   Widget build(BuildContext context) => SafeArea(
@@ -63,7 +65,8 @@ class ReminderToneSheet extends StatelessWidget {
                     onPressed: () => Navigator.push(
                       context,
                       MaterialPageRoute<void>(
-                        builder: (_) => AdhanPlayerPage(tone: tone),
+                        builder: (_) =>
+                            AdhanPlayerPage(tone: tone, voice: voice),
                       ),
                     ),
                   ),
@@ -74,7 +77,12 @@ class ReminderToneSheet extends StatelessWidget {
 }
 
 class AdhanPlayerPage extends StatefulWidget {
-  const AdhanPlayerPage({super.key, required this.tone});
+  const AdhanPlayerPage({
+    super.key,
+    required this.tone,
+    this.voice = AdhanVoice.classic,
+  });
+  final AdhanVoice voice;
   final ReminderTone tone;
   @override
   State<AdhanPlayerPage> createState() => _AdhanPlayerState();
@@ -95,7 +103,7 @@ class _AdhanPlayerState extends State<AdhanPlayerPage> {
       failed = false;
     });
     try {
-      await adhanAudio.play(this, widget.tone);
+      await adhanAudio.play(this, widget.tone, widget.voice);
     } on Exception {
       failed = true;
     } finally {
@@ -129,7 +137,7 @@ class _AdhanPlayerState extends State<AdhanPlayerPage> {
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    widget.tone.label,
+                    widget.voice.label,
                     style: const TextStyle(
                       fontFamily: 'Georgia',
                       fontSize: 32,
@@ -146,7 +154,9 @@ class _AdhanPlayerState extends State<AdhanPlayerPage> {
             stream: player.onPositionChanged,
             initialData: Duration.zero,
             builder: (context, snapshot) {
-              final total = widget.tone == ReminderTone.short ? 16 : 154;
+              final total = widget.tone == ReminderTone.short
+                  ? widget.voice.excerptSeconds
+                  : widget.voice.seconds;
               final seconds =
                   (adhanAudio.owner.value == this
                           ? snapshot.data?.inSeconds ?? 0
