@@ -1,6 +1,6 @@
 # Horaires de prière et Chourouk dans SajdaWay
 
-**Statut du module** · Cadrage rédigé. La phase 1 est la prochaine étape à engager.
+**Statut du module** · Phase 1 en cours. Le [calendrier de contrôle et les écarts observés](recette/HORAIRES_PHASE_1_COTONOU.md) sont disponibles. La validation de la référence locale reste ouverte.
 
 ## Ce que l’utilisateur doit pouvoir faire
 

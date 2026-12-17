@@ -1,0 +1,6 @@
+name: sajdaway_prayer_reference
+publish_to: none
+environment:
+  sdk: ^3.12.2
+dependencies:
+  adhan_dart: ^2.0.2
