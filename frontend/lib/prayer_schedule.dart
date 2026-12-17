@@ -11,6 +11,7 @@ import 'form_ui.dart';
 import 'prayer_clock.dart';
 
 part 'prayer_towns.dart';
+part 'prayer_preview.dart';
 
 const _storage = FlutterSecureStorage();
 const _key = 'sajdaway.prayer.city';
@@ -20,8 +21,12 @@ class PrayerSchedulePage extends StatefulWidget {
     super.key,
     this.point,
     this.city,
+    this.initialPlace,
+    this.onSelected,
     required this.locate,
   });
+  final PrayerPlace? initialPlace;
+  final ValueChanged<PrayerPlace>? onSelected;
   final LatLng? point;
   final ({String name, String country})? city;
   final Future<LatLng> Function() locate;
@@ -32,6 +37,7 @@ class PrayerSchedulePage extends StatefulWidget {
 class _PrayerSchedulePageState extends State<PrayerSchedulePage> {
   PrayerPlace? place;
   PrayerDay? day;
+  UpcomingPrayer? upcoming;
   String? message;
   bool busy = true;
   int version = 0;
@@ -62,44 +68,17 @@ class _PrayerSchedulePageState extends State<PrayerSchedulePage> {
       message = null;
     });
     try {
-      PrayerPlace? resolved;
-      if (!initial || widget.point != null) {
-        final p = initial
-            ? widget.point!
-            : await widget.locate().timeout(const Duration(seconds: 22));
-        resolved = PrayerPlace(
-          'Ma position',
-          p.latitude,
-          p.longitude,
-          latLngToTimezoneString(p.latitude, p.longitude),
-        );
-      } else {
-        final city = widget.city;
-        if (city != null) {
-          final matches = (await _towns).where(
-            (t) =>
-                [
-                  t.name,
-                  t.ascii,
-                ].any((s) => s.toLowerCase() == city.name.toLowerCase()) &&
-                t.country.toLowerCase() == city.country.toLowerCase(),
-          );
-          if (matches.length == 1) resolved = matches.first.place;
-        } else {
-          final saved = await _storage.read(key: _key);
-          if (saved != null) {
-            resolved = (await _towns)
-                .where((t) => _id(t) == saved)
-                .firstOrNull
-                ?.place;
-          }
-        }
-      }
-      if (resolved != null && !hasPrayerZone(resolved.zone)) {
-        throw const FormatException('Fuseau non reconnu.');
-      }
+      final resolved = initial && widget.initialPlace != null
+          ? widget.initialPlace
+          : await _resolvePrayerPlace(
+              initial
+                  ? widget.point
+                  : await widget.locate().timeout(const Duration(seconds: 22)),
+              initial ? widget.city : null,
+            );
       if (mounted && current == version) {
         _setPlace(resolved);
+        if (!initial && resolved != null) widget.onSelected?.call(resolved);
       }
     } catch (_) {
       if (mounted && current == version) {
@@ -137,6 +116,7 @@ class _PrayerSchedulePageState extends State<PrayerSchedulePage> {
       return;
     }
     _setPlace(town.place);
+    widget.onSelected?.call(town.place);
     setState(() {
       busy = false;
       message = null;
@@ -157,12 +137,14 @@ class _PrayerSchedulePageState extends State<PrayerSchedulePage> {
     final schedule = selected == null
         ? null
         : PrayerDay.at(selected, DateTime.now());
+    final next = schedule?.next(selected!);
     setState(() {
+      upcoming = next;
       place = selected;
       day = schedule;
     });
     if (schedule != null) {
-      rollover = Timer(schedule.untilMidnight + const Duration(seconds: 1), () {
+      rollover = Timer(schedule.nextUpdate(next), () {
         if (mounted) _setPlace(place);
       });
     }
@@ -172,14 +154,6 @@ class _PrayerSchedulePageState extends State<PrayerSchedulePage> {
   Widget build(BuildContext context) {
     final current = place;
     final day = this.day;
-    final labels = [
-      'Fajr',
-      'Chourouk · Lever du soleil',
-      'Dhuhr',
-      'Asr',
-      'Maghrib',
-      'Isha',
-    ];
     return Scaffold(
       appBar: const SectionBar('Horaires de prière'),
       body: SafeArea(
@@ -236,7 +210,15 @@ class _PrayerSchedulePageState extends State<PrayerSchedulePage> {
                 ),
               ),
               const SizedBox(height: 16),
-              for (final (index, label) in labels.indexed)
+              if (upcoming case final next?)
+                Text(
+                  _upcomingText(next),
+                  style: const TextStyle(
+                    color: pine,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              for (final (index, label) in prayerLabels.indexed)
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   leading: Icon(

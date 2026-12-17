@@ -1,6 +1,6 @@
 # Horaires de prière et Chourouk dans SajdaWay
 
-**Statut du module** · Phase 1 en cours. Le [calendrier de contrôle et les écarts observés](recette/HORAIRES_PHASE_1_COTONOU.md) sont disponibles. La validation de la référence locale reste ouverte. L’écran du jour de phase 2 est disponible en recette avec le réglage provisoire.
+**Statut du module** · Phase 1 en cours. Le [calendrier de contrôle et les écarts observés](recette/HORAIRES_PHASE_1_COTONOU.md) sont disponibles. La validation de la référence locale reste ouverte. L’écran du jour et le bandeau de prochaine prière sont disponibles en recette avec le réglage provisoire. La prochaine étape est la recette de phase 4.
 
 ## Ce que l’utilisateur doit pouvoir faire
 
@@ -30,7 +30,7 @@ Calculer les heures pour la **date civile du lieu consulté**. Afficher la ville
 
 **Critère de fin.** Depuis un téléphone réglé sur Cotonou, sélectionner New York affiche la journée de New York à son heure locale. Couper le réseau après résolution du lieu permet encore de consulter ses horaires. Refuser la localisation laisse le parcours par ville accessible.
 
-**Recette de la version pilote.** Depuis l’accueil, toucher l’horloge « Horaires de prière ». Contrôler la ville active ou la position, puis ouvrir « Choisir une ville » et rechercher New York City. Le catalogue GeoNames embarqué couvre 34 295 localités et affiche la région et le pays. Il fonctionne indépendamment de la couverture de l’annuaire des mosquées. Pour une localité absente, le GPS permet un calcul au point exact. Une ville sélectionnée est conservée sur le téléphone et peut être retrouvée à la prochaine consultation sans zone active sur l’accueil. Le fuseau est résolu sur l’appareil. Les cas polaires sans lever ou coucher exploitable affichent Dhuhr et signalent les autres heures indisponibles par prudence pendant le pilote.
+**Recette de la version pilote.** Depuis l’accueil, toucher le bandeau des horaires sous la recherche. Contrôler la ville active ou la position, puis ouvrir « Choisir une ville » et rechercher New York City. Le catalogue GeoNames embarqué couvre 34 295 localités et affiche la région et le pays. Il fonctionne indépendamment de la couverture de l’annuaire des mosquées. Pour une localité absente, le GPS permet un calcul au point exact. Une ville sélectionnée est conservée sur le téléphone et peut être retrouvée à la prochaine consultation sans zone active sur l’accueil. Le fuseau est résolu sur l’appareil. Les cas polaires sans lever ou coucher exploitable affichent Dhuhr et signalent les autres heures indisponibles par prudence pendant le pilote.
 
 **Contrôles réalisés le 17 décembre 2026.** Les 102 tests Flutter passent. Le test d’intégration sur iPhone 17 Pro Max a ouvert l’écran depuis l’accueil avec une position injectée à Cotonou, choisi New York City dans le catalogue embarqué et vérifié le fuseau America/New_York. Les tests de calcul couvrent aussi les deux transitions horaires américaines, la ligne de changement de date et le soleil de minuit. La confirmation des paramètres par une référence locale et la recette sur appareil physique restent ouvertes.
 
@@ -43,6 +43,8 @@ Partager le même calcul entre l’accueil et l’écran détaillé. Actualiser 
 Prévoir un chargement discret lors du premier calcul. Lors d’une actualisation du même lieu, garder les horaires valides à l’écran. Lors d’un changement de ville, associer le nom et les heures à la même réponse afin d’éviter d’afficher brièvement les heures de l’ancienne ville sous le nouveau nom.
 
 **Critère de fin.** Une horloge de test permet de franchir Fajr, le Chourouk, Isha et minuit sans rouvrir l’écran. L’accueil et le détail affichent toujours la même prochaine prière. Vérifier aussi le vendredi, les petits écrans, le texte agrandi et la lecture vocale du Chourouk.
+
+**Recette de phase 3.** Le bandeau sous la recherche indique le lieu utilisé et ouvre les horaires du jour. Les deux écrans recalculent au prochain horaire, à minuit local et à la reprise. Le contrôle sur iPhone 17 Pro Max a vérifié que l’horaire de Cotonou est identique sur les deux écrans et que le choix de New York se retrouve au retour sur l’accueil. Les tests à horloge simulée couvrent le passage exact de Fajr à Dhuhr, le maintien de Dhuhr au Chourouk, le Fajr de demain après Isha et le retrait de « demain » à minuit. Le contrôle de petit écran utilise une largeur de 320 et un texte agrandi à 200 %.
 
 ## Phase 4 — Faire la recette et décider de la mise à disposition
 

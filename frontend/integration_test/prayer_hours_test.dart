@@ -27,8 +27,13 @@ void main() {
       await t.pump(const Duration(milliseconds: 100));
     }
     expect(find.text('Rayon · 5 km'), findsOneWidget);
+    final preview = find.textContaining('Prochaine prière ·');
+    expect(preview, findsOneWidget);
+    final initialText = t.widget<Text>(preview).data!;
+    await t.ensureVisible(find.byTooltip('Horaires de prière'));
     await t.tap(find.byTooltip('Horaires de prière'));
     await t.pumpAndSettle();
+    expect(find.text(initialText), findsOneWidget);
     expect(find.text('Chourouk · Lever du soleil'), findsOneWidget);
     final choose = find.text('Choisir une ville');
     await t.scrollUntilVisible(
@@ -43,5 +48,10 @@ void main() {
     await t.tap(find.widgetWithText(ListTile, 'New York City').first);
     await t.pumpAndSettle();
     expect(find.textContaining('America/New_York'), findsOneWidget);
+    final updatedText = t.widget<Text>(preview).data!;
+    await t.pageBack();
+    await t.pumpAndSettle();
+    expect(find.text(updatedText), findsOneWidget);
+    expect(find.text('New York City · États-Unis'), findsOneWidget);
   });
 }

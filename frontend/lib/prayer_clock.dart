@@ -15,6 +15,16 @@ class PrayerPlace {
   final double latitude, longitude;
 }
 
+const prayerLabels = [
+  'Fajr',
+  'Chourouk · Lever du soleil',
+  'Dhuhr',
+  'Asr',
+  'Maghrib',
+  'Isha',
+];
+typedef UpcomingPrayer = ({String name, tz.TZDateTime time, bool tomorrow});
+
 class PrayerDay {
   PrayerDay(this.date, this.hours);
   final tz.TZDateTime date;
@@ -26,6 +36,51 @@ class PrayerDay {
     date.month,
     date.day + 1,
   ).difference(date);
+
+  UpcomingPrayer? next(PrayerPlace place) {
+    final midnight = tz.TZDateTime(
+      date.location,
+      date.year,
+      date.month,
+      date.day + 1,
+    );
+    final candidates = <UpcomingPrayer>[];
+    void consider(int index, tz.TZDateTime? time) {
+      if (index != 1 && time != null && time.isAfter(date)) {
+        candidates.add((
+          name: prayerLabels[index],
+          time: time,
+          tomorrow: !time.isBefore(midnight),
+        ));
+      }
+    }
+
+    // Around midnight an Isha belonging to the prior solar day can still be ahead.
+    final yesterday = tz.TZDateTime(
+      date.location,
+      date.year,
+      date.month,
+      date.day - 1,
+    );
+    consider(5, PrayerDay.at(place, yesterday).hours[5]);
+    for (final (index, time) in hours.indexed) {
+      consider(index, time);
+    }
+    if (candidates.isEmpty || candidates.every((p) => p.tomorrow)) {
+      for (final (index, time) in PrayerDay.at(place, midnight).hours.indexed) {
+        consider(index, time);
+      }
+    }
+    candidates.sort((a, b) => a.time.compareTo(b.time));
+    return candidates.firstOrNull;
+  }
+
+  Duration nextUpdate(UpcomingPrayer? next) {
+    final remaining = next?.time.difference(date);
+    return remaining != null && remaining < untilMidnight
+        ? remaining
+        : untilMidnight;
+  }
 
   static PrayerDay at(PrayerPlace place, DateTime instant) {
     final zone = _zones.get(place.zone);

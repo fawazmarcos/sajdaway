@@ -40,7 +40,7 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('Chourouk · Lever du soleil'), findsOneWidget);
     expect(find.text('Dhuhr'), findsOneWidget);
-    await t.ensureVisible(find.textContaining('validation locale'));
+    await t.scrollUntilVisible(find.textContaining('validation locale'), 160);
     expect(find.textContaining('Africa/Porto-Novo'), findsOneWidget);
   });
 }

@@ -502,16 +502,6 @@ class _MosqueSearchPageState extends State<MosqueSearchPage> {
                   child: Column(
                     children: [
                       _Brand(
-                        onSchedule: () => Navigator.push<void>(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => PrayerSchedulePage(
-                              point: _area?.center,
-                              city: _area == null ? _city : null,
-                              locate: () async => (await widget.locate()).point,
-                            ),
-                          ),
-                        ),
                         refresh: () {
                           if (mounted) _submit(_search.text, refresh: true);
                         },
@@ -608,6 +598,12 @@ class _MosqueSearchPageState extends State<MosqueSearchPage> {
                         ],
                       ),
                       const SizedBox(height: 8),
+                      PrayerPreview(
+                        point: _area?.center,
+                        city: _area == null ? _city : null,
+                        locating: _starting,
+                        locate: () async => (await widget.locate()).point,
+                      ),
                       Align(
                         alignment: Alignment.centerLeft,
                         child: Wrap(
@@ -728,8 +724,7 @@ class _ErrorState extends StatelessWidget {
 const _pine = pine;
 
 class _Brand extends StatelessWidget {
-  const _Brand({required this.refresh, required this.onSchedule});
-  final VoidCallback onSchedule;
+  const _Brand({required this.refresh});
   final VoidCallback refresh;
   @override
   Widget build(BuildContext context) => Row(
@@ -754,11 +749,6 @@ class _Brand extends StatelessWidget {
             color: _pine,
           ),
         ),
-      ),
-      IconButton(
-        tooltip: 'Horaires de prière',
-        onPressed: onSchedule,
-        icon: const Icon(Icons.schedule_outlined, color: pine),
       ),
       _AccountButton(refresh),
     ],
