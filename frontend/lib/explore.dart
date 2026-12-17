@@ -99,6 +99,7 @@ class _MosqueSearchPageState extends State<MosqueSearchPage> {
       return;
     }
     final version = ++_locationVersion;
+    bool keepResults = false;
     try {
       if (initial) {
         String? choice;
@@ -134,7 +135,16 @@ class _MosqueSearchPageState extends State<MosqueSearchPage> {
       if (!mounted || version != _locationVersion) return;
       _positionUnavailable = false;
       if (fix != null) {
-        _area = (center: fix.point, radius: _area?.radius ?? 5);
+        final previous = _area;
+        keepResults =
+            !initial &&
+            previous != null &&
+            _results.items.isNotEmpty &&
+            _debounce == null &&
+            const Distance()(previous.center, fix.point) <= 100;
+        if (!keepResults) {
+          _area = (center: fix.point, radius: previous?.radius ?? 5);
+        }
         _lastFix = DateTime.now();
       } else {
         _area = null;
@@ -147,7 +157,11 @@ class _MosqueSearchPageState extends State<MosqueSearchPage> {
     } finally {
       if (mounted && version == _locationVersion) {
         _starting = false;
-        _submit(_search.text, refresh: true);
+        if (keepResults) {
+          await _results.refresh();
+        } else {
+          _submit(_search.text, refresh: true);
+        }
       }
     }
   }
@@ -161,6 +175,7 @@ class _MosqueSearchPageState extends State<MosqueSearchPage> {
           mosque: mosque,
           api: _api,
           onRemoved: () {
+            unawaited(_DirectoryPreviewStore.discard());
             if (mounted) _results.remove(mosque.id);
           },
         ),
@@ -174,12 +189,20 @@ class _MosqueSearchPageState extends State<MosqueSearchPage> {
       _results.clear();
       return Future.value();
     }
+    final city = _city;
+    final allowPreview =
+        widget.loadMosques == null &&
+        _area == null &&
+        _window == null &&
+        _query.isEmpty &&
+        _prayer.isEmpty &&
+        (city != null || _worldwide);
     return _results.replace((
       city: _city,
       text: _query,
       nearby: _area,
       bounds: _window?.visibleBounds,
-    ));
+    ), allowPreview: allowPreview);
   }
 
   Future<void> _choosePrayerFilters() async {
@@ -844,6 +867,8 @@ class MosqueTile extends StatelessWidget {
                   _art(mosque),
                   height: 78,
                   width: 88,
+                  cacheWidth: (88 * MediaQuery.devicePixelRatioOf(context))
+                      .ceil(),
                   fit: BoxFit.cover,
                   excludeFromSemantics: true,
                 ),

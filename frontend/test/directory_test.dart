@@ -44,6 +44,59 @@ void main() {
       expect(requests, [null, null, null]);
     },
   );
+  test(
+    'La première page récente apparaît pendant le réseau et disparaît si le lieu est retiré',
+    () async {
+      const query = (city: null, text: '', nearby: null, bounds: null);
+      final first = DirectoryResults(
+        (_, _) async =>
+            (items: [Mosque.fromJson(place(1, 'Zongo'))], next: null),
+      );
+      await first.replace(query, allowPreview: true);
+      first.dispose();
+      await Future<void>.delayed(Duration.zero);
+      final network = Completer<DirectoryPage>();
+      final next = DirectoryResults((_, _) => network.future);
+      addTearDown(next.dispose);
+      final pending = next.replace(query, allowPreview: true);
+      await Future<void>.delayed(Duration.zero);
+      expect(next.loading, isTrue);
+      expect(next.items.single.name, 'Zongo');
+      network.complete((items: <Mosque>[], next: null));
+      await pending;
+      expect(next.items, isEmpty);
+      expect(next.loading, isFalse);
+    },
+  );
+
+  test('Une ville ne reprend pas les fiches de la ville précédente', () async {
+    const cotonou = (name: 'Cotonou', country: 'Bénin');
+    const paris = (name: 'Paris', country: 'France');
+    final state = DirectoryResults(
+      (_, _) async => (items: [Mosque.fromJson(place(1, 'Zongo'))], next: null),
+    );
+    await state.replace((
+      city: cotonou,
+      text: '',
+      nearby: null,
+      bounds: null,
+    ), allowPreview: true);
+    state.dispose();
+    await Future<void>.delayed(Duration.zero);
+    final network = Completer<DirectoryPage>();
+    final next = DirectoryResults((_, _) => network.future);
+    addTearDown(next.dispose);
+    final pending = next.replace((
+      city: paris,
+      text: '',
+      nearby: null,
+      bounds: null,
+    ), allowPreview: true);
+    await Future<void>.delayed(Duration.zero);
+    expect(next.items, isEmpty);
+    network.complete((items: <Mosque>[], next: null));
+    await pending;
+  });
   testWidgets(
     '103 mosquées se chargent progressivement pendant le défilement',
     (t) async {

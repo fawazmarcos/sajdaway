@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -10,7 +11,76 @@ import 'package:latlong2/latlong.dart';
 import 'package:sajdaway/main.dart';
 import 'directory_fixtures.dart';
 
+class _PhoneLocation extends GeolocatorPlatform {
+  _PhoneLocation(this.age);
+  final Duration age;
+  int liveReads = 0;
+  Position fix(double longitude, Duration age) => Position(
+    longitude: longitude,
+    latitude: 6.37,
+    timestamp: DateTime.now().subtract(age),
+    accuracy: 18,
+    altitude: 0,
+    altitudeAccuracy: 0,
+    heading: 0,
+    headingAccuracy: 0,
+    speed: 0,
+    speedAccuracy: 0,
+  );
+  @override
+  Future<LocationPermission> checkPermission() async =>
+      LocationPermission.whileInUse;
+  @override
+  Future<bool> isLocationServiceEnabled() async => true;
+  @override
+  Future<Position?> getLastKnownPosition({
+    bool forceLocationManager = false,
+  }) async => fix(2.40, age);
+  @override
+  Future<Position> getCurrentPosition({
+    LocationSettings? locationSettings,
+  }) async {
+    liveReads++;
+    expect(locationSettings?.accuracy, LocationAccuracy.medium);
+    return fix(2.45, Duration.zero);
+  }
+}
+
 void main() {
+  for (final recent in [true, false]) {
+    testWidgets(
+      'Recherche automatique avec une position enregistrée ${recent ? "récente" : "périmée"}',
+      (t) async {
+        FlutterSecureStorage.setMockInitialValues({});
+        final original = GeolocatorPlatform.instance;
+        final gps = _PhoneLocation(
+          recent ? const Duration(seconds: 10) : const Duration(minutes: 5),
+        );
+        GeolocatorPlatform.instance = gps;
+        addTearDown(() => GeolocatorPlatform.instance = original);
+        final requests = <http.Request>[];
+        await t.pumpWidget(
+          MaterialApp(
+            home: MosqueSearchPage(
+              client: MockClient((r) async {
+                requests.add(r);
+                return page([place(1, 'Mosquée du quartier')]);
+              }),
+            ),
+          ),
+        );
+        await t.pumpAndSettle();
+        expect(find.text('Mosquée du quartier'), findsOneWidget);
+        expect(requests.single.url.path, endsWith('/nearby'));
+        expect(
+          jsonDecode(requests.single.body)['longitude'],
+          recent ? 2.40 : 2.45,
+        );
+        expect(gps.liveReads, recent ? 0 : 1);
+      },
+    );
+  }
+
   testWidgets(
     'Premier lancement sans permission : annuaire mondial sur demande',
     (t) async {

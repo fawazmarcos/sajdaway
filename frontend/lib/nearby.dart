@@ -21,20 +21,45 @@ Future<LocationFix?> _readAuthorizedFix() async {
       permission != LocationPermission.always) {
     return null;
   }
-  return _readFix(requestPermission: false);
+  await _ensureLocationService();
+  // A neighbourhood search covers kilometres. Reuse a recent OS fix before
+  // waking the GPS. Entrance placement still requires a fresh high-accuracy fix.
+  try {
+    final last = await Geolocator.getLastKnownPosition().timeout(
+      const Duration(milliseconds: 500),
+    );
+    if (last != null && last.accuracy <= 250) {
+      return _validatedFix(last, maxAge: const Duration(seconds: 60));
+    }
+  } on Exception {
+    // The OS may have no usable saved fix (or the platform may not support it).
+  } on UnsupportedError {
+    // Continue with a live reading on platforms without a location cache.
+  }
+  final current = await Geolocator.getCurrentPosition(
+    locationSettings: const LocationSettings(
+      accuracy: LocationAccuracy.medium,
+      timeLimit: Duration(seconds: 8),
+    ),
+  );
+  return _validatedFix(current);
 }
 
-Future<LocationFix> _currentFix() => _readFix(requestPermission: true);
+Future<LocationFix> _currentFix() => _readFix();
 
-Future<LocationFix> _readFix({required bool requestPermission}) async {
+Future<void> _ensureLocationService() async {
   if (!await Geolocator.isLocationServiceEnabled()) {
     throw const LocationIssue(
       'La localisation est désactivée.',
       Geolocator.openLocationSettings,
     );
   }
+}
+
+Future<LocationFix> _readFix() async {
+  await _ensureLocationService();
   var permission = await Geolocator.checkPermission();
-  if (requestPermission && permission == LocationPermission.denied) {
+  if (permission == LocationPermission.denied) {
     permission = await Geolocator.requestPermission();
   }
   if (permission != LocationPermission.always &&
@@ -50,8 +75,15 @@ Future<LocationFix> _readFix({required bool requestPermission}) async {
       timeLimit: Duration(seconds: 20),
     ),
   );
+  return _validatedFix(p);
+}
+
+LocationFix _validatedFix(
+  Position p, {
+  Duration maxAge = const Duration(minutes: 2),
+}) {
   final age = DateTime.now().difference(p.timestamp);
-  if (age > const Duration(minutes: 2) || age < const Duration(seconds: -10)) {
+  if (age > maxAge || age < const Duration(seconds: -10)) {
     throw const LocationIssue(
       'La mesure GPS est trop ancienne. Actualisez votre position.',
     );

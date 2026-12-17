@@ -9,6 +9,66 @@ typedef DirectoryQuery = ({
 });
 typedef DirectoryPage = ({List<Mosque> items, String? next});
 
+// One short-lived public list for a returning visitor. Never persist a GPS
+// position, prayer filter, search term, pagination cursor or private signature.
+class _DirectoryPreviewStore {
+  static const storage = FlutterSecureStorage();
+  static const key = 'sajdaway.directory.preview.v1';
+  static String scope(City? city) =>
+      jsonEncode([MosqueApi.baseUrl, city?.name, city?.country]);
+
+  static Future<List<Mosque>> read(City? city) async {
+    final raw = await storage.read(key: key);
+    if (raw == null) return [];
+    final saved = jsonDecode(raw);
+    if (saved case {'scope': String id, 'at': int at, 'rows': List rows}) {
+      final age = DateTime.now().millisecondsSinceEpoch - at;
+      if (id == scope(city) &&
+          age >= 0 &&
+          age < const Duration(minutes: 3).inMilliseconds) {
+        return [
+          for (final row in rows) Mosque.fromJson(row as Map<String, dynamic>),
+        ];
+      }
+    }
+    return [];
+  }
+
+  static Future<void> save(City? city, List<Mosque> rows) async {
+    try {
+      final raw = jsonEncode({
+        'scope': scope(city),
+        'at': DateTime.now().millisecondsSinceEpoch,
+        'rows': [
+          for (final row in rows.take(20))
+            {
+              'id': row.id,
+              'name': row.name,
+              'city': row.city,
+              'country': row.country,
+              'address': row.address,
+              'coordinates': {
+                'latitude': row.position.latitude,
+                'longitude': row.position.longitude,
+              },
+            },
+        ],
+      });
+      if (raw.length <= 64000) await storage.write(key: key, value: raw);
+    } on Exception {
+      // Storage is optional; network results remain available.
+    }
+  }
+
+  static Future<void> discard() async {
+    try {
+      await storage.delete(key: key);
+    } on Exception {
+      /* The snapshot expires independently. */
+    }
+  }
+}
+
 extension DirectoryApi on MosqueApi {
   Future<List<City>> cities(String prefix) async {
     final response = await _client
@@ -83,12 +143,10 @@ extension DirectoryApi on MosqueApi {
     if (next != null && (next is! String || next.isEmpty || next == cursor)) {
       throw const FormatException();
     }
-    return (
-      items: (body['data'] as List)
-          .map((r) => Mosque.fromJson(r as Map<String, dynamic>))
-          .toList(),
-      next: next as String?,
-    );
+    final items = (body['data'] as List)
+        .map((r) => Mosque.fromJson(r as Map<String, dynamic>))
+        .toList();
+    return (items: items, next: next as String?);
   }
 
   Map<String, dynamic> _directoryResponse(http.Response response) {
@@ -116,6 +174,7 @@ class DirectoryResults extends ChangeNotifier {
   List<Mosque> get items => _items;
   int _generation = 0;
   late DirectoryQuery _query;
+  bool _allowPreview = false;
   String? _next;
   bool get hasMore => _next != null;
   bool loading = false;
@@ -144,10 +203,29 @@ class DirectoryResults extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> replace(DirectoryQuery query) {
+  Future<void> replace(DirectoryQuery query, {bool allowPreview = false}) {
     _query = query;
     _reset();
+    _allowPreview = allowPreview;
+    if (allowPreview) unawaited(_preview(_generation, query.city));
     return _load();
+  }
+
+  Future<void> _preview(int generation, City? city) async {
+    try {
+      final saved = await _DirectoryPreviewStore.read(city);
+      if (generation == _generation &&
+          loading &&
+          _items.isEmpty &&
+          saved.isNotEmpty) {
+        _items = saved;
+        notifyListeners();
+      }
+    } on Exception {
+      // A missing or incompatible preview must never delay the live search.
+    } on TypeError {
+      // Data created by an older build may have a different row shape.
+    }
   }
 
   void remove(int id) {
@@ -168,6 +246,7 @@ class DirectoryResults extends ChangeNotifier {
 
   Future<void> _load({bool restart = false}) async {
     final generation = _generation;
+    final firstPage = restart || _next == null;
     loading = true;
     refreshFailed = false;
     error = null;
@@ -178,7 +257,10 @@ class DirectoryResults extends ChangeNotifier {
         restart ? null : _next,
       ).timeout(const Duration(seconds: 12));
       if (generation != _generation) return;
-      if (restart) {
+      if (firstPage) {
+        if (_allowPreview) {
+          unawaited(_DirectoryPreviewStore.save(_query.city, page.items));
+        }
         _ids.clear();
         _items = [];
       }
@@ -186,7 +268,7 @@ class DirectoryResults extends ChangeNotifier {
       _next = page.next;
     } on Object catch (e) {
       if (generation == _generation) {
-        refreshFailed = restart;
+        refreshFailed = restart || (firstPage && _items.isNotEmpty);
         error = e is FormFailure
             ? e.message
             : 'Impossible de charger les mosquées.';
