@@ -82,6 +82,18 @@ class _SajdaWayAppState extends State<SajdaWayApp> {
 
   final _navigator = GlobalKey<NavigatorState>();
   bool _showingAdhan = false;
+  static const _foregroundAdhan = MethodChannel('sajdaway/foreground_adhan');
+
+  Future<bool> _handleForegroundAdhan(MethodCall call) async {
+    if (call.method != 'playFull' ||
+        !mounted ||
+        _navigator.currentState == null ||
+        WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
+      return false;
+    }
+    unawaited(_openAdhan());
+    return true;
+  }
 
   Future<void> _openAdhan() async {
     final navigator = _navigator.currentState;
@@ -119,6 +131,7 @@ class _SajdaWayAppState extends State<SajdaWayApp> {
   @override
   void initState() {
     super.initState();
+    _foregroundAdhan.setMethodCallHandler(_handleForegroundAdhan);
     prayerReminders.onFullAdhan = _openAdhan;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) unawaited(_notificationLaunch());
@@ -134,6 +147,7 @@ class _SajdaWayAppState extends State<SajdaWayApp> {
 
   @override
   void dispose() {
+    _foregroundAdhan.setMethodCallHandler(null);
     prayerReminders.onFullAdhan = null;
     _lifecycle.dispose();
     super.dispose();

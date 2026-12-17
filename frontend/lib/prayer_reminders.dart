@@ -25,7 +25,7 @@ enum ReminderTone {
   ),
   full(
     'Adhan complet',
-    'Un extrait à la réception. Touchez pour écouter l’adhan entier.',
+    'Dans SajdaWay, lecture intégrale. Sur l’écran verrouillé, extrait de 16 s puis lecture intégrale au toucher.',
     Icons.headphones_outlined,
   );
 
@@ -274,7 +274,7 @@ class PrayerReminders {
       sound: RawResourceAndroidNotificationSound('adhan_short'),
     ),
     iOS: DarwinNotificationDetails(
-      sound: 'adhan_short.wav',
+      sound: 'adhan_intro.caf',
       presentSound: true,
       threadIdentifier: 'prayer-entries',
     ),
@@ -299,7 +299,7 @@ class PrayerReminders {
       final name = desired.place!.name;
       final tone = desired.toneFor(a.index);
       final payload =
-          'prayer:${a.time.millisecondsSinceEpoch}:$name:$exact:audio2:tone=${tone.name}';
+          'prayer:${a.time.millisecondsSinceEpoch}:$name:$exact:audio3:tone=${tone.name}';
       if (existing[a.id] == payload) continue;
       if (!a.time.isAfter(DateTime.now())) continue;
       await _plugin.zonedSchedule(

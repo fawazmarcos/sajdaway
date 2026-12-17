@@ -22,7 +22,7 @@ void main() {
       expect(restored.enabled, isEmpty);
       expect(
         PrayerReminders.detailsFor(restored.toneFor(0)).iOS?.sound,
-        'adhan_short.wav',
+        'adhan_intro.caf',
       );
     },
   );
@@ -31,7 +31,7 @@ void main() {
     () {
       expect(
         PrayerReminders.detailsFor(ReminderTone.full).iOS?.sound,
-        'adhan_short.wav',
+        'adhan_intro.caf',
       );
       expect(
         PrayerReminders.detailsFor(ReminderTone.simple).iOS?.sound,

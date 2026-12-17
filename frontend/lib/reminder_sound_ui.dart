@@ -103,7 +103,12 @@ class _AdhanPlayerState extends State<AdhanPlayerPage> {
           ),
         );
       } else {
-        await player.play(AssetSource('audio/adhan.mp3'));
+        await player.play(
+          AssetSource('audio/adhan.mp3'),
+          ctx: AudioContext(
+            iOS: AudioContextIOS(category: AVAudioSessionCategory.playback),
+          ),
+        );
       }
     } on Exception {
       failed = true;
