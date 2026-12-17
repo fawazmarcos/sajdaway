@@ -1,21 +1,5 @@
 part of 'main.dart';
 
-class _PlaceholderBlock extends StatelessWidget {
-  const _PlaceholderBlock(this.height, {this.width, this.radius = 8});
-  final double height, radius;
-  final double? width;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    height: height,
-    width: width,
-    decoration: BoxDecoration(
-      color: const Color(0xffe4ebe6),
-      borderRadius: BorderRadius.circular(radius),
-    ),
-  );
-}
-
 class _DirectoryPreview extends StatelessWidget {
   const _DirectoryPreview(this.label);
   final String label;
@@ -31,7 +15,7 @@ class _DirectoryPreview extends StatelessWidget {
             padding: const EdgeInsets.symmetric(vertical: 8),
             child: Row(
               children: [
-                const _PlaceholderBlock(68, width: 76, radius: 14),
+                const SkeletonBlock(68, width: 76, radius: 14),
                 const SizedBox(width: 16),
                 Expanded(
                   child: Column(
@@ -39,12 +23,12 @@ class _DirectoryPreview extends StatelessWidget {
                     children: [
                       FractionallySizedBox(
                         widthFactor: i == 1 ? .75 : .56,
-                        child: const _PlaceholderBlock(15),
+                        child: const SkeletonBlock(15),
                       ),
                       const SizedBox(height: 10),
                       const FractionallySizedBox(
                         widthFactor: .38,
-                        child: _PlaceholderBlock(10),
+                        child: SkeletonBlock(10),
                       ),
                     ],
                   ),
@@ -71,7 +55,7 @@ class _PlacePreview extends StatelessWidget {
             Semantics(
               label: 'Chargement de la fiche',
               liveRegion: true,
-              child: _PlaceholderBlock(
+              child: SkeletonBlock(
                 (MediaQuery.sizeOf(context).width * .75).clamp(240, 380),
                 radius: 0,
               ),
@@ -131,13 +115,13 @@ class _PlacePreview extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 12),
-              const _PlaceholderBlock(16, width: 175),
+              const SkeletonBlock(16, width: 175),
               const SizedBox(height: 26),
-              const _PlaceholderBlock(13, width: 240),
+              const SkeletonBlock(13, width: 240),
               const SizedBox(height: 8),
-              const _PlaceholderBlock(13, width: 145),
+              const SkeletonBlock(13, width: 145),
               const SizedBox(height: 20),
-              const _PlaceholderBlock(190, width: double.infinity, radius: 20),
+              const SkeletonBlock(190, width: double.infinity, radius: 20),
             ],
           ),
         ),

@@ -47,10 +47,12 @@ class PrayerPreview extends StatefulWidget {
     required this.city,
     required this.locate,
     required this.locating,
+    this.authorizedPosition,
     this.now = DateTime.now,
   });
   final LatLng? point;
   final ({String name, String country})? city;
+  final Future<LatLng?> Function()? authorizedPosition;
   final bool locating;
   final DateTime Function() now;
   final Future<LatLng> Function() locate;
@@ -63,6 +65,7 @@ class _PrayerPreviewState extends State<PrayerPreview> {
   UpcomingPrayer? next;
   Timer? timer;
   int version = 0;
+  bool selectedThisVisit = false;
   late final AppLifecycleListener lifecycle;
   @override
   void initState() {
@@ -82,6 +85,7 @@ class _PrayerPreviewState extends State<PrayerPreview> {
   }
 
   Future<void> _resolve() async {
+    selectedThisVisit = false;
     final id = ++version;
     _display(null);
     if (widget.locating) return;
@@ -113,12 +117,17 @@ class _PrayerPreviewState extends State<PrayerPreview> {
       context,
       MaterialPageRoute(
         builder: (_) => PrayerSchedulePage(
-          initialPlace: place,
+          initialPlace:
+              selectedThisVisit || widget.point != null || widget.city != null
+              ? place
+              : null,
           point: widget.point,
           city: widget.city,
           locate: widget.locate,
+          authorizedPosition: widget.authorizedPosition,
           onSelected: (value) {
             if (mounted && origin == (widget.point, widget.city)) {
+              selectedThisVisit = true;
               version++;
               _display(value);
             }
@@ -165,13 +174,13 @@ class _PrayerPreviewState extends State<PrayerPreview> {
                           color: pine,
                         ),
                       ),
-                      Text(
-                        place?.name ??
-                            (widget.locating
-                                ? 'Recherche du lieu…'
-                                : 'Choisir un lieu'),
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
+                      if (widget.locating)
+                        const SkeletonBlock(12, width: 96)
+                      else
+                        Text(
+                          place?.name ?? 'Consulter les horaires',
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
                     ],
                   ),
                 ),

@@ -1,3 +1,4 @@
+import 'skeleton_block.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io' show SocketException;

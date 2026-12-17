@@ -8,9 +8,11 @@ import 'package:lat_lng_to_timezone/lat_lng_to_timezone.dart';
 import 'package:latlong2/latlong.dart';
 
 import 'form_ui.dart';
+import 'skeleton_block.dart';
 import 'prayer_clock.dart';
 
 part 'prayer_towns.dart';
+part 'prayer_schedule_skeleton.dart';
 part 'prayer_preview.dart';
 
 const _storage = FlutterSecureStorage();
@@ -22,9 +24,11 @@ class PrayerSchedulePage extends StatefulWidget {
     this.point,
     this.city,
     this.initialPlace,
+    this.authorizedPosition,
     this.onSelected,
     required this.locate,
   });
+  final Future<LatLng?> Function()? authorizedPosition;
   final PrayerPlace? initialPlace;
   final ValueChanged<PrayerPlace>? onSelected;
   final LatLng? point;
@@ -68,17 +72,31 @@ class _PrayerSchedulePageState extends State<PrayerSchedulePage> {
       message = null;
     });
     try {
-      final resolved = initial && widget.initialPlace != null
-          ? widget.initialPlace
+      final existing = widget.initialPlace;
+      final tryGps =
+          initial &&
+          widget.point == null &&
+          widget.city == null &&
+          widget.authorizedPosition != null &&
+          existing == null;
+      final automaticPoint = tryGps
+          ? await widget.authorizedPosition!().timeout(
+              const Duration(seconds: 24),
+            )
+          : null;
+      final resolved = initial && existing != null
+          ? existing
           : await _resolvePrayerPlace(
               initial
-                  ? widget.point
+                  ? widget.point ?? automaticPoint
                   : await widget.locate().timeout(const Duration(seconds: 22)),
               initial ? widget.city : null,
             );
       if (mounted && current == version) {
         _setPlace(resolved);
-        if (!initial && resolved != null) widget.onSelected?.call(resolved);
+        if ((!initial || automaticPoint != null) && resolved != null) {
+          widget.onSelected?.call(resolved);
+        }
       }
     } catch (_) {
       if (mounted && current == version) {
@@ -160,10 +178,7 @@ class _PrayerSchedulePageState extends State<PrayerSchedulePage> {
         child: ListView(
           padding: const EdgeInsets.all(20),
           children: [
-            if (busy)
-              const LinearProgressIndicator(
-                semanticsLabel: 'Recherche du lieu',
-              ),
+            if (busy && day == null) const _ScheduleSkeleton(),
             if (message != null) Text(message!),
             if (day != null && current != null) ...[
               Container(
@@ -194,35 +209,45 @@ class _PrayerSchedulePageState extends State<PrayerSchedulePage> {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 14),
+                    if (upcoming case final next?)
+                      Text(
+                        _upcomingText(next),
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 23,
+                          fontFamily: 'Georgia',
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    const SizedBox(height: 6),
                     Text(
                       MaterialLocalizations.of(
                         context,
                       ).formatFullDate(day.date),
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 24,
-                        fontFamily: 'Georgia',
-                        fontWeight: FontWeight.bold,
-                      ),
+                      style: const TextStyle(color: Colors.white70),
                     ),
                   ],
                 ),
               ),
               const SizedBox(height: 16),
-              if (upcoming case final next?)
-                Text(
-                  _upcomingText(next),
-                  style: const TextStyle(
-                    color: pine,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
               for (final (index, label) in prayerLabels.indexed)
                 ListTile(
-                  contentPadding: EdgeInsets.zero,
+                  selected:
+                      upcoming?.name == label && upcoming?.tomorrow == false,
+                  selectedTileColor: const Color(0xffe9f2ed),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
                   leading: Icon(
-                    index == 1 ? Icons.wb_sunny_outlined : Icons.access_time,
+                    const [
+                      Icons.wb_twilight,
+                      Icons.wb_sunny_outlined,
+                      Icons.light_mode,
+                      Icons.wb_sunny_outlined,
+                      Icons.nights_stay_outlined,
+                      Icons.dark_mode_outlined,
+                    ][index],
                     color: pine,
                   ),
                   title: Text(label),
@@ -253,17 +278,20 @@ class _PrayerSchedulePageState extends State<PrayerSchedulePage> {
                 'Pour quel lieu souhaitez-vous les horaires ?',
                 style: TextStyle(fontSize: 20, color: pine),
               ),
-            const SizedBox(height: 16),
-            FilledButton.icon(
-              onPressed: _choose,
-              icon: const Icon(Icons.location_city),
-              label: const Text('Choisir une ville'),
-            ),
-            TextButton.icon(
-              onPressed: busy ? null : () => _resolve(),
-              icon: const Icon(Icons.my_location),
-              label: const Text('Utiliser ma position'),
-            ),
+            if (!busy || day != null) ...[
+              const SizedBox(height: 16),
+              OutlinedButton.icon(
+                onPressed: _choose,
+                icon: const Icon(Icons.location_city_outlined),
+                label: const Text('Choisir une ville'),
+              ),
+              if (current?.name != 'Ma position')
+                TextButton.icon(
+                  onPressed: busy ? null : () => _resolve(),
+                  icon: const Icon(Icons.my_location),
+                  label: const Text('Utiliser ma position'),
+                ),
+            ],
           ],
         ),
       ),

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -7,6 +8,36 @@ import 'package:sajdaway/main.dart';
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  testWidgets('Ouverture pendant la localisation déjà autorisée', (t) async {
+    FlutterSecureStorage.setMockInitialValues({});
+    final gps = Completer<LocationFix?>();
+    var reads = 0;
+    await t.pumpWidget(
+      MaterialApp(
+        home: MosqueSearchPage(
+          authorizedFix: () {
+            reads++;
+            return gps.future;
+          },
+          locate: () async => fail('Demande de permission inattendue'),
+          loadMosques: (_) async => [],
+        ),
+      ),
+    );
+    final entry = find.byTooltip('Horaires de prière');
+    await t.ensureVisible(entry);
+    await t.tap(entry);
+    await t.pumpAndSettle();
+    expect(
+      find.bySemanticsLabel('Chargement des horaires de prière'),
+      findsOneWidget,
+    );
+    gps.complete((point: const LatLng(6.37, 2.42), accuracy: 5));
+    await t.pumpAndSettle();
+    expect(reads, 1);
+    expect(find.text('Ma position'), findsOneWidget);
+    expect(find.text('Chourouk · Lever du soleil'), findsOneWidget);
+  });
   testWidgets('Horaires depuis l’accueil puis ville américaine hors annuaire', (
     t,
   ) async {

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -5,6 +6,36 @@ import 'package:latlong2/latlong.dart';
 import 'package:sajdaway/prayer_schedule.dart';
 
 void main() {
+  testWidgets('Une autorisation existante ouvre directement les horaires GPS', (
+    t,
+  ) async {
+    final fix = Completer<LatLng?>();
+    var silentReads = 0;
+    await t.pumpWidget(
+      MaterialApp(
+        home: PrayerSchedulePage(
+          authorizedPosition: () {
+            silentReads++;
+            return fix.future;
+          },
+          locate: () async => fail('Une permission a été redemandée'),
+        ),
+      ),
+    );
+    expect(
+      find.bySemanticsLabel('Chargement des horaires de prière'),
+      findsOneWidget,
+    );
+    expect(find.text('Choisir une ville'), findsNothing);
+    fix.complete(const LatLng(6.37, 2.42));
+    await t.pumpAndSettle();
+    expect(silentReads, 1);
+    expect(find.text('Ma position'), findsOneWidget);
+    expect(find.text('Dhuhr'), findsOneWidget);
+    await t.scrollUntilVisible(find.text('Choisir une ville'), 160);
+    expect(find.text('Utiliser ma position'), findsNothing);
+  });
+
   testWidgets('Sans lieu, un refus permet toujours de choisir une ville', (
     t,
   ) async {

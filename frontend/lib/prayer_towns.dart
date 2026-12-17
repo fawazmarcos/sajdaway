@@ -71,7 +71,9 @@ class _TownPickerState extends State<_TownPicker> {
                   );
                 }
                 if (!snapshot.hasData) {
-                  return const Center(child: CircularProgressIndicator());
+                  return const SingleChildScrollView(
+                    child: _ScheduleRowsPlaceholder(count: 4),
+                  );
                 }
                 if (query.isEmpty) {
                   return const Center(

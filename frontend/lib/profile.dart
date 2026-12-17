@@ -304,7 +304,7 @@ class _ProfileSkeleton extends StatelessWidget {
           ),
           child: const Row(
             children: [
-              _PlaceholderBlock(50, width: 50, radius: 25),
+              SkeletonBlock(50, width: 50, radius: 25),
               SizedBox(width: 14),
               Expanded(
                 child: Column(
@@ -312,12 +312,12 @@ class _ProfileSkeleton extends StatelessWidget {
                   children: [
                     FractionallySizedBox(
                       widthFactor: .58,
-                      child: _PlaceholderBlock(18),
+                      child: SkeletonBlock(18),
                     ),
                     SizedBox(height: 8),
                     FractionallySizedBox(
                       widthFactor: .86,
-                      child: _PlaceholderBlock(12),
+                      child: SkeletonBlock(12),
                     ),
                   ],
                 ),
@@ -327,21 +327,21 @@ class _ProfileSkeleton extends StatelessWidget {
         ),
         for (var group = 0; group < 2; group++) ...[
           const SizedBox(height: 26),
-          const _PlaceholderBlock(18, width: 104),
+          const SkeletonBlock(18, width: 104),
           const SizedBox(height: 8),
           for (var row = 0; row < 2; row++)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 14),
               child: Row(
                 children: [
-                  const _PlaceholderBlock(24, width: 24),
+                  const SkeletonBlock(24, width: 24),
                   const SizedBox(width: 18),
                   Expanded(
                     child: Align(
                       alignment: Alignment.centerLeft,
                       child: FractionallySizedBox(
                         widthFactor: row == 0 ? 0.62 : 0.46,
-                        child: const _PlaceholderBlock(14),
+                        child: const SkeletonBlock(14),
                       ),
                     ),
                   ),

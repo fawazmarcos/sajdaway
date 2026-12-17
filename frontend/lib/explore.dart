@@ -64,6 +64,16 @@ class _MosqueSearchPageState extends State<MosqueSearchPage> {
 
   int _locationVersion = 0;
   DateTime? _lastFix;
+  late final Future<void> _initialScope;
+
+  Future<LatLng?> _prayerPosition() async {
+    final openingDuringStartup = _starting;
+    await _initialScope;
+    if (!mounted) return null;
+    if (_area case final area?) return area.center;
+    if (openingDuringStartup && _automatic) return null;
+    return (await widget.authorizedFix())?.point;
+  }
 
   Future<void> _rememberScope(String choice) async {
     try {
@@ -232,7 +242,7 @@ class _MosqueSearchPageState extends State<MosqueSearchPage> {
       onPause: () => _locationVersion++,
       onResume: () => unawaited(_refreshNearby(initial: _starting)),
     );
-    unawaited(_refreshNearby(initial: true));
+    _initialScope = _refreshNearby(initial: true);
   }
 
   @override
@@ -602,6 +612,7 @@ class _MosqueSearchPageState extends State<MosqueSearchPage> {
                         point: _area?.center,
                         city: _area == null ? _city : null,
                         locating: _starting,
+                        authorizedPosition: _prayerPosition,
                         locate: () async => (await widget.locate()).point,
                       ),
                       Align(

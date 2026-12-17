@@ -131,14 +131,14 @@ class _HistorySkeleton extends StatelessWidget {
               children: [
                 FractionallySizedBox(
                   widthFactor: .60,
-                  child: _PlaceholderBlock(20),
+                  child: SkeletonBlock(20),
                 ),
                 SizedBox(height: 12),
-                _PlaceholderBlock(20, width: 92),
+                SkeletonBlock(20, width: 92),
                 SizedBox(height: 12),
                 FractionallySizedBox(
                   widthFactor: .78,
-                  child: _PlaceholderBlock(12),
+                  child: SkeletonBlock(12),
                 ),
               ],
             ),
