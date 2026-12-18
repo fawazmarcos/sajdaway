@@ -33,21 +33,21 @@ enum AdhanVoice {
     6,
   ),
   azan('Azan', 'adhan_azan.mp3', 'adhan_azan', 'adhan_azan.caf', 183, 18),
-  casablanca(
-    'Mosquée Hassan II · Casablanca',
-    'adhan_casablanca.mp3',
-    'adhan_casablanca',
-    'adhan_casablanca.caf',
-    176,
-    11,
+  makkah(
+    'La Mecque',
+    'adhan_makkah.mp3',
+    'adhan_makkah',
+    'adhan_makkah.caf',
+    197,
+    17,
   ),
-  jarih(
-    'Récitation de Jarih',
-    'adhan_jarih.mp3',
-    'adhan_jarih',
-    'adhan_jarih.caf',
-    27,
-    5,
+  madina(
+    'Médine',
+    'adhan_madina.mp3',
+    'adhan_madina',
+    'adhan_madina.caf',
+    186,
+    18,
   );
 
   const AdhanVoice(
@@ -61,8 +61,11 @@ enum AdhanVoice {
   final String label, track, excerpt, iosSound;
   final int seconds, excerptSeconds;
 
-  static AdhanVoice fromName(Object? name) =>
-      values.where((v) => v.name == name).firstOrNull ?? classic;
+  static AdhanVoice fromName(Object? name) => switch (name) {
+    'casablanca' => makkah,
+    'jarih' => madina,
+    _ => values.where((v) => v.name == name).firstOrNull ?? classic,
+  };
 
   static AdhanVoice fromPayload(String? payload) => fromName(
     RegExp(r':voice=(\w+):tone=full$').firstMatch(payload ?? '')?.group(1),

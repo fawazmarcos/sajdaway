@@ -68,6 +68,27 @@ void main() {
     );
   });
   test(
+    'Un ancien choix conserve ses prières et utilise la voix de remplacement',
+    () {
+      for (final entry in {
+        'casablanca': AdhanVoice.makkah,
+        'jarih': AdhanVoice.madina,
+      }.entries) {
+        final settings = ReminderSettings.decode(
+          '{"voice":"${entry.key}","prayers":[2],"tones":{"2":"full"}}',
+        );
+        expect(settings.voice, entry.value);
+        expect(settings.enabled, {2});
+        expect(settings.toneFor(2), ReminderTone.full);
+        expect(
+          AdhanVoice.fromPayload('prayer:123:voice=${entry.key}:tone=full'),
+          entry.value,
+        );
+        expect(ReminderSettings.decode(settings.encode()).voice, entry.value);
+      }
+    },
+  );
+  test(
     'Chaque voix conserve sa piste et son extrait sur les deux plateformes',
     () {
       final sounds = <String?>{};

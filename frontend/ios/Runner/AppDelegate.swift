@@ -41,7 +41,7 @@ private final class PrayerPresentationDelegate: NSObject, UNUserNotificationCent
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
-    for sound in ["adhan_intro", "adhan_aaqib", "adhan_azan", "adhan_casablanca", "adhan_jarih"] { installAlertSound(sound) }
+    for sound in ["adhan_intro", "adhan_aaqib", "adhan_azan", "adhan_makkah", "adhan_madina"] { installAlertSound(sound) }
     presentation.downstream = self
     UNUserNotificationCenter.current().delegate = presentation
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)

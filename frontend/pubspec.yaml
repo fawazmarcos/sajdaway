@@ -77,10 +77,10 @@ flutter:
     - assets/prayer/
     - assets/audio/adhan_azan.mp3
     - android/app/src/main/res/raw/adhan_azan.wav
-    - assets/audio/adhan_casablanca.mp3
-    - android/app/src/main/res/raw/adhan_casablanca.wav
-    - assets/audio/adhan_jarih.mp3
-    - android/app/src/main/res/raw/adhan_jarih.wav
+    - assets/audio/adhan_makkah.mp3
+    - android/app/src/main/res/raw/adhan_makkah.wav
+    - assets/audio/adhan_madina.mp3
+    - android/app/src/main/res/raw/adhan_madina.wav
     - assets/audio/adhan_aaqib.mp3
     - android/app/src/main/res/raw/adhan_aaqib.wav
     - assets/audio/CREDITS.txt
